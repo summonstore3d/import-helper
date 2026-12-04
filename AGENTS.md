@@ -28,3 +28,5 @@
 - Every base "PBJE EA2" product carries one rubber ring of its DN in the BOM (`src/lib/anel-junta.ts`, enforced by its test); waterproofed variants inherit it through the base product line, so never add it twice. Per-product BOM overrides in the `bom` state domain replace the whole list, so update them alongside `bom.json`.
 
 - Registering a product touches `produtos.json`, `bom.json`, `mp-totais.json`, `tipo-venda.json` and a `centro-custos.json` roteiro row, plus the stored `costCenters` roteiro and `margin:`/`discount:` domains, because the stored roteiro replaces the static one and a product without a roteiro row cannot be edited or priced.
+
+- Lid BOMs listed in `TAMPAS_PELO_TRACO` derive concrete quantities from name dimensions × mix (`src/lib/traco-tampa.ts`, enforced by its test), and their roteiro `kgPorProduto` is that concrete weight, so change the mix or the list there and regenerate `bom.json`, `mp-totais.json` and both roteiros together.
