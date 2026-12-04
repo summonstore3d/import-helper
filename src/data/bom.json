@@ -10951,5 +10951,1076 @@
   "unidade": "KG",
   "custoUnitario": 0.72,
   "custoTotal": 0.0054
+ },
+ {
+  "produto": "TAMP031 - TAMPA 1400 X 1100 X 100 MM - LISA",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 6.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 5.157
+ },
+ {
+  "produto": "TAMP031 - TAMPA 1400 X 1100 X 100 MM - LISA",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 184.8,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 13.087536
+ },
+ {
+  "produto": "TAMP031 - TAMPA 1400 X 1100 X 100 MM - LISA",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 77.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 6.4372
+ },
+ {
+  "produto": "TAMP031 - TAMPA 1400 X 1100 X 100 MM - LISA",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 35.42,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 2.571492
+ },
+ {
+  "produto": "TAMP031 - TAMPA 1400 X 1100 X 100 MM - LISA",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 15.24,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 87.63
+ },
+ {
+  "produto": "TAMP032 - LAJE 550 X 550 X 100 MM COM TAMPA DE FFº",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 2.22,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 12.765
+ },
+ {
+  "produto": "TAMP032 - LAJE 550 X 550 X 100 MM COM TAMPA DE FFº",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 10.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 8.595
+ },
+ {
+  "produto": "TAMP032 - LAJE 550 X 550 X 100 MM COM TAMPA DE FFº",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 34.8,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 2.464536
+ },
+ {
+  "produto": "TAMP032 - LAJE 550 X 550 X 100 MM COM TAMPA DE FFº",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 14.5,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 1.2122
+ },
+ {
+  "produto": "TAMP032 - LAJE 550 X 550 X 100 MM COM TAMPA DE FFº",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 6.67,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 0.484242
+ },
+ {
+  "produto": "TAMP038 - TAMPA CIRCULAR 1000 X 150 MM C/ TAMPA FFº DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 200.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 171.9
+ },
+ {
+  "produto": "TAMP038 - TAMPA CIRCULAR 1000 X 150 MM C/ TAMPA FFº DN 600",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 90.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 6.3738
+ },
+ {
+  "produto": "TAMP038 - TAMPA CIRCULAR 1000 X 150 MM C/ TAMPA FFº DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 37.5,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 3.135
+ },
+ {
+  "produto": "TAMP038 - TAMPA CIRCULAR 1000 X 150 MM C/ TAMPA FFº DN 600",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 17.25,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 1.25235
+ },
+ {
+  "produto": "TAMP038 - TAMPA CIRCULAR 1000 X 150 MM C/ TAMPA FFº DN 600",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 6.0,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 32.94
+ },
+ {
+  "produto": "TAMP040 - TAMPA 1200 X 600 X 150 MM",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 30.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 25.785
+ },
+ {
+  "produto": "TAMP040 - TAMPA 1200 X 600 X 150 MM",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 111.24,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 7.878017
+ },
+ {
+  "produto": "TAMP040 - TAMPA 1200 X 600 X 150 MM",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 35.64,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 2.979504
+ },
+ {
+  "produto": "TAMP040 - TAMPA 1200 X 600 X 150 MM",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 70.2,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 5.09652
+ },
+ {
+  "produto": "TAMP040 - TAMPA 1200 X 600 X 150 MM",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 8.64,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 47.4336
+ },
+ {
+  "produto": "TAMP041 - TAMPA 1050 X 1700 X 100MM C/ DUAS ALÇAS",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 60.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 51.57
+ },
+ {
+  "produto": "TAMP041 - TAMPA 1050 X 1700 X 100MM C/ DUAS ALÇAS",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 183.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 12.96006
+ },
+ {
+  "produto": "TAMP041 - TAMPA 1050 X 1700 X 100MM C/ DUAS ALÇAS",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 57.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 4.7652
+ },
+ {
+  "produto": "TAMP041 - TAMPA 1050 X 1700 X 100MM C/ DUAS ALÇAS",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 116.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 8.4216
+ },
+ {
+  "produto": "TAMP041 - TAMPA 1050 X 1700 X 100MM C/ DUAS ALÇAS",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 14.85,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 81.5265
+ },
+ {
+  "produto": "TAMP042 - TAMPA 1050 X 1300 X 100MM C/ DUAS ALÇAS",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 50.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 42.975
+ },
+ {
+  "produto": "TAMP042 - TAMPA 1050 X 1300 X 100MM C/ DUAS ALÇAS",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 140.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 9.9148
+ },
+ {
+  "produto": "TAMP042 - TAMPA 1050 X 1300 X 100MM C/ DUAS ALÇAS",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 43.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 3.5948
+ },
+ {
+  "produto": "TAMP042 - TAMPA 1050 X 1300 X 100MM C/ DUAS ALÇAS",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 88.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 6.3888
+ },
+ {
+  "produto": "TAMP042 - TAMPA 1050 X 1300 X 100MM C/ DUAS ALÇAS",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 11.46,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 62.9154
+ },
+ {
+  "produto": "TAMP043 - TAMPA 900 X 2100 X 100MM C/ DUAS ALÇAS",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 60.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 51.57
+ },
+ {
+  "produto": "TAMP043 - TAMPA 900 X 2100 X 100MM C/ DUAS ALÇAS",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 194.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 13.73908
+ },
+ {
+  "produto": "TAMP043 - TAMPA 900 X 2100 X 100MM C/ DUAS ALÇAS",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 60.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 5.016
+ },
+ {
+  "produto": "TAMP043 - TAMPA 900 X 2100 X 100MM C/ DUAS ALÇAS",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 122.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 8.8572
+ },
+ {
+  "produto": "TAMP043 - TAMPA 900 X 2100 X 100MM C/ DUAS ALÇAS",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 16.12,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 88.4988
+ },
+ {
+  "produto": "TAMP044 - TAMPA 1200 X 1500 X 100MM C/ DUAS ALÇAS",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 60.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 51.57
+ },
+ {
+  "produto": "TAMP044 - TAMPA 1200 X 1500 X 100MM C/ DUAS ALÇAS",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 185.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 13.1017
+ },
+ {
+  "produto": "TAMP044 - TAMPA 1200 X 1500 X 100MM C/ DUAS ALÇAS",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 57.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 4.7652
+ },
+ {
+  "produto": "TAMP044 - TAMPA 1200 X 1500 X 100MM C/ DUAS ALÇAS",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 117.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 8.4942
+ },
+ {
+  "produto": "TAMP044 - TAMPA 1200 X 1500 X 100MM C/ DUAS ALÇAS",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 15.29,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 83.9421
+ },
+ {
+  "produto": "TAMP045 - TAMPA 1600 X 3200 X 250MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 1664.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 117.84448
+ },
+ {
+  "produto": "TAMP045 - TAMPA 1600 X 3200 X 250MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 1024.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 85.6064
+ },
+ {
+  "produto": "TAMP045 - TAMPA 1600 X 3200 X 250MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 400.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 343.8
+ },
+ {
+  "produto": "TAMP045 - TAMPA 1600 X 3200 X 250MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 40.76,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 223.7724
+ },
+ {
+  "produto": "TAMP045 - TAMPA 1600 X 3200 X 250MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 11.62,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 66.815
+ },
+ {
+  "produto": "TAMP046 - TAMPA 1900 X 3200 X 150MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 1185.6,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 83.964192
+ },
+ {
+  "produto": "TAMP046 - TAMPA 1900 X 3200 X 150MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 729.6,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 60.99456
+ },
+ {
+  "produto": "TAMP046 - TAMPA 1900 X 3200 X 150MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 280.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 240.66
+ },
+ {
+  "produto": "TAMP046 - TAMPA 1900 X 3200 X 150MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "9900432 - ROLO FERRO CA60 6,00MM.26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 3.8,
+  "unidade": "KG",
+  "custoUnitario": 5.94,
+  "custoTotal": 22.572
+ },
+ {
+  "produto": "TAMP046 - TAMPA 1900 X 3200 X 150MM C/ FURO PARA TAMPA DE FF DN 600",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 49.75,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 273.1275
+ },
+ {
+  "produto": "TAMP047 - TAMPA 1600 X 3200 X 250MM - LISA",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 1664.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 117.84448
+ },
+ {
+  "produto": "TAMP047 - TAMPA 1600 X 3200 X 250MM - LISA",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 1024.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 85.6064
+ },
+ {
+  "produto": "TAMP047 - TAMPA 1600 X 3200 X 250MM - LISA",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 400.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 343.8
+ },
+ {
+  "produto": "TAMP047 - TAMPA 1600 X 3200 X 250MM - LISA",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 40.76,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 223.7724
+ },
+ {
+  "produto": "TAMP047 - TAMPA 1600 X 3200 X 250MM - LISA",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 11.62,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 66.815
+ },
+ {
+  "produto": "TAMP048 - TAMPA 1500 X 1800 X 150MM C/ FURO 600 x 1200 MM",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 425.25,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 30.116205
+ },
+ {
+  "produto": "TAMP048 - TAMPA 1500 X 1800 X 150MM C/ FURO 600 x 1200 MM",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 121.5,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 10.1574
+ },
+ {
+  "produto": "TAMP048 - TAMPA 1500 X 1800 X 150MM C/ FURO 600 x 1200 MM",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 243.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 17.6418
+ },
+ {
+  "produto": "TAMP048 - TAMPA 1500 X 1800 X 150MM C/ FURO 600 x 1200 MM",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 110.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 94.545
+ },
+ {
+  "produto": "TAMP048 - TAMPA 1500 X 1800 X 150MM C/ FURO 600 x 1200 MM",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 16.87,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 92.6163
+ },
+ {
+  "produto": "TAMP048 - TAMPA 1500 X 1800 X 150MM C/ FURO 600 x 1200 MM",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 5.33,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 30.6475
+ },
+ {
+  "produto": "TAMP049 - TAMPA 1300 X 1800 X 150MM C/ FURO 600 X 1200 MM",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 368.55,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 26.100711
+ },
+ {
+  "produto": "TAMP049 - TAMPA 1300 X 1800 X 150MM C/ FURO 600 X 1200 MM",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 105.5,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 8.8198
+ },
+ {
+  "produto": "TAMP049 - TAMPA 1300 X 1800 X 150MM C/ FURO 600 X 1200 MM",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 210.6,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 15.28956
+ },
+ {
+  "produto": "TAMP049 - TAMPA 1300 X 1800 X 150MM C/ FURO 600 X 1200 MM",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 100.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 85.95
+ },
+ {
+  "produto": "TAMP049 - TAMPA 1300 X 1800 X 150MM C/ FURO 600 X 1200 MM",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 9.09,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 49.9041
+ },
+ {
+  "produto": "TAMP049 - TAMPA 1300 X 1800 X 150MM C/ FURO 600 X 1200 MM",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 2.94,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 16.905
+ },
+ {
+  "produto": "TAMP051 - TAMPA 1200 x 500 x 50 MM",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 70.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 60.165
+ },
+ {
+  "produto": "TAMP051 - TAMPA 1200 x 500 x 50 MM",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 277.2,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 19.631304
+ },
+ {
+  "produto": "TAMP051 - TAMPA 1200 x 500 x 50 MM",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 115.5,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 9.6558
+ },
+ {
+  "produto": "TAMP051 - TAMPA 1200 x 500 x 50 MM",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 53.13,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 3.857238
+ },
+ {
+  "produto": "TAMP051 - TAMPA 1200 x 500 x 50 MM",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 5.96,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 34.27
+ },
+ {
+  "produto": "TAMP051 - TAMPA 1200 x 500 x 50 MM",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 6.32,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 34.6968
+ },
+ {
+  "produto": "TAMP052 - TAMPA 900 x 460 x 50 MM",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 70.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 60.165
+ },
+ {
+  "produto": "TAMP052 - TAMPA 900 x 460 x 50 MM",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 277.2,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 19.631304
+ },
+ {
+  "produto": "TAMP052 - TAMPA 900 x 460 x 50 MM",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 115.5,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 9.6558
+ },
+ {
+  "produto": "TAMP052 - TAMPA 900 x 460 x 50 MM",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 53.13,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 3.857238
+ },
+ {
+  "produto": "TAMP052 - TAMPA 900 x 460 x 50 MM",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 5.96,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 34.27
+ },
+ {
+  "produto": "TAMP052 - TAMPA 900 x 460 x 50 MM",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 6.32,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 34.6968
+ },
+ {
+  "produto": "TAMP054 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 600",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 240.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 16.9968
+ },
+ {
+  "produto": "TAMP054 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 100.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 8.36
+ },
+ {
+  "produto": "TAMP054 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 600",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 46.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 3.3396
+ },
+ {
+  "produto": "TAMP054 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 600",
+  "item": "9900432 - ROLO FERRO CA60 6,00MM.26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 2.53,
+  "unidade": "KG",
+  "custoUnitario": 5.94,
+  "custoTotal": 15.0282
+ },
+ {
+  "produto": "TAMP054 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 60.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 51.57
+ },
+ {
+  "produto": "TAMP055 - TAMPA 1200 x 1200 x 200MM C/ TAMPA DE FºFº DN 600",
+  "item": "997182 - AREIA INDUSTRIAL TY HUMMER",
+  "tipo": "Matéria Prima",
+  "quantidade": 296.64,
+  "unidade": "KG",
+  "custoUnitario": 0.072599,
+  "custoTotal": 21.535767
+ },
+ {
+  "produto": "TAMP055 - TAMPA 1200 x 1200 x 200MM C/ TAMPA DE FºFº DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 95.04,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 81.68688
+ },
+ {
+  "produto": "TAMP055 - TAMPA 1200 x 1200 x 200MM C/ TAMPA DE FºFº DN 600",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 187.2,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 13.59072
+ },
+ {
+  "produto": "TAMP055 - TAMPA 1200 x 1200 x 200MM C/ TAMPA DE FºFº DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 92.16,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 7.704576
+ },
+ {
+  "produto": "TAMP055 - TAMPA 1200 x 1200 x 200MM C/ TAMPA DE FºFº DN 600",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 14.536,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 79.80264
+ },
+ {
+  "produto": "TAMP056 - TAMPA 1500 x 1500 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "997182 - AREIA INDUSTRIAL TY HUMMER",
+  "tipo": "Matéria Prima",
+  "quantidade": 296.64,
+  "unidade": "KG",
+  "custoUnitario": 0.072599,
+  "custoTotal": 21.535767
+ },
+ {
+  "produto": "TAMP056 - TAMPA 1500 x 1500 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 95.04,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 81.68688
+ },
+ {
+  "produto": "TAMP056 - TAMPA 1500 x 1500 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 187.2,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 13.59072
+ },
+ {
+  "produto": "TAMP056 - TAMPA 1500 x 1500 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 92.16,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 7.704576
+ },
+ {
+  "produto": "TAMP056 - TAMPA 1500 x 1500 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 14.536,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 79.80264
+ },
+ {
+  "produto": "TAMP057 - TAMPA 1800 x 1800 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "997182 - AREIA INDUSTRIAL TY HUMMER",
+  "tipo": "Matéria Prima",
+  "quantidade": 296.64,
+  "unidade": "KG",
+  "custoUnitario": 0.072599,
+  "custoTotal": 21.535767
+ },
+ {
+  "produto": "TAMP057 - TAMPA 1800 x 1800 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 95.04,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 81.68688
+ },
+ {
+  "produto": "TAMP057 - TAMPA 1800 x 1800 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 187.2,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 13.59072
+ },
+ {
+  "produto": "TAMP057 - TAMPA 1800 x 1800 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 92.16,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 7.704576
+ },
+ {
+  "produto": "TAMP057 - TAMPA 1800 x 1800 x 250MM C/ TAMPA DE FºFº DN 600",
+  "item": "996679 - ROLO FERRO CA50 8MM 26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 14.536,
+  "unidade": "KG",
+  "custoUnitario": 5.49,
+  "custoTotal": 79.80264
+ },
+ {
+  "produto": "TAMP060 - TAMPA 1000 X 1000 X 200 MM C/ FURO DN 600",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 240.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 16.9968
+ },
+ {
+  "produto": "TAMP060 - TAMPA 1000 X 1000 X 200 MM C/ FURO DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 100.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 8.36
+ },
+ {
+  "produto": "TAMP060 - TAMPA 1000 X 1000 X 200 MM C/ FURO DN 600",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 46.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 3.3396
+ },
+ {
+  "produto": "TAMP060 - TAMPA 1000 X 1000 X 200 MM C/ FURO DN 600",
+  "item": "9900432 - ROLO FERRO CA60 6,00MM.26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 2.53,
+  "unidade": "KG",
+  "custoUnitario": 5.94,
+  "custoTotal": 15.0282
+ },
+ {
+  "produto": "TAMP060 - TAMPA 1000 X 1000 X 200 MM C/ FURO DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 60.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 51.57
+ },
+ {
+  "produto": "TAMP061 - LAJE 550 X 550 X 200 MM COM TAMPA DE FFº",
+  "item": "9901907 - BARRA FERRO CA50 10MMX12MTS.26627",
+  "tipo": "Matéria Prima",
+  "quantidade": 2.22,
+  "unidade": "KG",
+  "custoUnitario": 5.75,
+  "custoTotal": 12.765
+ },
+ {
+  "produto": "TAMP061 - LAJE 550 X 550 X 200 MM COM TAMPA DE FFº",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 10.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 8.595
+ },
+ {
+  "produto": "TAMP061 - LAJE 550 X 550 X 200 MM COM TAMPA DE FFº",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 34.8,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 2.464536
+ },
+ {
+  "produto": "TAMP061 - LAJE 550 X 550 X 200 MM COM TAMPA DE FFº",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 14.5,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 1.2122
+ },
+ {
+  "produto": "TAMP061 - LAJE 550 X 550 X 200 MM COM TAMPA DE FFº",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 6.67,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 0.484242
+ },
+ {
+  "produto": "TAMP062 - TAMPA 1000 X 1000 X 150 MM C/ TAMPA FºFº DN 600",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 240.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 16.9968
+ },
+ {
+  "produto": "TAMP062 - TAMPA 1000 X 1000 X 150 MM C/ TAMPA FºFº DN 600",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 100.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 8.36
+ },
+ {
+  "produto": "TAMP062 - TAMPA 1000 X 1000 X 150 MM C/ TAMPA FºFº DN 600",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 46.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 3.3396
+ },
+ {
+  "produto": "TAMP062 - TAMPA 1000 X 1000 X 150 MM C/ TAMPA FºFº DN 600",
+  "item": "9900432 - ROLO FERRO CA60 6,00MM.26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 2.53,
+  "unidade": "KG",
+  "custoUnitario": 5.94,
+  "custoTotal": 15.0282
+ },
+ {
+  "produto": "TAMP062 - TAMPA 1000 X 1000 X 150 MM C/ TAMPA FºFº DN 600",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 60.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 51.57
+ },
+ {
+  "produto": "TAMP065 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 450",
+  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
+  "tipo": "Matéria Prima",
+  "quantidade": 240.0,
+  "unidade": "KG",
+  "custoUnitario": 0.07082,
+  "custoTotal": 16.9968
+ },
+ {
+  "produto": "TAMP065 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 450",
+  "item": "9900460 - BRITA ZERO - 26604",
+  "tipo": "Matéria Prima",
+  "quantidade": 100.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0836,
+  "custoTotal": 8.36
+ },
+ {
+  "produto": "TAMP065 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 450",
+  "item": "9900458 - BRITA 01 - 26605",
+  "tipo": "Matéria Prima",
+  "quantidade": 46.0,
+  "unidade": "KG",
+  "custoUnitario": 0.0726,
+  "custoTotal": 3.3396
+ },
+ {
+  "produto": "TAMP065 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 450",
+  "item": "9900432 - ROLO FERRO CA60 6,00MM.26611",
+  "tipo": "Matéria Prima",
+  "quantidade": 2.53,
+  "unidade": "KG",
+  "custoUnitario": 5.94,
+  "custoTotal": 15.0282
+ },
+ {
+  "produto": "TAMP065 - TAMPA 1000 X 1000 X 200 MM C/ TAMPA FºFº DN 450",
+  "item": "9902291 - CIMENTO CP5.46.02.26606",
+  "tipo": "Matéria Prima",
+  "quantidade": 60.0,
+  "unidade": "KG",
+  "custoUnitario": 0.8595,
+  "custoTotal": 51.57
  }
 ]
