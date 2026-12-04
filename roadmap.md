@@ -30,4 +30,4 @@
 - [x] Permitir excluir usuário pela tela de níveis de acesso, com confirmação e registro em auditoria.
 
 - [x] Incluir 1 anel de borracha do mesmo DN na estrutura dos tubos e anéis PBJE EA2 (DN 300, 400, 500, 600, 800, 1000, 1200, 1500; 16 mm nos DN 800 e 1000).
-- [ ] Anel de borracha nas peças concêntricas/excêntricas PBJE EA2 (TBCN003, TBEX001, TBEX003): aguarda definição de qual DN usar.
+- [x] Anel de borracha do DN maior nas peças concêntricas/excêntricas PBJE EA2 (TBCN003, TBEX001, TBEX003).

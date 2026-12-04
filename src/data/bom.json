@@ -10440,6 +10440,15 @@
   "custoTotal": 8.1928
  },
  {
+  "produto": "TBCN003 - TUBO CONCÊNTRICO DN 600 X 300 PBJE EA2",
+  "item": "9900677 - ANEL DE BORRACHA 600 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 29.19,
+  "custoTotal": 29.19
+ },
+ {
   "produto": "TBCN004 - TUBO CONCÊNTRICO DN 600 X 300 PBJE EA2 - IMPERMEABILIZADO",
   "item": "9900601 - HIDROASFALTO KG (LT)",
   "tipo": "Matéria Prima",
@@ -10503,6 +10512,15 @@
   "custoTotal": 21.0672
  },
  {
+  "produto": "TBEX001 - TUBO EXCÊNTRICO DN 1000 X 600 PBJE EA2",
+  "item": "9902349 - ANEL DE BORRACHA 1000 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 49.86,
+  "custoTotal": 49.86
+ },
+ {
   "produto": "TBEX002 - TUBO EXCÊNTRICO DN 1000 X 600 PBJE EA2 - IMPERMEABILIZADO",
   "item": "9900601 - HIDROASFALTO KG (LT)",
   "tipo": "Matéria Prima",
@@ -10564,6 +10582,15 @@
   "unidade": "KG",
   "custoUnitario": 5.94,
   "custoTotal": 40.0059
+ },
+ {
+  "produto": "TBEX003 - TUBO EXCÊNTRICO DN 1200 X 600 PBJE EA2",
+  "item": "994175 - ANEL DE BORRACHA 1200 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 55.49,
+  "custoTotal": 55.49
  },
  {
   "produto": "TBEX004 - TUBO EXCÊNTRICO DN 1000 X 600 MF PA2",

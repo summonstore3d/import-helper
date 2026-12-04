@@ -7,11 +7,7 @@ export function exigeAnelJunta(produto: string): boolean {
   return /PBJE EA2\b/.test(produto) && !/IMPERMEABILIZAD/.test(produto);
 }
 
-/** Peças de redução têm dois diâmetros; o anel delas é definido caso a caso. */
-export function pecaDeReducao(produto: string): boolean {
-  return /CONC[EÊ]NTRICO|EXC[EÊ]NTRICO/.test(produto);
-}
-
+/** DN do anel: o primeiro do nome, que nas peças de redução (ex.: DN 1000 X 600) é o maior. */
 export function dnDoProduto(produto: string): number | null {
   const m = /DN\s+(\d+)/.exec(produto);
   return m?.[1] ? Number(m[1]) : null;

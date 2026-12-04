@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bom, produtos } from "@/data";
-import { aneisDaEstrutura, dnDoProduto, exigeAnelJunta, pecaDeReducao } from "./anel-junta";
+import { aneisDaEstrutura, dnDoProduto, exigeAnelJunta } from "./anel-junta";
 
 /** DN sem anel na estrutura por decisão do usuário (não há anel cadastrado). */
 const DN_SEM_ANEL_CADASTRADO = [700, 900];
@@ -15,7 +15,7 @@ describe("anel de junta elástica nos produtos PBJE EA2", () => {
   });
 
   it("todo tubo e anel PBJE EA2 tem exatamente o anel de borracha do seu DN", () => {
-    const alvo = produtos.filter((p) => exigeAnelJunta(p.full) && !pecaDeReducao(p.full));
+    const alvo = produtos.filter((p) => exigeAnelJunta(p.full));
     expect(alvo.length).toBeGreaterThan(20);
     for (const p of alvo) {
       const dn = dnDoProduto(p.full);
@@ -23,6 +23,11 @@ describe("anel de junta elástica nos produtos PBJE EA2", () => {
       const aneis = aneisDaEstrutura(bom.filter((l) => l.produto === p.full));
       expect(aneis, p.full).toEqual([dn]);
     }
+  });
+
+  it("peça de redução leva o anel do DN maior", () => {
+    const aneis = aneisDaEstrutura(bom.filter((l) => l.produto === "TBEX001 - TUBO EXCÊNTRICO DN 1000 X 600 PBJE EA2"));
+    expect(aneis).toEqual([1000]);
   });
 
   it("versão impermeabilizada herda o anel do produto base, sem repetir", () => {
