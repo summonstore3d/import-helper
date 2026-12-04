@@ -63,6 +63,15 @@
   "custoTotal": 6.688
  },
  {
+  "produto": "AN001 - ANEL DN 600 X 750 X 70 PBJE EA2",
+  "item": "9900677 - ANEL DE BORRACHA 600 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 29.19,
+  "custoTotal": 29.19
+ },
+ {
   "produto": "AN002 - ANEL DN 600 X 750 X 70 PBJE EA2 - IMPERMEABILIZADO",
   "item": "AN001 - ANEL DN 600 X 750 X 70 PBJE EA2",
   "tipo": "Produto Acabado",
@@ -207,6 +216,15 @@
   "custoTotal": 11.4511
  },
  {
+  "produto": "AN005 - ANEL DN 600 X 500 X 70 PBJE EA2",
+  "item": "9900677 - ANEL DE BORRACHA 600 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 29.19,
+  "custoTotal": 29.19
+ },
+ {
   "produto": "AN006 - ANEL DN 600 X 500 X 70 PBJE EA2 - IMPERMEABILIZADO",
   "item": "9900601 - HIDROASFALTO KG (LT)",
   "tipo": "Matéria Prima",
@@ -268,6 +286,15 @@
   "unidade": "UN",
   "custoUnitario": 0.085,
   "custoTotal": 0.51
+ },
+ {
+  "produto": "AN007 - ANEL DN 600 X 200 X 70 PBJE EA2",
+  "item": "9900677 - ANEL DE BORRACHA 600 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 29.19,
+  "custoTotal": 29.19
  },
  {
   "produto": "AN008 - ANEL DN 600 X 200 X 70 PBJE EA2 - IMPERMEABILIZADO",
@@ -333,6 +360,15 @@
   "custoTotal": 3.0096
  },
  {
+  "produto": "AN009 - ANEL DN 600 X 150 X 70 PBJE EA2",
+  "item": "9900677 - ANEL DE BORRACHA 600 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 29.19,
+  "custoTotal": 29.19
+ },
+ {
   "produto": "AN010 - ANEL DN 600 X 150 X 70 PBJE EA2 - IMPERMEABILIZADO",
   "item": "AN009 - ANEL DN 600 X 150 X 70 PBJE EA2",
   "tipo": "Produto Acabado",
@@ -394,6 +430,15 @@
   "unidade": "KG",
   "custoUnitario": 7.47,
   "custoTotal": 2.988
+ },
+ {
+  "produto": "AN011 - ANEL DN 600 X 100 X 70 PBJE EA2",
+  "item": "9900677 - ANEL DE BORRACHA 600 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 29.19,
+  "custoTotal": 29.19
  },
  {
   "produto": "AN012 - ANEL DN 600 X 100 X 70 PBJE EA2 - IMPERMEABILIZADO",
@@ -468,6 +513,15 @@
   "custoTotal": 11.3696
  },
  {
+  "produto": "AN013 - ANEL DN 600 X 1000 X 70 PBJE EA2",
+  "item": "9900677 - ANEL DE BORRACHA 600 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 29.19,
+  "custoTotal": 29.19
+ },
+ {
   "produto": "AN014 - ANEL DN 600 X 1000 X 70 PBJE EA2 - IMPERMEABILIZADO",
   "item": "9900601 - HIDROASFALTO KG (LT)",
   "tipo": "Matéria Prima",
@@ -538,6 +592,15 @@
   "unidade": "KG",
   "custoUnitario": 0.07082,
   "custoTotal": 20.96272
+ },
+ {
+  "produto": "AN015 - ANEL DN 1200 X 200 X 130 PBJE EA2",
+  "item": "994175 - ANEL DE BORRACHA 1200 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 55.49,
+  "custoTotal": 55.49
  },
  {
   "produto": "AN016 - ANEL DN 1200 X 200 X 130 PBJE EA2 - IMPERMEABILIZADO",
@@ -612,6 +675,15 @@
   "custoTotal": 43.5543
  },
  {
+  "produto": "AN017 - ANEL DN 1200 X 500 X 130 PBJE EA2",
+  "item": "994175 - ANEL DE BORRACHA 1200 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 55.49,
+  "custoTotal": 55.49
+ },
+ {
   "produto": "AN018 - ANEL DN 1200 X 500 X 130 PBJE EA2 - IMPERMEABILIZADO",
   "item": "9900601 - HIDROASFALTO KG (LT)",
   "tipo": "Matéria Prima",
@@ -684,6 +756,15 @@
   "custoTotal": 26.5848
  },
  {
+  "produto": "AN019 - ANEL DN 1200 X 750 X 130 PBJE EA2",
+  "item": "994175 - ANEL DE BORRACHA 1200 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 55.49,
+  "custoTotal": 55.49
+ },
+ {
   "produto": "AN020 - ANEL DN 1200 X 750 X 130 PBJE EA2 - IMPERMEABILIZADO",
   "item": "AN019 - ANEL DN 1200 X 750 X 130 PBJE EA2",
   "tipo": "Produto Acabado",
@@ -754,6 +835,15 @@
   "unidade": "KG",
   "custoUnitario": 5.94,
   "custoTotal": 44.85888
+ },
+ {
+  "produto": "AN021 - ANEL DN 1200 X 1000 X 130 PBJE EA2",
+  "item": "994175 - ANEL DE BORRACHA 1200 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 55.49,
+  "custoTotal": 55.49
  },
  {
   "produto": "AN022 - ANEL DN 1200 X 1000 X 130 PBJE EA2 - IMPERMEABILIZADO",
@@ -882,6 +972,15 @@
   "custoTotal": 14.8722
  },
  {
+  "produto": "AN025 - ANEL DN 1000 X 200 X 102 PBJE EA2",
+  "item": "9902349 - ANEL DE BORRACHA 1000 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 49.86,
+  "custoTotal": 49.86
+ },
+ {
   "produto": "AN026 - ANEL DN 1000 X 200 X 102 PBJE EA2 - IMPERMEABILIZADO",
   "item": "9900601 - HIDROASFALTO KG (LT)",
   "tipo": "Matéria Prima",
@@ -945,6 +1044,15 @@
   "custoTotal": 77.355
  },
  {
+  "produto": "AN027 - ANEL DN 1000 X 500 X 102 PBJE EA2",
+  "item": "9902349 - ANEL DE BORRACHA 1000 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 49.86,
+  "custoTotal": 49.86
+ },
+ {
   "produto": "AN028 - ANEL DN 1000 X 500 X 102 PBJE EA2 - IMPERMEABILIZADO",
   "item": "9900601 - HIDROASFALTO KG (LT)",
   "tipo": "Matéria Prima",
@@ -1006,6 +1114,15 @@
   "unidade": "UN",
   "custoUnitario": 0.13,
   "custoTotal": 0.65
+ },
+ {
+  "produto": "AN029 - ANEL DN 1000 X 750 X 102 PBJE EA2",
+  "item": "9902349 - ANEL DE BORRACHA 1000 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 49.86,
+  "custoTotal": 49.86
  },
  {
   "produto": "AN030 - ANEL DN 1000 X 750 X 102 PBJE EA2 - IMPERMEABILIZADO",
@@ -1132,6 +1249,15 @@
   "unidade": "KG",
   "custoUnitario": 0.0836,
   "custoTotal": 23.0736
+ },
+ {
+  "produto": "AN033 - ANEL DN 1000 X 1000 X 102 PBJE EA2",
+  "item": "9902349 - ANEL DE BORRACHA 1000 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 49.86,
+  "custoTotal": 49.86
  },
  {
   "produto": "AN034 - ANEL DN 1000 X 1000 X 102 PBJE EA2 - IMPERMEABILIZADO",
@@ -7650,6 +7776,15 @@
   "custoTotal": 14.44128
  },
  {
+  "produto": "TB004 - TUBO DN 300 X 2000 X 50 PBJE EA2",
+  "item": "9900655 - ANEL DE BORRACHA 300 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 11.0,
+  "custoTotal": 11.0
+ },
+ {
   "produto": "TB005 - TUBO DN 400 X 1000 X 40 PB PS2",
   "item": "9900454 - AREIA RG.12463/15-10/302.26603",
   "tipo": "Matéria Prima",
@@ -7837,6 +7972,15 @@
   "unidade": "KG",
   "custoUnitario": 0.07082,
   "custoTotal": 19.75878
+ },
+ {
+  "produto": "TB008 - TUBO DN 400 X 2000 X 50 PBJE EA2",
+  "item": "9900657 - ANEL DE BORRACHA 400 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 18.95,
+  "custoTotal": 18.95
  },
  {
   "produto": "TB009 - TUBO DN 500 X 1000 X 50 MF PS2",
@@ -8044,6 +8188,15 @@
   "unidade": "KG",
   "custoUnitario": 6.14,
   "custoTotal": 25.481
+ },
+ {
+  "produto": "TB013 - TUBO DN 500 X 2000 X 60 PBJE EA2",
+  "item": "9900659 - ANEL DE BORRACHA 500 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 22.74,
+  "custoTotal": 22.74
  },
  {
   "produto": "TB014 - TUBO DN 600 X 1000 X 60 MF PS2",
@@ -8316,6 +8469,15 @@
   "custoTotal": 18.7264
  },
  {
+  "produto": "TB019 - TUBO DN 600 X 2000 X 75 PBJE EA2",
+  "item": "9900677 - ANEL DE BORRACHA 600 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 29.19,
+  "custoTotal": 29.19
+ },
+ {
   "produto": "TB020 - TUBO DN 700 X 2000 X 70 PBJE EA2",
   "item": "9900460 - BRITA ZERO - 26604",
   "tipo": "Matéria Prima",
@@ -8557,6 +8719,15 @@
   "unidade": "KG",
   "custoUnitario": 0.8595,
   "custoTotal": 141.8175
+ },
+ {
+  "produto": "TB024 - TUBO DN 800 X 2000 X 85 PBJE EA2",
+  "item": "9902350 - ANEL DE BORRACHA 800 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 33.67,
+  "custoTotal": 33.67
  },
  {
   "produto": "TB025 - TUBO DN 900 X 2000 X 100 PBJE EA2",
@@ -8847,6 +9018,15 @@
   "custoTotal": 31.64832
  },
  {
+  "produto": "TB030 - TUBO DN 1000 X 2000 X 100 PBJE EA2",
+  "item": "9902349 - ANEL DE BORRACHA 1000 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 49.86,
+  "custoTotal": 49.86
+ },
+ {
   "produto": "TB031 - TUBO DN 1200 X 1000 X 130 MF PA2",
   "item": "9900454 - AREIA RG.12463/15-10/302.26603",
   "tipo": "Matéria Prima",
@@ -9099,6 +9279,15 @@
   "custoTotal": 116.00316
  },
  {
+  "produto": "TB035 - TUBO DN 1200 X 2000 X 120 PBJE EA2",
+  "item": "994175 - ANEL DE BORRACHA 1200 X 16 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 55.49,
+  "custoTotal": 55.49
+ },
+ {
   "produto": "TB036 - TUBO DN 1500 X 1000 X 150 MF PA2",
   "item": "9900430 - ROLO FERRO CA60 5,00MM.26611",
   "tipo": "Matéria Prima",
@@ -9286,6 +9475,15 @@
   "unidade": "KG",
   "custoUnitario": 5.94,
   "custoTotal": 208.4346
+ },
+ {
+  "produto": "TB041 - TUBO DN 1500 X 2000 X 120 PBJE EA2",
+  "item": "991223 - ANEL DE BORRACHA 1500 X 19 MM . 26601",
+  "tipo": "Matéria Prima",
+  "quantidade": 1.0,
+  "unidade": "UN",
+  "custoUnitario": 61.49,
+  "custoTotal": 61.49
  },
  {
   "produto": "TB042 - TUBO DN 2000 X 1000 X 180 MF PA2",
