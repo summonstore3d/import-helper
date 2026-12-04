@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bom, produtos } from "@/data";
 import { aneisDaEstrutura, dnDoProduto, exigeAnelJunta, pecaDeReducao } from "./anel-junta";
 
-/** DN ainda sem anel de borracha cadastrado nos insumos. */
+/** DN sem anel na estrutura por decisão do usuário (não há anel cadastrado). */
 const DN_SEM_ANEL_CADASTRADO = [700, 900];
 
 describe("anel de junta elástica nos produtos PBJE EA2", () => {
