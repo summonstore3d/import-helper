@@ -33,7 +33,7 @@ function Auditoria() {
   return (
     <>
       <PageHeader
-        titulo="Auditoria"
+        titulo="Auditoria" fonte="Registros gravados automaticamente pelo sistema a cada alteração de cadastro, parâmetro ou usuário."
         descricao="Toda alteração de custo, estrutura ou parâmetro fica registrada com autor, data e motivo. É o controle que uma planilha compartilhada não consegue oferecer."
         acoes={
           <select
@@ -52,28 +52,28 @@ function Auditoria() {
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <KPI rotulo="Eventos registrados" valor={String(auditoria.length)} />
-        <KPI rotulo="Módulos monitorados" valor={String(modulos.length)} />
+        <KPI rotulo="Eventos registrados" fonte="Total de registros da trilha de auditoria." valor={String(auditoria.length)} />
+        <KPI rotulo="Módulos monitorados" fonte="Telas diferentes que aparecem nos registros." valor={String(modulos.length)} />
         <KPI
-          rotulo="Usuários com alterações"
+          rotulo="Usuários com alterações" fonte="Pessoas diferentes que aparecem como autoras nos registros."
           valor={String(usuarios)}
           detalhe="Registros persistidos no sistema"
           destaque
         />
       </div>
 
-      <Panel className="mt-4" titulo="Trilha de auditoria" bodyClassName="p-0">
+      <Panel className="mt-4" titulo="Trilha de auditoria" fonte="Uma linha por alteração, gravada no momento em que ela foi salva." bodyClassName="p-0">
         <div className="max-h-[60vh] overflow-auto">
           <table className="w-full">
             <thead>
               <tr>
-                <Th>Data / hora</Th>
-                <Th>Usuário</Th>
+                <Th fonte="Momento da gravação.">Data / hora</Th>
+                <Th fonte="Conta que estava conectada ao fazer a alteração.">Usuário</Th>
                 <Th>Módulo</Th>
                 <Th>Registro</Th>
                 <Th>Campo</Th>
-                <Th>De</Th>
-                <Th>Para</Th>
+                <Th fonte="Valor antes da alteração.">De</Th>
+                <Th fonte="Valor depois da alteração.">Para</Th>
                 <Th>Motivo</Th>
               </tr>
             </thead>

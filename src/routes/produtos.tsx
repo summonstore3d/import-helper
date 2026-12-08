@@ -70,13 +70,14 @@ function Produtos() {
   return (
     <>
       <PageHeader
-        titulo="Produtos"
+        titulo="Produtos" fonte="Planilha de precificação (aba Lista de Produtos), mais os produtos cadastrados depois no sistema."
         aba="Lista de Produtos"
         descricao="Catálogo único de produtos. No sistema, cada produto passa a ter estrutura, roteiro de produção e histórico próprios — hoje isso está espalhado por várias abas."
       />
 
       <Panel
         titulo={`${qtd(total)} produtos`}
+        fonte="Custos e preços não ficam gravados: são recalculados a cada consulta com os dados atuais das outras abas."
         subtitulo="Custo e preço calculados no momento da consulta"
         acoes={
           <div className="flex flex-wrap items-center gap-2">
@@ -114,13 +115,13 @@ function Produtos() {
           <table className="w-full">
             <thead>
               <tr>
-                <Th>Código</Th>
-                <Th>Descrição</Th>
-                <Th>Família</Th>
-                <Th align="right">Componentes</Th>
-                <Th align="right">Custo MP</Th>
-                <Th align="right">Custo produção</Th>
-                <Th align="right">Preço ({"cenário sugerido"})</Th>
+                <Th fonte="Cadastro de produtos (planilha, aba Lista de Produtos).">Código</Th>
+                <Th fonte="Cadastro de produtos (planilha, aba Lista de Produtos).">Descrição</Th>
+                <Th fonte="Identificada pela descrição do produto.">Família</Th>
+                <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Componentes</Th>
+                <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × custo unitário da aba Insumos.">Custo MP</Th>
+                <Th align="right" fonte="Horas do roteiro × custo por hora do setor, da aba Centro de Custos.">Custo produção</Th>
+                <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação.">Preço ({"cenário sugerido"})</Th>
                 <Th align="center">Ações</Th>
               </tr>
             </thead>

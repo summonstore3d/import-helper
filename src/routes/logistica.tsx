@@ -34,26 +34,26 @@ function Logistica() {
   return (
     <>
       <PageHeader
-        titulo="Logística"
+        titulo="Logística" fonte="Planilha de precificação (aba Logística). Esta aba é só consulta: o frete não entra mais no preço da Precificação."
         aba="Logística"
         descricao="A frota própria tem custo fixo mensal e custo variável por quilômetro. O sistema converte isso em frete por peça entregue e injeta o valor no preço final."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KPI rotulo="Custos fixos / mês" valor={money(logistica.totalFixos)} />
+        <KPI rotulo="Custos fixos / mês" fonte="Soma da tabela Custos fixos." valor={money(logistica.totalFixos)} />
         <KPI
-          rotulo="Custo variável / km"
+          rotulo="Custo variável / km" fonte="Diesel por km (preço ÷ rendimento) + manutenção por km, da tabela Variáveis."
           valor={moneyPreciso(frota.variavelPorKm)}
           detalhe={`Diesel ${moneyPreciso(frota.dieselPorKm)} + manutenção ${moneyPreciso(
             frota.manutencaoPorKm,
           )}`}
         />
-        <KPI rotulo="Km rodados / mês" valor={qtd(logistica.kmRodadosMes)} />
-        <KPI rotulo="Custo total / km" valor={moneyPreciso(frota.custoTotalPorKm)} destaque />
+        <KPI rotulo="Km rodados / mês" fonte="Valor informado na planilha (aba Logística)." valor={qtd(logistica.kmRodadosMes)} />
+        <KPI rotulo="Custo total / km" fonte="Custos fixos ÷ km rodados no mês + custo variável por km." valor={moneyPreciso(frota.custoTotalPorKm)} destaque />
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Panel titulo="Custos fixos" subtitulo="Valores mensais" acoes={<RealTag />} bodyClassName="p-0">
+        <Panel titulo="Custos fixos" fonte="Planilha de precificação, aba Logística." subtitulo="Valores mensais" acoes={<RealTag />} bodyClassName="p-0">
           <table className="w-full">
             <thead>
               <tr>
@@ -76,7 +76,7 @@ function Logistica() {
           </table>
         </Panel>
 
-        <Panel titulo="Variáveis" subtitulo="Diesel, consumo e manutenção" acoes={<RealTag />} bodyClassName="p-0">
+        <Panel titulo="Variáveis" fonte="Planilha de precificação, aba Logística." subtitulo="Diesel, consumo e manutenção" acoes={<RealTag />} bodyClassName="p-0">
           <table className="w-full">
             <thead>
               <tr>
@@ -109,7 +109,7 @@ function Logistica() {
           </table>
         </Panel>
 
-        <Panel titulo="Simulador de frete" subtitulo="Valor embutido no preço de venda">
+        <Panel titulo="Simulador de frete" fonte="Calculado com o custo total por km acima e a distância e as peças por entrega que você digitar." subtitulo="Valor embutido no preço de venda">
           <div className="space-y-3">
             <label className="block text-sm">
               <span className="font-semibold">Distância da entrega (km)</span>

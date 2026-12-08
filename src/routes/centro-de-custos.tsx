@@ -40,18 +40,18 @@ function CentroDeCustos() {
   return (
     <>
       <PageHeader
-        titulo="Centro de Custos"
+        titulo="Centro de Custos" fonte="Planilha de precificação (abas Centro de Custos e Guia - CDC), editável aqui; os custos por hora são recalculados a cada edição."
         aba="Centro de Custos + Guia - CDC"
         descricao="O rateio industrial que transforma a folha de pagamento em custo por hora de setor, e este em custo de produção por produto. A manutenção de máquinas não é rateada: entra no % de despesas."
       />
       <EditLockBanner />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KPI rotulo="Setores produtivos" valor={qtd(centroCustos.setores.length)} />
-        <KPI rotulo="Produtos com roteiro" valor={qtd(centroCustos.roteiro.length)} />
-        <KPI rotulo="Funções mapeadas" valor={qtd(guiaCdc.maoDeObra.length)} detalhe="Guia - CDC" />
+        <KPI rotulo="Setores produtivos" fonte="Setores cadastrados na tabela Custo por setor." valor={qtd(centroCustos.setores.length)} />
+        <KPI rotulo="Produtos com roteiro" fonte="Linhas da tabela Roteiro de produção por produto." valor={qtd(centroCustos.roteiro.length)} />
+        <KPI rotulo="Funções mapeadas" fonte="Linhas da tabela Alocação de mão de obra por função." valor={qtd(guiaCdc.maoDeObra.length)} detalhe="Guia - CDC" />
         <KPI
-          rotulo="Setores com referência quebrada"
+          rotulo="Setores com referência quebrada" fonte="Setores cujo custo por hora não pôde ser calculado por falta de um dado de origem."
           valor={qtd(quebrados)}
           detalhe="Erro herdado da planilha"
           destaque
@@ -92,7 +92,7 @@ function CentroDeCustos() {
       {aba === "setores" ? (
         <Panel
           className="mt-4"
-          titulo="Custo por setor"
+          titulo="Custo por setor" fonte="Mão de obra vem da alocação de pessoas × salário médio da MOD (aba Salários); eficiência, transporte interno e horas são informados aqui."
           subtitulo="Mão de obra, eficiência e horas disponíveis — manutenção de máquinas entra no % de despesas"
           acoes={<RealTag />}
           bodyClassName="p-0"
@@ -103,13 +103,13 @@ function CentroDeCustos() {
                 <tr>
                   <Th>Setor</Th>
                   <Th>Grupo</Th>
-                  <Th align="right">Mão de obra</Th>
-                  <Th align="right">Total mês</Th>
-                  <Th align="right">Eficiência</Th>
-                  <Th align="right">Transp. interno</Th>
-                  <Th align="right">Horas disp.</Th>
-                  <Th align="right">$/h ideal</Th>
-                  <Th align="right">$/h real</Th>
+                  <Th align="right" fonte="Pessoas alocadas no setor (tabela Alocação de mão de obra por função) × salário médio da MOD (aba Salários).">Mão de obra</Th>
+                  <Th align="right" fonte="Igual à mão de obra do setor; a manutenção de máquinas não entra aqui.">Total mês</Th>
+                  <Th align="right" fonte="Valor informado nesta tela: planilha original ou última edição.">Eficiência</Th>
+                  <Th align="right" fonte="Valor informado nesta tela: planilha original ou última edição.">Transp. interno</Th>
+                  <Th align="right" fonte="Valor informado nesta tela: planilha original ou última edição.">Horas disp.</Th>
+                  <Th align="right" fonte="(Total mês + acabamento + transporte interno + hora ponte) ÷ horas disponíveis.">$/h ideal</Th>
+                  <Th align="right" fonte="$/h ideal ÷ eficiência.">$/h real</Th>
                 </tr>
               </thead>
               <tbody>
@@ -137,7 +137,7 @@ function CentroDeCustos() {
       {aba === "roteiro" ? (
         <Panel
           className="mt-4"
-          titulo="Roteiro de produção por produto"
+          titulo="Roteiro de produção por produto" fonte="Setor e tempos vêm do roteiro cadastrado de cada produto; os custos são calculados com o custo por hora do setor."
           subtitulo="Setor, tempo, armação, pintura e custo de produção"
           acoes={<RealTag />}
           bodyClassName="p-0"
@@ -148,14 +148,14 @@ function CentroDeCustos() {
                 <tr>
                   <Th>Produto</Th>
                   <Th>Setor</Th>
-                  <Th align="right">$/h setor</Th>
-                  <Th align="right">Horas/produto</Th>
-                  <Th align="right">Central</Th>
-                  <Th align="right">Armação</Th>
-                  <Th align="right">Pintura</Th>
-                  <Th align="right">Kg/produto</Th>
-                  <Th align="right">Custo na planilha</Th>
-                  <Th align="right">Custo corrigido</Th>
+                  <Th align="right" fonte="Custo por hora real do setor, da tabela Custo por setor. No setor Chão, média de Tampa, Anéis e Galerias.">$/h setor</Th>
+                  <Th align="right" fonte="Tempo informado no roteiro do produto.">Horas/produto</Th>
+                  <Th align="right" fonte="Peso do produto ÷ 15 kg por segundo × custo por hora da Central.">Central</Th>
+                  <Th align="right" fonte="Horas de armação informadas no roteiro do produto.">Armação</Th>
+                  <Th align="right" fonte="0,16 h × custo por hora da Pintura, quando o produto está marcado como pintado.">Pintura</Th>
+                  <Th align="right" fonte="Peso informado no roteiro; nas tampas novas, é o peso do concreto calculado pelo traço.">Kg/produto</Th>
+                  <Th align="right" fonte="Custo de produção gravado na planilha original, só para comparação.">Custo na planilha</Th>
+                  <Th align="right" fonte="Recalculado pelo sistema com os dados atuais; é o valor usado no preço.">Custo corrigido</Th>
                 </tr>
               </thead>
               <tbody>
@@ -198,7 +198,7 @@ function CentroDeCustos() {
       {aba === "guia" ? (
         <div className="mt-4 grid gap-4 xl:grid-cols-2">
           <Panel
-            titulo="Alocação de mão de obra por função"
+            titulo="Alocação de mão de obra por função" fonte="Quantidade de pessoas por função e setor: Planilha de precificação (aba Guia - CDC), editável aqui."
             subtitulo="Guia - CDC: quantas pessoas de cada função em cada setor"
             bodyClassName="p-0"
           >

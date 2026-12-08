@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { DESCONTO_INICIAL, limitarDesconto, precoComDesconto, tetoValido } from "@/lib/descontos";
 import { codigoMargem, margemValida } from "@/lib/margens";
+import { Fonte } from "@/components/Fonte";
 import { categoriaDoProduto, parametros, produtos as todosProdutos } from "@/data";
 import { PRODUTOS_FORA_PRECIFICACAO } from "@/lib/produtos-fora";
 
@@ -394,7 +395,7 @@ function Precificacao() {
   return (
     <>
       <PageHeader
-        titulo="Precificação"
+        titulo="Precificação" fonte="Preço calculado na hora a partir dos cadastros do produto: estrutura, insumos, centro de custos, despesas, impostos do tipo de venda e margem."
         aba="Precificação"
         descricao={veDetalhes
           ? "Selecione o produto, ajuste as condições comerciais e consulte o preço final."
@@ -445,7 +446,7 @@ function Precificacao() {
 
       <div className="grid gap-4 xl:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
-          <Panel titulo="Produtos" subtitulo={`${produtosFiltrados.length} encontrados`} bodyClassName="p-0">
+          <Panel titulo="Produtos" fonte="Cadastro de produtos, sem os itens retirados da Precificação." subtitulo={`${produtosFiltrados.length} encontrados`} bodyClassName="p-0">
             <div className="relative border-b border-border p-3">
               <Search className="pointer-events-none absolute top-5 left-5 size-4 text-muted-foreground" />
               <input value={buscaProduto} onChange={(e) => setBuscaProduto(e.target.value)} placeholder="Código ou descrição" className="h-9 w-full rounded-sm border border-input bg-background pr-2 pl-8 text-sm outline-none focus:border-ring" />
@@ -498,7 +499,7 @@ function Precificacao() {
 
             <div className="flex min-w-0 flex-col rounded-md border border-green bg-green-soft p-3 text-accent-foreground">
               <div>
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase"><BadgeDollarSign className="size-3.5" /> Preço final unitário</p>
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase"><BadgeDollarSign className="size-3.5" /> Preço final unitário <Fonte texto={veDetalhes ? "(Matéria-prima + produção) ÷ (1 − despesas − impostos − comissão − inadimplência − margem), menos o desconto aplicado." : "Calculado pelo sistema com os custos e as condições cadastrados para o produto, menos o desconto aplicado."} /></p>
                 <p className="mt-0.5 text-2xl font-black tabular-nums">{preco === null ? "Indisponível" : money(preco)}</p>
               </div>
               {desconto > 0 ? <p className="mt-1.5 text-[11px]">De <span className="line-through">{money(r.preco)}</span> · desconto {pct(desconto, 2)}</p> : null}
@@ -514,7 +515,7 @@ function Precificacao() {
                     setSalvo(null); setCopiado(false);
                   }} className="mt-1 block h-9 w-full min-w-0 rounded-sm border border-green bg-background px-2.5 text-sm font-semibold tabular-nums outline-none focus:ring-2 focus:ring-ring" />
                 </label>
-                <span className="col-start-2 text-[10px] font-normal">Máximo: {pct(teto, 0)}</span>
+                <span className="col-start-2 flex items-center gap-1 text-[10px] font-normal">Máximo: {pct(teto, 0)} <Fonte texto="Teto de desconto cadastrado para este produto por gerente ou administrador." /></span>
               </div>
               <div className="mt-3 mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-green/30 pt-2.5">
                 <p className="min-w-0 text-[11px] font-semibold uppercase">Total do pedido</p>
@@ -531,13 +532,13 @@ function Precificacao() {
             <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Custos e encargos · calculados pelo sistema</p>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { label: "Matéria-prima", value: money(r.custoMP), detail: `${qtd(itens.length)} componentes`, Icon: Boxes },
-                { label: "Custo de produção", value: r.custoProducao === null ? "Bloqueado" : money(r.custoProducao), detail: "Roteiro e centros de custos", Icon: Factory },
-                { label: "Despesas", value: pct(r.despesas, 2), detail: metodoDespesas === "media" ? "Média ajustada" : "Taxa ponderada ajustada", Icon: WalletCards },
-                { label: "Impostos", value: pct(r.impostos, 2), detail: cenario, Icon: BriefcaseBusiness },
-              ].map(({ label, value, detail, Icon }) => (
+                { label: "Matéria-prima", value: money(r.custoMP), detail: `${qtd(itens.length)} componentes`, Icon: Boxes, fonte: "Estrutura do produto (aba Estruturas / BOM) × custo unitário de cada insumo (aba Insumos)." },
+                { label: "Custo de produção", value: r.custoProducao === null ? "Bloqueado" : money(r.custoProducao), detail: "Roteiro e centros de custos", Icon: Factory, fonte: "Horas do roteiro × custo por hora do setor, mais central, armação e pintura (aba Centro de Custos)." },
+                { label: "Despesas", value: pct(r.despesas, 2), detail: metodoDespesas === "media" ? "Média ajustada" : "Taxa ponderada ajustada", Icon: WalletCards, fonte: "Taxa calculada na aba Despesas a partir do DRE, sem as contas já incluídas no frete." },
+                { label: "Impostos", value: pct(r.impostos, 2), detail: cenario, Icon: BriefcaseBusiness, fonte: "Alíquota do tipo de venda registrado para o produto (aba Impostos); com Material via Tonial ligado, usa a alíquota da Tonial." },
+              ].map(({ label, value, detail, Icon, fonte }) => (
                 <article key={label} className="rounded-md border border-border bg-secondary/40 px-3 py-2.5">
-                  <p className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase"><Icon className="size-3.5" />{label}</p>
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase"><Icon className="size-3.5" />{label}<Fonte texto={fonte} /></p>
                   <p className="mt-0.5 text-lg font-black text-foreground tabular-nums">{value}</p>
                   <p className="text-[11px] text-muted-foreground">{detail}</p>
                 </article>
@@ -552,12 +553,12 @@ function Precificacao() {
             <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Condições comerciais · editáveis</p>
             <div className="grid gap-2.5 sm:grid-cols-3">
               {[
-                { label: "Margem de lucro", value: margem, setValue: setMargem, Icon: BadgeDollarSign },
-                { label: "Comissão", value: comissao, setValue: setComissao, Icon: Percent },
-                { label: "Inadimplência", value: inadimplencia, setValue: setInadimplencia, Icon: ShieldAlert },
-              ].map(({ label, value, setValue, Icon }) => (
+                { label: "Margem de lucro", value: margem, setValue: setMargem, Icon: BadgeDollarSign, fonte: "Margem cadastrada individualmente para o produto; a alteração só fica gravada depois de Salvar margem do produto." },
+                { label: "Comissão", value: comissao, setValue: setComissao, Icon: Percent, fonte: "Parâmetro comercial padrão do sistema; a alteração aqui vale só para esta simulação." },
+                { label: "Inadimplência", value: inadimplencia, setValue: setInadimplencia, Icon: ShieldAlert, fonte: "Parâmetro comercial padrão do sistema; a alteração aqui vale só para esta simulação." },
+              ].map(({ label, value, setValue, Icon, fonte }) => (
                 <label key={label} className="rounded-md border border-green bg-card px-3 py-2.5 shadow-panel">
-                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-accent-foreground uppercase"><Icon className="size-3.5" />{label}</span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-accent-foreground uppercase"><Icon className="size-3.5" />{label}<Fonte texto={fonte} /></span>
                   <span className="mt-2 flex items-center gap-2">
                     <Button type="button" size="icon" variant="outline" aria-label={`Diminuir ${label}`} onClick={(e) => { e.preventDefault(); setValue(Math.max(0, Math.round((value - 0.5) * 100) / 100)); setSalvo(null); }}><Minus className="size-4" /></Button>
                     <span className="relative flex-1">
@@ -652,7 +653,7 @@ function Precificacao() {
               </label>
             </div>
           <Panel
-            titulo="Memória de cálculo"
+            titulo="Memória de cálculo" fonte="Cada linha mostra a própria origem na coluna Base de cálculo."
             subtitulo="Cada passo rastreável até a origem do dado"
             bodyClassName="p-0"
           >
@@ -689,7 +690,7 @@ function Precificacao() {
           <details className="group rounded-md border border-border bg-card px-4 shadow-panel">
             <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-sm font-bold"><span>Composição da matéria-prima · {qtd(itens.length)} componentes</span><ChevronDown className="size-4 transition-transform group-open:rotate-180" /></summary>
           <Panel
-            titulo="Composição da matéria-prima"
+            titulo="Composição da matéria-prima" fonte="Estrutura do produto na aba Estruturas / BOM, com os custos da aba Insumos."
             subtitulo={`${selecionado} — ${qtd(itens.length)} componentes`}
             acoes={
               <Link
@@ -707,10 +708,10 @@ function Precificacao() {
                 <thead>
                   <tr>
                     <Th>Componente</Th>
-                    <Th align="right">Qtd.</Th>
+                    <Th align="right" fonte="Estrutura do produto (aba Estruturas / BOM).">Qtd.</Th>
                     <Th>Un.</Th>
-                    <Th align="right">Custo unit.</Th>
-                    <Th align="right">Total</Th>
+                    <Th align="right" fonte="Custo do insumo na aba Insumos.">Custo unit.</Th>
+                    <Th align="right" fonte="Quantidade × custo unitário.">Total</Th>
                   </tr>
                 </thead>
                 <tbody>

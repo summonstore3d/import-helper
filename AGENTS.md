@@ -30,3 +30,5 @@
 - Registering a product touches `produtos.json`, `bom.json`, `mp-totais.json`, `tipo-venda.json` and a `centro-custos.json` roteiro row, plus the stored `costCenters` roteiro and `margin:`/`discount:` domains, because the stored roteiro replaces the static one and a product without a roteiro row cannot be edited or priced.
 
 - Lid BOMs listed in `TAMPAS_PELO_TRACO` derive concrete quantities from name dimensions × mix (`src/lib/traco-tampa.ts`, enforced by its test), and their roteiro `kgPorProduto` is that concrete weight, so change the mix or the list there and regenerate `bom.json`, `mp-totais.json` and both roteiros together.
+
+- Show where each figure comes from with the `fonte` prop of `PageHeader`, `Panel`, `KPI` and `Th` (rendered by `src/components/Fonte.tsx`), and give every new indicator, panel or data column one, because users must trace any number to its source tab or spreadsheet; keep the text free of cost values so it is safe in the seller view.

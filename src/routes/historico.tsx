@@ -41,7 +41,7 @@ function Historico() {
   return (
     <>
       <PageHeader
-        titulo="Histórico de Preços"
+        titulo="Histórico de Preços" fonte="Registros gravados no sistema cada vez que alguém salva uma simulação na aba Precificação."
         descricao="Uma planilha sobrescreve o passado. O sistema guarda cada versão de preço com custo, margem, cenário e data — permitindo explicar à diretoria por que o preço mudou."
         acoes={
           <select
@@ -60,10 +60,10 @@ function Historico() {
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <KPI rotulo="Versões registradas" valor={String(historico.length)} />
-        <KPI rotulo="Preços vigentes" valor={String(vigentes.length)} />
+        <KPI rotulo="Versões registradas" fonte="Total de registros gravados no histórico." valor={String(historico.length)} />
+        <KPI rotulo="Preços vigentes" fonte="Registros marcados como Vigente." valor={String(vigentes.length)} />
         <KPI
-          rotulo="Simulações registradas"
+          rotulo="Simulações registradas" fonte="Registros salvos pelo botão de salvar da Precificação."
           valor={String(simulacoes.length)}
           detalhe="Salvas na tela de Precificação"
           destaque
@@ -72,7 +72,7 @@ function Historico() {
 
       <Panel
         className="mt-4"
-        titulo="Linha do tempo de preços"
+        titulo="Linha do tempo de preços" fonte="Cada linha guarda os valores do momento em que foi salva; não muda quando os cadastros são atualizados."
         subtitulo="Custo e margem que sustentavam cada preço"
         bodyClassName="p-0"
       >
@@ -80,12 +80,12 @@ function Historico() {
           <table className="w-full">
             <thead>
               <tr>
-                <Th>Data</Th>
+                <Th fonte="Momento em que o registro foi salvo.">Data</Th>
                 <Th>Produto</Th>
-                <Th>Cenário</Th>
-                <Th align="right">Custo</Th>
-                <Th align="right">Margem</Th>
-                <Th align="right">Preço</Th>
+                <Th fonte="Tipo de venda usado na simulação.">Cenário</Th>
+                <Th align="right" fonte="Custo do produto (matéria-prima + produção) no momento do registro.">Custo</Th>
+                <Th align="right" fonte="Margem usada na simulação salva.">Margem</Th>
+                <Th align="right" fonte="Preço final da simulação, já com o desconto aplicado.">Preço</Th>
                 <Th align="center">Status</Th>
                 <Th align="center">Origem</Th>
               </tr>

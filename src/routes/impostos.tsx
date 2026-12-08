@@ -30,24 +30,24 @@ function Impostos() {
   return (
     <>
       <PageHeader
-        titulo="Impostos"
+        titulo="Impostos" fonte="Planilha de precificação, aba Impostos. Esta aba é só consulta."
         aba="Impostos"
         descricao="A carga tributária muda conforme a família do produto e o cenário de venda. No sistema, o cenário é escolhido na precificação e a alíquota é aplicada automaticamente, sem trocar de aba."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <KPI rotulo="Cenários cadastrados" valor={String(impostos.cenarios.length + 1)} />
+        <KPI rotulo="Cenários cadastrados" fonte="Tipos de venda da planilha, mais o cenário Simples." valor={String(impostos.cenarios.length + 1)} />
         <KPI
-          rotulo="Alíquota efetiva — Simples"
+          rotulo="Alíquota efetiva — Simples" fonte="Calculada pela faixa do faturamento dos últimos 12 meses: alíquota nominal menos a dedução da faixa."
           valor={pct(s.aliquotaEfetiva, 4)}
           detalhe={`Nominal ${pct(s.aliquotaNominal, 2)} menos a dedução da faixa`}
         />
-        <KPI rotulo="Faturamento 12 meses" valor={money(t.faturamento12m)} destaque />
+        <KPI rotulo="Faturamento 12 meses" fonte="Valor informado na planilha (aba Impostos)." valor={money(t.faturamento12m)} destaque />
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         {impostos.cenarios.map((c) => (
-          <Panel key={c.nome} titulo={c.nome} acoes={<RealTag />} bodyClassName="p-0">
+          <Panel key={c.nome} titulo={c.nome} fonte="Alíquotas por família informadas na planilha (aba Impostos)." acoes={<RealTag />} bodyClassName="p-0">
             <table className="w-full">
               <thead>
                 <tr>
@@ -57,7 +57,7 @@ function Impostos() {
                   <Th align="right">COFINS</Th>
                   <Th align="right">IRPJ</Th>
                   <Th align="right">CSLL</Th>
-                  <Th align="right">Total</Th>
+                  <Th align="right" fonte="Soma de ICMS, PIS, COFINS, IRPJ e CSLL; é o percentual de imposto usado no preço.">Total</Th>
                 </tr>
               </thead>
               <tbody>
@@ -81,6 +81,7 @@ function Impostos() {
 
         <Panel
           titulo={`Cenário Simples — ${t.nome}`}
+          fonte="Tabela de faixas do Simples informada na planilha (aba Impostos)."
           subtitulo="Alíquota efetiva por faixa de faturamento"
           acoes={<RealTag />}
         >

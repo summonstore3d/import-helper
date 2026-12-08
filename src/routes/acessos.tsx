@@ -300,12 +300,12 @@ function Acessos() {
   return (
     <>
       <PageHeader
-        titulo="Níveis de acesso"
+        titulo="Níveis de acesso" fonte="Contas e permissões gravadas no sistema; só administradores alteram."
         descricao="Adicione usuários, marque quais telas cada nível pode ver e ajuste o nível de cada pessoa. Novas contas criadas por aqui já entram com a senha inicial que você definir."
       />
       <div className="space-y-6">
         <Panel
-          titulo="Usuários"
+          titulo="Usuários" fonte="Contas cadastradas no sistema."
           subtitulo="Contas que já podem entrar no sistema"
           bodyClassName="p-0"
           acoes={
@@ -334,7 +334,7 @@ function Acessos() {
             <thead>
               <tr>
                 <Th>E-mail</Th>
-                <Th>Nível</Th>
+                <Th fonte="Nível atribuído à pessoa por um administrador.">Nível</Th>
                 {ehAdmin ? <Th align="right">Ações</Th> : null}
               </tr>
             </thead>
@@ -398,7 +398,7 @@ function Acessos() {
           </table>
         </Panel>
 
-        <Panel titulo="Telas por nível" bodyClassName="p-0">
+        <Panel titulo="Telas por nível" fonte="Permissões gravadas no sistema: cada marcação define se o nível vê a tela no menu." bodyClassName="p-0">
           <table className="w-full text-sm">
             <thead>
               <tr>

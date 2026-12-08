@@ -1,13 +1,16 @@
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
+import { Fonte } from "@/components/Fonte";
 
 export function PageHeader({
   titulo,
   aba,
   descricao,
   acoes,
+  fonte,
 }: {
   titulo: string;
+  fonte?: string;
   aba?: string;
   descricao?: string;
   acoes?: ReactNode;
@@ -17,6 +20,7 @@ export function PageHeader({
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight text-foreground uppercase">{titulo}</h1>
+          {fonte ? <Fonte texto={fonte} className="text-muted-foreground" /> : null}
           {aba ? (
             <span className="rounded-sm border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
               Aba original: {aba}
@@ -39,8 +43,10 @@ export function Panel({
   children,
   className,
   bodyClassName,
+  fonte,
 }: {
   titulo?: string;
+  fonte?: string;
   subtitulo?: string;
   acoes?: ReactNode;
   children: ReactNode;
@@ -57,8 +63,9 @@ export function Panel({
       {titulo ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/60 px-4 py-2.5">
           <div>
-            <h2 className="text-sm font-semibold tracking-wide text-foreground uppercase">
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold tracking-wide text-foreground uppercase">
               {titulo}
+              {fonte ? <Fonte texto={fonte} /> : null}
             </h2>
             {subtitulo ? (
               <p className="text-xs text-muted-foreground">{subtitulo}</p>
@@ -98,8 +105,10 @@ export function KPI({
   valor,
   detalhe,
   destaque,
+  fonte,
 }: {
   rotulo: string;
+  fonte?: string;
   valor: ReactNode;
   detalhe?: string;
   destaque?: boolean;
@@ -111,8 +120,9 @@ export function KPI({
         destaque && "border-l-4 border-l-green",
       )}
     >
-      <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
         {rotulo}
+        {fonte ? <Fonte texto={fonte} /> : null}
       </p>
       <p className="mt-1 text-2xl font-bold text-foreground">{valor}</p>
       {detalhe ? <p className="mt-1 text-xs text-muted-foreground">{detalhe}</p> : null}
@@ -132,10 +142,12 @@ export function Th({
   children,
   className,
   align = "left",
+  fonte,
 }: {
   children?: ReactNode;
   className?: string;
   align?: "left" | "right" | "center";
+  fonte?: string;
 }) {
   return (
     <th
@@ -148,6 +160,7 @@ export function Th({
       )}
     >
       {children}
+      {fonte ? <Fonte texto={fonte} className="ml-1" /> : null}
     </th>
   );
 }

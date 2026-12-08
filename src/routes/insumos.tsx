@@ -149,7 +149,7 @@ function Insumos() {
   return (
     <>
       <PageHeader
-        titulo="Insumos"
+        titulo="Insumos" fonte="Planilha de precificação (aba Insumos), mantido aqui: edições, novos insumos e importações de Excel ficam gravados no sistema."
         aba="Insumos"
         descricao="Base única de custos de matéria-prima. Quando um insumo é atualizado aqui, todos os produtos que o consomem são reprecificados — sem propagar fórmulas manualmente."
         acoes={
@@ -208,11 +208,11 @@ function Insumos() {
 
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KPI rotulo="Insumos cadastrados" valor={qtd(listaInsumos.length)} />
-        <KPI rotulo="Sem custo unitário" valor={qtd(semCusto)} detalhe="Bloqueia o cálculo do preço" />
-        <KPI rotulo="Sem uso em estruturas" valor={qtd(semUso)} detalhe="Possível cadastro obsoleto" />
+        <KPI rotulo="Insumos cadastrados" fonte="Contagem deste cadastro." valor={qtd(listaInsumos.length)} />
+        <KPI rotulo="Sem custo unitário" fonte="Insumos deste cadastro com o custo unitário em branco." valor={qtd(semCusto)} detalhe="Bloqueia o cálculo do preço" />
+        <KPI rotulo="Sem uso em estruturas" fonte="Insumos que não aparecem em nenhuma estrutura da aba Estruturas / BOM." valor={qtd(semUso)} detalhe="Possível cadastro obsoleto" />
         <KPI
-          rotulo="Custo acumulado nas estruturas"
+          rotulo="Custo acumulado nas estruturas" fonte="Soma, em todas as estruturas, de quantidade consumida × custo unitário de cada insumo."
           valor={money(linhas.reduce((s, l) => s + l.custoAcumulado, 0))}
           detalhe="Soma de todas as linhas de BOM"
           destaque
@@ -322,13 +322,13 @@ function Insumos() {
           <table className="w-full">
             <thead>
               <tr>
-                {mostrar("codigo") ? <Th>Código</Th> : null}
-                {mostrar("descricao") ? <Th>Descrição</Th> : null}
-                {mostrar("custoUnitario") ? <Th align="right">Custo unitário</Th> : null}
-                {mostrar("unidade") ? <Th>Unidade</Th> : null}
-                {mostrar("produtos") ? <Th align="right">Produtos que usam</Th> : null}
-                {mostrar("consumo") ? <Th align="right">Consumo total (BOM)</Th> : null}
-                {mostrar("custoAcumulado") ? <Th align="right">Custo acumulado</Th> : null}
+                {mostrar("codigo") ? <Th fonte="Cadastro de insumos.">Código</Th> : null}
+                {mostrar("descricao") ? <Th fonte="Cadastro de insumos.">Descrição</Th> : null}
+                {mostrar("custoUnitario") ? <Th align="right" fonte="Valor informado neste cadastro: planilha original ou última edição no sistema.">Custo unitário</Th> : null}
+                {mostrar("unidade") ? <Th fonte="Unidade usada nas estruturas (aba Estruturas / BOM) em que o insumo aparece.">Unidade</Th> : null}
+                {mostrar("produtos") ? <Th align="right" fonte="Contagem de produtos cuja estrutura contém o insumo.">Produtos que usam</Th> : null}
+                {mostrar("consumo") ? <Th align="right" fonte="Soma das quantidades do insumo em todas as estruturas.">Consumo total (BOM)</Th> : null}
+                {mostrar("custoAcumulado") ? <Th align="right" fonte="Consumo total × custo unitário.">Custo acumulado</Th> : null}
                 <Th align="right">Ações</Th>
               </tr>
             </thead>

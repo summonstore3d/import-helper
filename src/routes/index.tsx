@@ -64,7 +64,7 @@ function Dashboard() {
   return (
     <>
       <PageHeader
-        titulo="Painel de Precificação"
+        titulo="Painel de Precificação" fonte="Resumo montado na hora a partir dos cadastros do sistema: produtos, insumos, estruturas, centro de custos e despesas."
         aba="Menu"
         descricao="Visão executiva do sistema. A base oficial vem da planilha ajustada e as alterações autorizadas ficam compartilhadas e auditadas."
       />
@@ -133,15 +133,15 @@ function Dashboard() {
 
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KPI rotulo="Produtos cadastrados" valor={qtd(produtos.length)} detalhe="Lista de Produtos" />
-        <KPI rotulo="Insumos" valor={qtd(listaInsumos.length)} detalhe="Custo unitário por insumo" />
+        <KPI rotulo="Produtos cadastrados" fonte="Contagem do cadastro da aba Produtos." valor={qtd(produtos.length)} detalhe="Lista de Produtos" />
+        <KPI rotulo="Insumos" fonte="Contagem do cadastro da aba Insumos, incluindo os adicionados ou editados no sistema." valor={qtd(listaInsumos.length)} detalhe="Custo unitário por insumo" />
         <KPI
-          rotulo="Linhas de estrutura (BOM)"
+          rotulo="Linhas de estrutura (BOM)" fonte="Total de linhas de componentes cadastradas na aba Estruturas / BOM."
           valor={qtd(bom.length)}
           detalhe="Custo MP por Produto"
         />
         <KPI
-          rotulo="Pontos de atenção"
+          rotulo="Pontos de atenção" fonte="Verificação automática do sistema sobre os cadastros: pendências que bloqueiam ou distorcem o preço."
           valor={qtd(problemas.reduce((s, p) => s + p.ocorrencias, 0))}
           detalhe={`${criticos.length} categorias críticas`}
           destaque
@@ -150,7 +150,7 @@ function Dashboard() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Panel
-          titulo="Como o preço é formado"
+          titulo="Como o preço é formado" fonte="Regra de cálculo do sistema, a mesma da aba Precificação, com os parâmetros atuais de cada cadastro."
           subtitulo="Regra reimplementada em código a partir dos parâmetros reais"
           className="xl:col-span-2"
         >
@@ -213,7 +213,7 @@ function Dashboard() {
         </Panel>
 
         <div className="space-y-4">
-          <Panel titulo="Estrutura de custos" subtitulo="Indicadores reais da planilha">
+          <Panel titulo="Estrutura de custos" fonte="Despesas vêm da aba Despesas; frota, da aba Logística; folha, da aba Salários." subtitulo="Indicadores reais da planilha">
             <dl className="space-y-2 text-sm">
               {[
                 [`Despesas operacionais (média ${mesesDespesas}m, sem frota)`, pct(despesasPercentual, 4)],
@@ -241,7 +241,7 @@ function Dashboard() {
             </dl>
           </Panel>
 
-          <Panel titulo="Integridade dos dados" subtitulo="O que a planilha não consegue vigiar">
+          <Panel titulo="Integridade dos dados" fonte="Verificação automática do sistema sobre os cadastros de produtos, insumos, estruturas e centro de custos." subtitulo="O que a planilha não consegue vigiar">
             <ul className="space-y-2">
               {problemas.slice(0, 4).map((p) => (
                 <li key={p.problema} className="flex items-start gap-2">
@@ -258,7 +258,7 @@ function Dashboard() {
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Panel titulo="Produtos por família" subtitulo="Derivado da descrição real dos produtos">
+        <Panel titulo="Produtos por família" fonte="Família identificada pela descrição de cada produto no cadastro da aba Produtos." subtitulo="Derivado da descrição real dos produtos">
           <ul className="space-y-2">
             {topCategorias.map(([cat, n]) => (
               <li key={cat} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-2">
@@ -276,7 +276,7 @@ function Dashboard() {
         </Panel>
 
         <Panel
-          titulo="Preços calculados pelo sistema"
+          titulo="Preços calculados pelo sistema" fonte="Calculados na hora com a regra da Precificação: estrutura, roteiro, despesas, impostos e margem individual de cada produto."
           subtitulo="Cenário sugerido conforme a família do produto"
           acoes={<RealTag />}
         >

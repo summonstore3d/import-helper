@@ -155,7 +155,7 @@ function Despesas() {
   return (
     <>
       <PageHeader
-        titulo="Despesas Operacionais"
+        titulo="Despesas Operacionais" fonte="DRE importado pela planilha mensal (sempre a aba terminada em Geral), mais os meses e valores digitados aqui."
         aba="Despesas"
         descricao="O demonstrativo mensal alimenta o percentual de despesas usado na precificação. No sistema, este número deixa de ser digitado e passa a ser calculado a partir do resultado contábil."
         acoes={
@@ -243,10 +243,10 @@ function Despesas() {
       )}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <KPI rotulo="Meses no demonstrativo" valor={String(demonstrativo.meses.length)} detalhe={`${mesesComDado} meses fechados`} />
-        <KPI rotulo="Linhas de conta" valor={String(demonstrativo.linhas.length)} />
+        <KPI rotulo="Meses no demonstrativo" fonte="Meses cadastrados pela importação do DRE ou pelo botão Novo mês." valor={String(demonstrativo.meses.length)} detalhe={`${mesesComDado} meses fechados`} />
+        <KPI rotulo="Linhas de conta" fonte="Contas do DRE presentes no demonstrativo." valor={String(demonstrativo.linhas.length)} />
         <KPI
-          rotulo="% de despesas aplicado no preço"
+          rotulo="% de despesas aplicado no preço" fonte="Despesas do demonstrativo sobre o faturamento, sem as contas já incluídas no frete e sem a MOI logística."
           valor={pct(despesasPercentual, 4)}
           detalhe={
             metodoDespesas === "media"
@@ -261,7 +261,7 @@ function Despesas() {
 
       <Panel
         className="mt-4"
-        titulo="Parâmetro: forma de cálculo do percentual de despesas"
+        titulo="Parâmetro: forma de cálculo do percentual de despesas" fonte="Escolha gravada no sistema e usada em todas as telas."
         subtitulo="Escolha o método usado na precificação. Serve para comparar o resultado dos dois critérios."
       >
         <div className="grid gap-3 sm:grid-cols-2">
@@ -314,7 +314,7 @@ function Despesas() {
 
       <Panel
         className="mt-4"
-        titulo="Demonstrativo mensal"
+        titulo="Demonstrativo mensal" fonte="Valores por conta vêm do DRE importado ou digitado; totais e percentuais são somados pelo sistema. As contas destacadas ficam fora da taxa."
         subtitulo="Valores por conta. Totais e percentuais são recalculados automaticamente a partir das contas. A linha verde é a % mensal usada no cálculo do preço."
         acoes={<RealTag />}
         bodyClassName="p-0"
@@ -333,7 +333,7 @@ function Despesas() {
           <table className="w-full text-xs">
             <thead>
               <tr>
-                <Th className="left-0 z-20">Conta</Th>
+                <Th className="left-0 z-20" fonte="Nome da conta no DRE. MOI logística é uma linha criada pelo sistema: R$ 36.000 por mês separados da MOI.">Conta</Th>
                 {demonstrativo.meses.map((m) => (
                   <Th key={m} align="right">
                     {m.slice(0, 3)}

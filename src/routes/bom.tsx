@@ -185,7 +185,7 @@ function Bom() {
   return (
     <>
       <PageHeader
-        titulo="Estruturas / BOM"
+        titulo="Estruturas / BOM" fonte="Planilha de precificação (aba Custo MP por Produto); alterações feitas aqui ficam gravadas no sistema e substituem a estrutura original do produto."
         aba="Custo MP por Produto"
         descricao="A composição de matéria-prima deixa de ser um bloco de células e passa a ser um cadastro versionado por produto. Alterações feitas aqui recalculam o preço na hora e ficam registradas na auditoria."
         acoes={
@@ -201,15 +201,15 @@ function Bom() {
       <EditLockBanner />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KPI rotulo="Componentes" valor={qtd(itens.length)} detalhe="Linhas de estrutura" />
-        <KPI rotulo="Custo de matéria-prima" valor={money(totalAtual)} detalhe="Soma dos componentes" destaque />
+        <KPI rotulo="Componentes" fonte="Linhas da estrutura do produto selecionado." valor={qtd(itens.length)} detalhe="Linhas de estrutura" />
+        <KPI rotulo="Custo de matéria-prima" fonte="Soma de quantidade × custo unitário de cada componente; o custo unitário vem da aba Insumos." valor={money(totalAtual)} detalhe="Soma dos componentes" destaque />
         <KPI
-          rotulo="Custo MP na planilha"
+          rotulo="Custo MP na planilha" fonte="Total de matéria-prima do produto na planilha original, guardado só para comparação."
           valor={original === null ? "—" : money(original)}
           detalhe="Valor de referência original"
         />
         <KPI
-          rotulo="Itens incluídos na sessão"
+          rotulo="Itens incluídos na sessão" fonte="Componentes que você adicionou nesta tela desde que a abriu."
           valor={qtd(adicionados.length)}
           detalhe="Somente nesta demonstração"
         />
@@ -217,7 +217,7 @@ function Bom() {
 
       <Panel
         className="mt-4"
-        titulo="Composição do produto"
+        titulo="Composição do produto" fonte="Estrutura cadastrada do produto selecionado."
         subtitulo={selecionado}
         acoes={
           <>
@@ -247,12 +247,12 @@ function Bom() {
             <table className="w-full">
               <thead>
                 <tr>
-                  <Th>Componente</Th>
+                  <Th fonte="Insumo ou produto base listado na estrutura.">Componente</Th>
                   <Th>Tipo</Th>
-                  <Th align="right">Quantidade</Th>
+                  <Th align="right" fonte="Quantidade cadastrada na estrutura (planilha ou edição no sistema). Nas tampas novas, o concreto é calculado pelas dimensões × traço.">Quantidade</Th>
                   <Th>Unidade</Th>
-                  <Th align="right">Custo unitário</Th>
-                  <Th align="right">Custo total</Th>
+                  <Th align="right" fonte="Custo do insumo na aba Insumos.">Custo unitário</Th>
+                  <Th align="right" fonte="Quantidade × custo unitário.">Custo total</Th>
                    <Th align="center">Ações</Th>
                 </tr>
               </thead>

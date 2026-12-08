@@ -29,29 +29,29 @@ function Salarios() {
   return (
     <>
       <PageHeader
-        titulo="Salários"
+        titulo="Salários" fonte="Planilha de precificação, aba Salários (números do departamento pessoal). Esta aba é só consulta."
         aba="Salários"
         descricao="Mão de obra direta (MOD) e indireta (MOI) são a base do rateio industrial. O sistema recebe esses números do departamento pessoal e propaga automaticamente para o custo por hora de cada setor."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <KPI rotulo="Folha total considerada" valor={money(total)} />
-        <KPI rotulo="Colaboradores" valor={qtd(colaboradores)} />
+        <KPI rotulo="Folha total considerada" fonte="Soma do salário total das categorias abaixo." valor={money(total)} />
+        <KPI rotulo="Colaboradores" fonte="Soma dos colaboradores das categorias abaixo." valor={qtd(colaboradores)} />
         <KPI
-          rotulo="Salário médio geral"
+          rotulo="Salário médio geral" fonte="Folha total ÷ colaboradores."
           valor={money(colaboradores > 0 ? total / colaboradores : null)}
           destaque
         />
       </div>
 
-      <Panel className="mt-4" titulo="Categorias" acoes={<RealTag />} bodyClassName="p-0">
+      <Panel className="mt-4" titulo="Categorias" fonte="Planilha de precificação, aba Salários." acoes={<RealTag />} bodyClassName="p-0">
         <table className="w-full">
           <thead>
             <tr>
               <Th>Categoria</Th>
-              <Th align="right">Salário total</Th>
-              <Th align="right">Colaboradores</Th>
-              <Th align="right">Salário médio</Th>
+              <Th align="right" fonte="Informado na planilha (aba Salários).">Salário total</Th>
+              <Th align="right" fonte="Informado na planilha (aba Salários).">Colaboradores</Th>
+              <Th align="right" fonte="Salário total ÷ colaboradores, como está na planilha. O da MOD é usado no custo por hora dos setores.">Salário médio</Th>
             </tr>
           </thead>
           <tbody>
@@ -71,7 +71,7 @@ function Salarios() {
 
       <Panel
         className="mt-4"
-        titulo="Regras de preenchimento herdadas da planilha"
+        titulo="Regras de preenchimento herdadas da planilha" fonte="Observações escritas na aba Salários da planilha."
         subtitulo="Observações que hoje vivem em texto solto e viram validação de sistema"
       >
         <ul className="space-y-2">
