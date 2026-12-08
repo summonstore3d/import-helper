@@ -169,7 +169,7 @@ function CentroDeCustos() {
                      <Td align="right"><EditableNumber disabled={!autenticado} value={r.horaProduto} onChange={(v) => atualizarRoteiro(i, { ...r, horaProduto: v })} /></Td>
                      <Td align="right">{valor(c.componentes?.central ?? null, "money")}</Td>
                      <Td align="right"><EditableNumber disabled={!autenticado} value={r.horaArmacao} onChange={(v) => atualizarRoteiro(i, { ...r, horaArmacao: v })} /></Td>
-                     <Td align="right"><label className="inline-flex items-center gap-1"><input type="checkbox" disabled={!autenticado} checked={typeof r.pintura === "number" && r.pintura > 0} onChange={(e) => atualizarRoteiro(i, { ...r, pintura: e.target.checked ? 1 : null })} />{valor(c.componentes?.pintura || null, "money")}</label></Td>
+                     <Td align="right"><label className="inline-flex items-center gap-1"><input type="checkbox" disabled={!autenticado} checked={typeof r.pintura === "number" && r.pintura > 0} onChange={(e) => atualizarRoteiro(i, { ...r, pintura: e.target.checked ? 1 : null })} />{typeof r.pintura === "number" && r.pintura > 0 ? valor(c.componentes?.pintura || null, "money") : <span className="text-xs text-muted-foreground">Sem pintura</span>}</label></Td>
                      <Td align="right"><EditableNumber disabled={!autenticado} value={r.kgPorProduto} onChange={(v) => atualizarRoteiro(i, { ...r, kgPorProduto: v })} /></Td>
                     <Td align="right" className="text-muted-foreground">
                       {valor(r.custoProducao, "money")}
