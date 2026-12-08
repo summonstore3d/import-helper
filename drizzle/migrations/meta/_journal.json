@@ -64,6 +64,13 @@
       "when": 1796758442927,
       "tag": "0008_fontes_propagacao",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796759076663,
+      "tag": "0009_fontes_categoria_insumos",
+      "breakpoints": true
     }
   ]
 }

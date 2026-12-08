@@ -22,6 +22,7 @@ import { produtos } from "@/data";
 import { ImportarDre } from "@/components/ImportarDre";
 import { anoDoArquivo, lerDreGerencial, type MesDre } from "@/lib/importar-dre";
 import { lerPlanilhas } from "@/lib/ler-planilha";
+import { importarInsumosExcel } from "@/lib/planilha-insumos";
 import { lerEstruturas, lerImpostos, lerLogistica, lerSalarios, montarEstruturas, resumoEstruturasTexto } from "@/lib/propagar-fontes";
 import { TAMPAS_PELO_TRACO } from "@/lib/traco-tampa";
 import type { Despesas } from "@/data";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/fontes")({
   head: () => ({
     meta: [
       { title: "Bases/Fontes — Ferramenta de Precificação" },
-      { name: "description", content: "Envie os arquivos de origem de cada base e atualize na hora produtos, estruturas, despesas, logística, salários e impostos." },
+      { name: "description", content: "Envie os arquivos de origem de cada base e atualize na hora produtos, estruturas, insumos, despesas, logística, salários e impostos." },
       { property: "og:title", content: "Bases/Fontes — Ferramenta de Precificação" },
       { property: "og:description", content: "Arquivo das planilhas e documentos que alimentam o sistema." },
       { property: "og:type", content: "website" },
@@ -67,7 +68,7 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyl
 
 function Fontes() {
   const acesso = useAcesso();
-  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, linhasBom, listaInsumos, demonstrativo, importarDemonstrativo } = usePrototype();
+  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, listaInsumos, demonstrativo, importarDemonstrativo } = usePrototype();
   const [propagando, setPropagando] = useState<string | null>(null);
   const [pedidoDre, setPedidoDre] = useState<PedidoDre | null>(null);
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
@@ -107,6 +108,12 @@ function Fontes() {
         if (!escolha) return { ok: false, motivo: "Importação do DRE cancelada na conferência." };
         await importarDemonstrativo(escolha.novo, nome);
         return { ok: true, resumo: escolha.resumo };
+      }
+      if (categoria === "insumos") {
+        const { entradas, problemas } = await importarInsumosExcel(new File([conteudo], nome));
+        const { atualizados, novos } = await propagarInsumos(entradas, nome);
+        const partes = [`${atualizados} insumos atualizados`, novos ? `${novos} novos cadastrados` : "", problemas.length ? `${problemas.length} linhas ignoradas (${problemas[0]})` : ""];
+        return { ok: true, resumo: `${partes.filter(Boolean).join(", ")}; os produtos que usam esses insumos foram reprecificados.` };
       }
       const planilhas = await lerPlanilhas(conteudo);
       if (categoria === "produtos" || categoria === "estruturas") {

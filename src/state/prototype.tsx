@@ -116,6 +116,8 @@ type Ctx = {
   propagarBase: <K extends keyof BasesVivas>(base: K, valor: BasesVivas[K], arquivo: string) => Promise<void>;
   /** Substitui as estruturas indicadas (as demais ficam como estão) e confere a gravação. */
   propagarEstruturas: (estruturas: Record<string, ItemAdicionado[]>, arquivo: string, resumo: string) => Promise<void>;
+  /** Importação de insumos vinda de Bases/Fontes: só conclui depois de gravar e reler a base. */
+  propagarInsumos: (entradas: InsumoEntrada[], arquivo: string) => Promise<{ atualizados: number; novos: number }>;
   /** Linhas diretas em vigor, sem custo: base para montar uma propagação. */
   linhasBom: (produto: string) => ItemAdicionado[];
   /** Relê os dados compartilhados; devolve false quando há edição local ainda sendo gravada. */
@@ -588,6 +590,20 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     setBomEditado(state);
     registrarAuditoria({ modulo: "Estruturas / BOM", registro: arquivo, campo: "Propagação de Bases/Fontes", valorAnterior: "Estruturas anteriores", valorNovo: resumo, motivo: "Arquivo enviado em Bases/Fontes" });
   }, [bomEditado, gravarConferido, registrarAuditoria]);
+  const propagarInsumos = useCallback(async (entradas: InsumoEntrada[], arquivo: string) => {
+    let atualizados = 0;
+    let novos = 0;
+    const mapa = new Map(listaInsumos.map((i) => [i.codigo.toUpperCase(), i]));
+    entradas.forEach((e) => {
+      if (mapa.has(e.codigo.toUpperCase())) atualizados += 1; else novos += 1;
+      mapa.set(e.codigo.toUpperCase(), { ...e, full: `${e.codigo} - ${e.descricao}` });
+    });
+    const lista = Array.from(mapa.values());
+    await gravarConferido("materials", lista);
+    setListaInsumos(lista);
+    registrarAuditoria({ modulo: "Insumos", registro: arquivo, campo: "Propagação de Bases/Fontes", valorAnterior: "Base anterior", valorNovo: `${atualizados} atualizados; ${novos} novos`, motivo: "Arquivo enviado em Bases/Fontes" });
+    return { atualizados, novos };
+  }, [listaInsumos, gravarConferido, registrarAuditoria]);
   const setoresCalculadosVigentes = useMemo(() => setoresVigentes(baseIndustrial), [baseIndustrial]);
 
   const salvarBom = useCallback((produto: string, itens: ItemAdicionado[], campo: string) => {
@@ -651,8 +667,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
-    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, linhasBom,
-  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, linhasBom]);
+    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom,
+  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }

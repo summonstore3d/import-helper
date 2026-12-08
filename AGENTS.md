@@ -38,7 +38,7 @@
 
 - The Auditor assistant only explains: the browser sends the report text built by `src/lib/auditor-assistente.ts` to `/api/auditor-assistente`, which checks the bearer token and the manager/admin role itself and streams the model answer as NDJSON; never let the model write data or compute the report, so the audit stays deterministic and reproducible.
 
-- Bases/Fontes archives each file (private bucket + `fontes_arquivos`, manager/admin upload, admin delete) then propagates it (parsers in `src/lib/propagar-fontes.ts`, provider writes with read-back); set `propagado_em` (tag "Propagada") only after that, so the tag never claims an update that did not happen.
+- Bases/Fontes archives each file (private bucket + `fontes_arquivos`, manager/admin upload, admin delete) then propagates it (parsers in `src/lib/propagar-fontes.ts`; insumos reuse `importarInsumosExcel`, provider writes with read-back); set `propagado_em` (tag "Propagada") only after that, so the tag never claims an update that did not happen.
 - Structure propagation keeps system rules over the file: ring and spacer lines stay, `TAMPAS_PELO_TRACO` lids are skipped, non-catalog items are stored only as components.
 - Read Logística, Salários and Impostos through `basesVivas()` (`src/data/bases-vivas.ts`; domains `logistics`/`salaries`/`taxes`), never from the JSON or module constants, so a propagated base reaches every calculation.
 - Group archive categories for display through `BASES_FONTE`, retaining legacy category IDs and paths so existing files remain accessible without database changes.

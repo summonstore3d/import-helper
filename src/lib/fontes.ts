@@ -8,6 +8,7 @@ export const TAMANHO_MAXIMO_FONTE = 50 * 1024 * 1024;
 export const CATEGORIAS_FONTE = [
   { id: "produtos", nome: "Produtos", descricao: "Cadastro de produtos, códigos e famílias." },
   { id: "estruturas", nome: "Estruturas", descricao: "Listas de materiais (BOM), armação e roteiros." },
+  { id: "insumos", nome: "Matéria-prima e Insumos", descricao: "Custos unitários de matéria-prima e insumos." },
   { id: "despesas", nome: "Despesas", descricao: "DRE mensal e demonstrativos de despesas." },
   { id: "logistica", nome: "Logística", descricao: "Frota, fretes e custos de entrega." },
   { id: "salarios", nome: "Salários", descricao: "Folha de mão de obra direta e indireta." },
