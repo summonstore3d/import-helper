@@ -17,6 +17,7 @@ import {
   KeyRound,
   Lock,
   ShieldCheck,
+  FolderArchive,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ const nav = [
   { to: "/historico", label: "Histórico", icon: History },
   { to: "/auditoria", label: "Logs e Controle", icon: FileClock },
   { to: "/auditor", label: "Auditor", icon: ShieldCheck },
+  { to: "/fontes", label: "Bases/Fontes", icon: FolderArchive },
   { to: "/acessos", label: "Níveis de acesso", icon: KeyRound },
 ] as const;
 

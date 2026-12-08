@@ -50,6 +50,13 @@
       "when": 1796741752394,
       "tag": "0006_auditor_state_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796746709594,
+      "tag": "0007_bases_fontes_arquivos",
+      "breakpoints": true
     }
   ]
 }

@@ -54,6 +54,46 @@ export type Database = {
         }
         Relationships: []
       }
+      fontes_arquivos: {
+        Row: {
+          caminho: string
+          categoria: string
+          created_at: string
+          enviado_por: string
+          enviado_por_email: string | null
+          id: string
+          nome_arquivo: string
+          observacao: string | null
+          tamanho: number
+          tipo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          caminho: string
+          categoria: string
+          created_at?: string
+          enviado_por?: string
+          enviado_por_email?: string | null
+          id?: string
+          nome_arquivo: string
+          observacao?: string | null
+          tamanho?: number
+          tipo?: string | null
+        }
+        Update: {
+          caminho?: string
+          categoria?: string
+          created_at?: string
+          enviado_por?: string
+          enviado_por_email?: string | null
+          id?: string
+          nome_arquivo?: string
+          observacao?: string | null
+          tamanho?: number
+          tipo?: string | null
+        }
+        Relationships: []
+      }
       price_simulations: {
         Row: {
           calculation: NonNullable<Json>

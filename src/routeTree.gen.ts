@@ -17,6 +17,7 @@ import { Route as AuditoriaRouteImport } from './routes/auditoria'
 import { Route as BomRouteImport } from './routes/bom'
 import { Route as CentroDeCustosRouteImport } from './routes/centro-de-custos'
 import { Route as DespesasRouteImport } from './routes/despesas'
+import { Route as FontesRouteImport } from './routes/fontes'
 import { Route as HistoricoRouteImport } from './routes/historico'
 import { Route as ImpostosRouteImport } from './routes/impostos'
 import { Route as InsumosRouteImport } from './routes/insumos'
@@ -64,6 +65,11 @@ const CentroDeCustosRoute = CentroDeCustosRouteImport.update({
 const DespesasRoute = DespesasRouteImport.update({
   id: '/despesas',
   path: '/despesas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FontesRoute = FontesRouteImport.update({
+  id: '/fontes',
+  path: '/fontes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoricoRoute = HistoricoRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/bom': typeof BomRoute
   '/centro-de-custos': typeof CentroDeCustosRoute
   '/despesas': typeof DespesasRoute
+  '/fontes': typeof FontesRoute
   '/historico': typeof HistoricoRoute
   '/impostos': typeof ImpostosRoute
   '/insumos': typeof InsumosRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/bom': typeof BomRoute
   '/centro-de-custos': typeof CentroDeCustosRoute
   '/despesas': typeof DespesasRoute
+  '/fontes': typeof FontesRoute
   '/historico': typeof HistoricoRoute
   '/impostos': typeof ImpostosRoute
   '/insumos': typeof InsumosRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/bom': typeof BomRoute
   '/centro-de-custos': typeof CentroDeCustosRoute
   '/despesas': typeof DespesasRoute
+  '/fontes': typeof FontesRoute
   '/historico': typeof HistoricoRoute
   '/impostos': typeof ImpostosRoute
   '/insumos': typeof InsumosRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/bom'
     | '/centro-de-custos'
     | '/despesas'
+    | '/fontes'
     | '/historico'
     | '/impostos'
     | '/insumos'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/bom'
     | '/centro-de-custos'
     | '/despesas'
+    | '/fontes'
     | '/historico'
     | '/impostos'
     | '/insumos'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/bom'
     | '/centro-de-custos'
     | '/despesas'
+    | '/fontes'
     | '/historico'
     | '/impostos'
     | '/insumos'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   BomRoute: typeof BomRoute
   CentroDeCustosRoute: typeof CentroDeCustosRoute
   DespesasRoute: typeof DespesasRoute
+  FontesRoute: typeof FontesRoute
   HistoricoRoute: typeof HistoricoRoute
   ImpostosRoute: typeof ImpostosRoute
   InsumosRoute: typeof InsumosRoute
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/despesas'
       fullPath: '/despesas'
       preLoaderRoute: typeof DespesasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fontes': {
+      id: '/fontes'
+      path: '/fontes'
+      fullPath: '/fontes'
+      preLoaderRoute: typeof FontesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/historico': {
@@ -364,6 +384,7 @@ const rootRouteChildren: RootRouteChildren = {
   BomRoute: BomRoute,
   CentroDeCustosRoute: CentroDeCustosRoute,
   DespesasRoute: DespesasRoute,
+  FontesRoute: FontesRoute,
   HistoricoRoute: HistoricoRoute,
   ImpostosRoute: ImpostosRoute,
   InsumosRoute: InsumosRoute,
