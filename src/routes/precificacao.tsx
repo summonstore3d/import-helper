@@ -33,7 +33,7 @@ import { usePrototype } from "@/state/prototype";
 import { useAcesso } from "@/lib/acesso";
 import { mostraDetalhesPrecificacao } from "@/lib/visao-precificacao";
 import { exportarPrecificacaoExcel, type LinhaMemoriaExport } from "@/lib/planilha-precificacao";
-import { despesasVigentes, simplesVigente } from "@/lib/correcoes";
+import { despesasVigentes, simplesEfetivo } from "@/lib/correcoes";
 import { DemoTag, EmptyNote, PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
 
@@ -246,8 +246,8 @@ function Precificacao() {
             r.regra.detalhe.cofins,
             1,
           )} · IRPJ ${pct(r.regra.detalhe.irpj, 2)} · CSLL ${pct(r.regra.detalhe.csll, 1)}`
-        : `Simples: alíquota efetiva = (RBT12 × ${pct(simplesVigente.aliquotaNominal, 2)} − ${money(
-            simplesVigente.valorDeduzir,
+        : `Simples: alíquota efetiva = (RBT12 × ${pct(simplesEfetivo().aliquotaNominal, 2)} − ${money(
+            simplesEfetivo().valorDeduzir,
           )}) ÷ RBT12`,
       valor: pct(r.impostos, 2),
     },

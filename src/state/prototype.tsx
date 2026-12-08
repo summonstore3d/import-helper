@@ -25,6 +25,7 @@ import {
   type RoteiroLinha,
   type Setor,
 } from "@/data";
+import { basesIniciais, definirBasesVivas, type BasesVivas } from "@/data/bases-vivas";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { lerTetos, tetoDoProduto, tetoValido, type TetosDesconto } from "@/lib/descontos";
@@ -109,6 +110,14 @@ type Ctx = {
   registrarVersao: (v: Omit<VersaoPreco, "id" | "data" | "origem">) => void;
   usuario: string;
   autenticado: boolean;
+  /** Logística, Salários e Impostos em vigor (propagados em Bases/Fontes). */
+  bases: BasesVivas;
+  /** Grava uma base propagada e só devolve depois de conferir a leitura. */
+  propagarBase: <K extends keyof BasesVivas>(base: K, valor: BasesVivas[K], arquivo: string) => Promise<void>;
+  /** Substitui as estruturas indicadas (as demais ficam como estão) e confere a gravação. */
+  propagarEstruturas: (estruturas: Record<string, ItemAdicionado[]>, arquivo: string, resumo: string) => Promise<void>;
+  /** Linhas diretas em vigor, sem custo: base para montar uma propagação. */
+  linhasBom: (produto: string) => ItemAdicionado[];
   /** Relê os dados compartilhados; devolve false quando há edição local ainda sendo gravada. */
   recarregar: () => Promise<boolean>;
   sincronizando: boolean;
@@ -127,6 +136,14 @@ const g = globalThis as typeof globalThis & { __prototypeCtx?: Context<Ctx | nul
 const PrototypeContext: Context<Ctx | null> =
   g.__prototypeCtx ?? (g.__prototypeCtx = createContext<Ctx | null>(null));
 const PRODUTOS_CADASTRADOS = new Set(produtos.map((p) => p.full));
+
+/** JSON com chaves ordenadas: o banco devolve os objetos em outra ordem de chaves. */
+function canonico(v: unknown): string {
+  return JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === "object" && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : x);
+}
 
 function normalizeItem(item: ItemMP): ItemAdicionado {
   return {
@@ -151,6 +168,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [guiaCdc, setGuiaCdc] = useState<GuiaCdc>(guiaCdcBase);
   const [auditoria, setAuditoria] = useState<AuditoriaEntrada[]>([]);
   const [historico, setHistorico] = useState<VersaoPreco[]>([]);
+  const [bases, setBases] = useState<BasesVivas>(basesIniciais);
   const [tetos, setTetos] = useState<TetosDesconto>({});
   const [margens, setMargens] = useState<MargensProdutos>({});
   const [gravacao, setGravacao] = useState<EstadoGravacao>({ estado: "ocioso" });
@@ -172,11 +190,26 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const costs = state.get("costCenters");
     const expenses = state.get("expenses");
     const settings = state.get("settings");
+    const objeto = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+    const logistics = objeto(state.get("logistics"));
+    const salaries = objeto(state.get("salaries"));
+    const taxes = objeto(state.get("taxes"));
+    const iniciais = basesIniciais();
+    setBases(definirBasesVivas({
+      logistica: logistics && Array.isArray(logistics["fixos"]) && Array.isArray(logistics["variaveis"]) ? (logistics as unknown as BasesVivas["logistica"]) : iniciais.logistica,
+      salarios: salaries && Array.isArray(salaries["categorias"]) ? (salaries as unknown as BasesVivas["salarios"]) : iniciais.salarios,
+      impostos: taxes && Array.isArray(taxes["cenarios"]) && objeto(taxes["tonial"]) ? (taxes as unknown as BasesVivas["impostos"]) : iniciais.impostos,
+    }));
     if (Array.isArray(materials) && materials.length) setListaInsumos(materials as Insumo[]);
     if (bomState && typeof bomState === "object" && !Array.isArray(bomState)) setBomEditado(bomState as Record<string, ItemAdicionado[]>);
     if (costs && typeof costs === "object" && !Array.isArray(costs)) {
       const value = costs as { setores?: Setor[]; roteiro?: RoteiroLinha[]; guia?: GuiaCdc };
-      if (value.setores?.length && value.roteiro?.length) setCentroCustos({ setores: value.setores, roteiro: value.roteiro });
+      if (value.setores?.length && value.roteiro?.length) {
+        // Produtos cadastrados depois da última gravação ainda não têm linha no roteiro salvo.
+        const salvos = new Set(value.roteiro.map((r) => r.produto));
+        const novos = centroCustosBase.roteiro.filter((r) => PRODUTOS_CADASTRADOS.has(r.produto) && !salvos.has(r.produto));
+        setCentroCustos({ setores: value.setores, roteiro: [...value.roteiro, ...novos] });
+      }
       if (value.guia?.maoDeObra?.length) setGuiaCdc(value.guia);
     }
     if (expenses && typeof expenses === "object" && !Array.isArray(expenses)) {
@@ -468,13 +501,15 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const insumosVigentes = useMemo(() => mapaInsumos(listaInsumos), [listaInsumos]);
   const explosaoBom = useMemo(() => {
     const cache = new Map<string, ReturnType<typeof explodirBom>>();
+    // Itens fora do catálogo com estrutura gravada (ex.: armações) também são abertos.
+    const cadastrados = new Set([...PRODUTOS_CADASTRADOS, ...Object.keys(bomEditado)]);
     return (produto: string) => {
       const pronto = cache.get(produto);
       if (pronto) return pronto;
       const resultado = explodirBom(
         produto,
         (p) => bomEditado[p] ?? bomBruto(p),
-        PRODUTOS_CADASTRADOS,
+        cadastrados,
       );
       cache.set(produto, resultado);
       return resultado;
@@ -508,7 +543,51 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     explosaoBom(produto).itens.map((i) => custearItem(i, { insumos: insumosVigentes })),
   [explosaoBom, insumosVigentes]);
 
-  const baseIndustrial = useMemo<BaseIndustrial>(() => ({ setores: centroCustos.setores, roteiro: centroCustos.roteiro, guia: guiaCdc }), [centroCustos, guiaCdc]);
+  // `bases` entra nas dependências de propósito: salário, impostos e logística são lidos
+  // pelo motor em basesVivas(), então a base industrial muda de identidade e tudo recalcula.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const baseIndustrial = useMemo<BaseIndustrial>(() => ({ setores: centroCustos.setores, roteiro: centroCustos.roteiro, guia: guiaCdc }), [centroCustos, guiaCdc, bases]);
+
+  /** Gravação direta com leitura de conferência, sem a espera das edições digitadas. */
+  const gravarConferido = useCallback(async (domain: string, payload: unknown) => {
+    if (!loaded.current || !userId) throw new Error("Entre na sua conta e aguarde o carregamento dos dados.");
+    revisaoLocal.current += 1;
+    dominiosEmGravacao.current.add(domain);
+    const anterior = pendentes.current.get(domain);
+    if (anterior) clearTimeout(anterior);
+    pendentes.current.delete(domain);
+    setGravacao({ estado: "salvando" });
+    try {
+      const { error } = await supabase.from("system_state").upsert({ domain, payload: payload as NonNullable<Json>, updated_by: userId });
+      if (error) throw error;
+      const { data, error: leituraErro } = await supabase.from("system_state").select("payload").eq("domain", domain).single();
+      if (leituraErro || canonico(data?.payload) !== canonico(payload)) throw new Error("Leitura de conferência diferente do que foi gravado.");
+      setGravacao({ estado: "salvo", em: new Date().toISOString() });
+    } catch {
+      const mensagem = "Não foi possível gravar a base. Verifique sua conexão e seu acesso de gerente ou administrador.";
+      setGravacao({ estado: "erro", mensagem });
+      throw new Error(mensagem);
+    } finally {
+      dominiosEmGravacao.current.delete(domain);
+    }
+  }, [userId]);
+
+  const propagarBase = useCallback(async <K extends keyof BasesVivas>(base: K, valor: BasesVivas[K], arquivo: string) => {
+    const dominio = { logistica: "logistics", salarios: "salaries", impostos: "taxes" }[base];
+    const modulo = { logistica: "Logística", salarios: "Salários", impostos: "Impostos" }[base];
+    await gravarConferido(dominio, valor);
+    setBases(definirBasesVivas({ [base]: valor }));
+    registrarAuditoria({ modulo, registro: "Base", campo: "Propagação de Bases/Fontes", valorAnterior: "Base anterior", valorNovo: arquivo, motivo: "Arquivo enviado em Bases/Fontes" });
+  }, [gravarConferido, registrarAuditoria]);
+
+  const linhasBom = useCallback((produto: string): ItemAdicionado[] => (bomEditado[produto] ?? bomBruto(produto)).map((l) => ({ item: l.item, tipo: l.tipo, quantidade: l.quantidade, unidade: l.unidade, custoUnitario: l.custoUnitario, custoTotal: l.custoTotal })), [bomEditado]);
+
+  const propagarEstruturas = useCallback(async (estruturas: Record<string, ItemAdicionado[]>, arquivo: string, resumo: string) => {
+    const state = { ...bomEditado, ...estruturas };
+    await gravarConferido("bom", state);
+    setBomEditado(state);
+    registrarAuditoria({ modulo: "Estruturas / BOM", registro: arquivo, campo: "Propagação de Bases/Fontes", valorAnterior: "Estruturas anteriores", valorNovo: resumo, motivo: "Arquivo enviado em Bases/Fontes" });
+  }, [bomEditado, gravarConferido, registrarAuditoria]);
   const setoresCalculadosVigentes = useMemo(() => setoresVigentes(baseIndustrial), [baseIndustrial]);
 
   const salvarBom = useCallback((produto: string, itens: ItemAdicionado[], campo: string) => {
@@ -572,8 +651,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
-    autenticado: userId !== null, sincronizando, gravacao, recarregar,
-  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar]);
+    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, linhasBom,
+  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, linhasBom]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }

@@ -64,6 +64,8 @@ export type Database = {
           id: string
           nome_arquivo: string
           observacao: string | null
+          propagacao_resumo: string | null
+          propagado_em: string | null
           tamanho: number
           tipo: string | null
         }
@@ -77,6 +79,8 @@ export type Database = {
           id?: string
           nome_arquivo: string
           observacao?: string | null
+          propagacao_resumo?: string | null
+          propagado_em?: string | null
           tamanho?: number
           tipo?: string | null
         }
@@ -89,6 +93,8 @@ export type Database = {
           id?: string
           nome_arquivo?: string
           observacao?: string | null
+          propagacao_resumo?: string | null
+          propagado_em?: string | null
           tamanho?: number
           tipo?: string | null
         }

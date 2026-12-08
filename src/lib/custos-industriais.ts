@@ -8,13 +8,15 @@
  *   $/Hora real           = $/Hora ideal ÷ Eficiência
  *   $/Hora do produto     = setor "Chão" → média de Tampa, Anéis e Galerias; demais → $/Hora real do setor
  */
-import { salarios, type GuiaCdc, type RoteiroLinha, type Setor } from "@/data";
+import type { GuiaCdc, RoteiroLinha, Setor } from "@/data";
+import { basesVivas } from "@/data/bases-vivas";
 import { isNum } from "./format";
 
 export type BaseIndustrial = { setores: Setor[]; roteiro: RoteiroLinha[]; guia: GuiaCdc };
 
-export const SALARIO_MEDIO_MOD =
-  salarios.categorias.find((c) => c.categoria === "MOD")?.salarioMedio ?? 0;
+/** Salário médio da MOD na base de Salários em vigor. */
+export const salarioMedioMod = (): number =>
+  basesVivas().salarios.categorias.find((c) => c.categoria === "MOD")?.salarioMedio ?? 0;
 
 /** Coluna do rateio de mão de obra que alimenta cada setor do Centro de Custos. */
 const COLUNA_MAO_DE_OBRA: Record<string, string | null> = {
@@ -41,7 +43,7 @@ export function colaboradoresPorSetor(guia: GuiaCdc): Record<string, number> {
 }
 
 
-export function setoresCalculados(base: BaseIndustrial, salario = SALARIO_MEDIO_MOD): Setor[] {
+export function setoresCalculados(base: BaseIndustrial, salario = salarioMedioMod()): Setor[] {
   const pessoas = colaboradoresPorSetor(base.guia);
   return base.setores.map((s) => {
     const coluna = s.nome in COLUNA_MAO_DE_OBRA ? COLUNA_MAO_DE_OBRA[s.nome] : s.nome;

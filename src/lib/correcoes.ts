@@ -4,7 +4,8 @@
  * Cada bloco abaixo documenta a fórmula original da planilha, o problema apontado
  * pela auditoria e a regra que passa a valer no sistema.
  */
-import { bom, centroCustos, despesas, guiaCdc, impostos, insumos, logistica, mpTotais, parametros, type Insumo, type RoteiroLinha, type Setor } from "@/data";
+import { basesVivas } from "@/data/bases-vivas";
+import { bom, centroCustos, despesas, guiaCdc, insumos, mpTotais, parametros, type Insumo, type RoteiroLinha, type Setor } from "@/data";
 import {
   custoCentral,
   HORAS_PINTURA,
@@ -212,9 +213,9 @@ export type SimplesCalculado = {
   aliquotaEfetiva: number | null;
 };
 
-export function simplesEfetivo(rbt12 = impostos.tonial.faturamento12m ?? 0): SimplesCalculado {
+export function simplesEfetivo(rbt12 = basesVivas().impostos.tonial.faturamento12m ?? 0): SimplesCalculado {
   const faixa =
-    impostos.tonial.faixas.find(
+    basesVivas().impostos.tonial.faixas.find(
       (f) => rbt12 >= (f.de ?? 0) && rbt12 <= (f.ate ?? Number.POSITIVE_INFINITY),
     ) ?? null;
   const nominal = faixa && isNum(faixa.aliquota) ? faixa.aliquota : null;
@@ -229,7 +230,6 @@ export function simplesEfetivo(rbt12 = impostos.tonial.faturamento12m ?? 0): Sim
   };
 }
 
-export const simplesVigente = simplesEfetivo();
 
 /* ------------------------------------------------------------------ *
  * 3. Insumos e BOM
@@ -470,13 +470,14 @@ export const DESPESAS_PERCENTUAL =
  * ------------------------------------------------------------------ */
 
 function variavel(prefixo: string): number | null {
-  const v = logistica.variaveis.find((x) =>
+  const v = basesVivas().logistica.variaveis.find((x) =>
     x.item.toLowerCase().startsWith(prefixo.toLowerCase()),
   );
   return v && isNum(v.valor) ? v.valor : null;
 }
 
 export function logisticaCorrigida() {
+  const logistica = basesVivas().logistica;
   const precoDiesel = variavel("valor diesel") ?? 0;
   const rendimentoKmPorLitro = variavel("consumo diesel") ?? 1;
   const manutencaoMes = variavel("manutenção") ?? 0;
@@ -501,10 +502,9 @@ export function logisticaCorrigida() {
   };
 }
 
-export const frota = logisticaCorrigida();
 
 /** Frete por peça: (km ÷ peças) × R$/km × fator de ida e volta. */
 export function fretePorPeca(km: number, pecas: number, fator: number): number {
   if (!(pecas > 0) || !(km > 0)) return 0;
-  return (km / pecas) * frota.custoTotalPorKm * fator;
+  return (km / pecas) * logisticaCorrigida().custoTotalPorKm * fator;
 }

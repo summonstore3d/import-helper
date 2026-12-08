@@ -2,11 +2,11 @@ import {
   bom,
   categoriaDoProduto,
   centroCustos,
-  impostos,
   parametros,
   produtos,
   type BomLinha,
 } from "@/data";
+import { basesVivas } from "@/data/bases-vivas";
 import { explodirBom } from "./explosao-bom";
 import { isNum } from "./format";
 import tipoVenda from "@/data/tipo-venda.json";
@@ -17,7 +17,7 @@ import {
   descricaoProblema,
   fretePorPeca,
   producaoCorrigida,
-  simplesVigente,
+  simplesEfetivo,
   type ItemCusteado,
 } from "./correcoes";
 
@@ -72,7 +72,7 @@ export type RegraTributaria = {
 export function regraTributaria(produto: string, cenario: Cenario): RegraTributaria {
   const categoria = categoriaDoProduto(produto);
   if (cenario === "Venda com Material Via Tonial") {
-    const s = simplesVigente;
+    const s = simplesEfetivo();
     return {
       cenario,
       categoria,
@@ -85,7 +85,7 @@ export function regraTributaria(produto: string, cenario: Cenario): RegraTributa
     };
   }
   const nome = cenario === "Venda Normal" ? "VENDA NORMAL" : "VENDA COM BASE REDUZIDA";
-  const grupo = impostos.cenarios.find((c) => c.nome === nome);
+  const grupo = basesVivas().impostos.cenarios.find((c) => c.nome === nome);
   const item = grupo?.itens.find((i) => categoria.startsWith(i.produto) || i.produto === categoria);
   if (item) {
     return {
@@ -273,7 +273,7 @@ export function cenarioSugerido(produto: string): Cenario {
   const cadastrado = (tipoVenda as Record<string, Cenario>)[(produto.split(" - ")[0] ?? "").trim()];
   if (cadastrado) return cadastrado;
   const categoria = categoriaDoProduto(produto);
-  const reduzida = impostos.cenarios.find((c) => c.nome === "VENDA COM BASE REDUZIDA");
+  const reduzida = basesVivas().impostos.cenarios.find((c) => c.nome === "VENDA COM BASE REDUZIDA");
   if (reduzida?.itens.some((i) => i.produto === categoria)) return "Venda com Base Reduzida";
   return "Venda Normal";
 }

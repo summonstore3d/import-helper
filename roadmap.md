@@ -45,3 +45,8 @@
 - [x] Explodir produtos usados como componentes da BOM em Precificação, Estruturas, Produtos, Dashboard e Auditor.
 - [x] Preservar anel de junta e espaçador herdados do produto base, sem somar horas de produção ou armação do componente.
 - [x] Conferir os roteiros AN001/AN002 e validar quantidades, consolidação de materiais e referências circulares.
+
+- [x] Bases/Fontes: o envio de um arquivo atualiza a aba da base (Produtos e Estruturas, Despesas, Logística, Salários, Impostos) e mostra a etiqueta "Propagada".
+- [x] Cadastrar no catálogo as 134 galerias novas do arquivo de estruturas (as demais novidades ficam só como componentes).
+- [ ] Roteiro de produção (horas) das 134 galerias novas — depende das horas reais; sem elas ficam sem preço.
+- [ ] Propagar o arquivo "Estrutura de Produtos - 08-12-2026.xlsx" já guardado (botão Propagar) — decisão do usuário, pois altera as estruturas de 244 produtos.

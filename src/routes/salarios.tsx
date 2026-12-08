@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { salarios } from "@/data";
+import { usePrototype } from "@/state/prototype";
 import { money, qtd } from "@/lib/format";
 import { KPI, PageHeader, Panel, RealTag, Td, Th } from "@/components/ui-kit";
 
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/salarios")({
 });
 
 function Salarios() {
+  const { salarios } = usePrototype().bases;
   const total = salarios.categorias.reduce((s, c) => s + (c.salarioTotal ?? 0), 0);
   const colaboradores = salarios.categorias.reduce((s, c) => s + (c.colaboradores ?? 0), 0);
 

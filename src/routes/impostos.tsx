@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { impostos } from "@/data";
+import { usePrototype } from "@/state/prototype";
 import { money, pct } from "@/lib/format";
-import { simplesVigente } from "@/lib/correcoes";
+import { simplesEfetivo } from "@/lib/correcoes";
 import { DemoTag, KPI, PageHeader, Panel, RealTag, Td, Th } from "@/components/ui-kit";
 
 export const Route = createFileRoute("/impostos")({
@@ -24,8 +24,9 @@ export const Route = createFileRoute("/impostos")({
 });
 
 function Impostos() {
+  const { impostos } = usePrototype().bases;
   const t = impostos.tonial;
-  const s = simplesVigente;
+  const s = simplesEfetivo(t.faturamento12m ?? 0);
 
   return (
     <>

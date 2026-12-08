@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { logistica, parametros } from "@/data";
+import { parametros } from "@/data";
+import { usePrototype } from "@/state/prototype";
 import { money, moneyPreciso, qtd } from "@/lib/format";
-import { CONSTANTES, frota, fretePorPeca } from "@/lib/correcoes";
+import { CONSTANTES, fretePorPeca, logisticaCorrigida } from "@/lib/correcoes";
 import { KPI, PageHeader, Panel, RealTag, Td, Th, DemoTag } from "@/components/ui-kit";
 
 export const Route = createFileRoute("/logistica")({
@@ -28,6 +29,8 @@ function Logistica() {
   const [km, setKm] = useState(parametros.kmPadrao);
   const [pecas, setPecas] = useState(parametros.pecasPorEntregaPadrao);
 
+  const { logistica } = usePrototype().bases;
+  const frota = logisticaCorrigida();
   const custoViagem = km * frota.custoTotalPorKm;
   const frete = fretePorPeca(km, pecas, parametros.fatorFrete);
 

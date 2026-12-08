@@ -2,11 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, ChevronRight, Sparkles } from "lucide-react";
 import {
   bom,
-  impostos,
-  logistica,
   parametros,
   produtos,
-  salarios,
   categoriaDoProduto,
 } from "@/data";
 import { useAuditor } from "@/state/auditor";
@@ -38,7 +35,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Dashboard() {
-  const { margemProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente } = usePrototype();
+  const { bases: { impostos, logistica, salarios }, margemProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente } = usePrototype();
   const mesesDespesas = comparativoDespesas.meses;
   const { relatorio } = useAuditor();
   const ordem = { "CRÍTICO": 0, ALTO: 1, "MÉDIO": 2, BAIXO: 3 } as const;

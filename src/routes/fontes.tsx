@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileSpreadsheet, Loader2, Trash2, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, Loader2, RefreshCw, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { KPI, PageHeader, Panel } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,13 @@ import {
 import { useAcesso } from "@/lib/acesso";
 import { usePrototype } from "@/state/prototype";
 import { cn } from "@/lib/utils";
+import { produtos } from "@/data";
+import { ImportarDre } from "@/components/ImportarDre";
+import { anoDoArquivo, lerDreGerencial, type MesDre } from "@/lib/importar-dre";
+import { lerPlanilhas } from "@/lib/ler-planilha";
+import { lerEstruturas, lerImpostos, lerLogistica, lerSalarios, montarEstruturas, resumoEstruturasTexto } from "@/lib/propagar-fontes";
+import { TAMPAS_PELO_TRACO } from "@/lib/traco-tampa";
+import type { Despesas } from "@/data";
 import {
   BUCKET_FONTES,
   BASES_FONTE,
@@ -31,7 +38,7 @@ export const Route = createFileRoute("/fontes")({
   head: () => ({
     meta: [
       { title: "Bases/Fontes — Ferramenta de Precificação" },
-      { name: "description", content: "Envie e guarde os arquivos de origem de cada base: produtos, estruturas, despesas, logística, salários e impostos." },
+      { name: "description", content: "Envie os arquivos de origem de cada base e atualize na hora produtos, estruturas, despesas, logística, salários e impostos." },
       { property: "og:title", content: "Bases/Fontes — Ferramenta de Precificação" },
       { property: "og:description", content: "Arquivo das planilhas e documentos que alimentam o sistema." },
       { property: "og:type", content: "website" },
@@ -49,13 +56,20 @@ type Arquivo = {
   tamanho: number;
   enviado_por_email: string | null;
   created_at: string;
+  propagado_em: string | null;
+  propagacao_resumo: string | null;
 };
+
+type Resultado = { ok: true; resumo: string } | { ok: false; motivo: string };
+type PedidoDre = { arquivo: string; meses: MesDre[]; ano: number; responder: (r: { novo: Despesas; resumo: string } | null) => void };
 
 const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 function Fontes() {
   const acesso = useAcesso();
-  const { registrarAuditoria, usuario } = usePrototype();
+  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, linhasBom, listaInsumos, demonstrativo, importarDemonstrativo } = usePrototype();
+  const [propagando, setPropagando] = useState<string | null>(null);
+  const [pedidoDre, setPedidoDre] = useState<PedidoDre | null>(null);
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState<CategoriaFonte | null>(null);
@@ -66,7 +80,7 @@ function Fontes() {
   const carregar = useCallback(async () => {
     const { data, error } = await supabase
       .from("fontes_arquivos")
-      .select("id,categoria,nome_arquivo,caminho,tamanho,enviado_por_email,created_at")
+      .select("id,categoria,nome_arquivo,caminho,tamanho,enviado_por_email,created_at,propagado_em,propagacao_resumo")
       .order("created_at", { ascending: false });
     setCarregando(false);
     if (error) {
@@ -79,6 +93,78 @@ function Fontes() {
   useEffect(() => {
     if (acesso.logado) void carregar();
   }, [acesso.logado, carregar]);
+
+  /** Lê o arquivo e atualiza a base correspondente; devolve o que foi feito ou por que não foi. */
+  async function aplicar(categoria: string, nome: string, conteudo: Blob): Promise<Resultado> {
+    if (!/\.(xlsx|xlsm|xls)$/i.test(nome)) return { ok: false, motivo: "Só planilhas Excel (.xlsx, .xlsm, .xls) atualizam a base." };
+    try {
+      if (categoria === "despesas") {
+        const meses = await lerDreGerencial(new File([conteudo], nome));
+        const escolha = await new Promise<{ novo: Despesas; resumo: string } | null>((responder) =>
+          setPedidoDre({ arquivo: nome, meses, ano: anoDoArquivo(nome) ?? new Date().getFullYear(), responder }),
+        );
+        setPedidoDre(null);
+        if (!escolha) return { ok: false, motivo: "Importação do DRE cancelada na conferência." };
+        await importarDemonstrativo(escolha.novo, nome);
+        return { ok: true, resumo: escolha.resumo };
+      }
+      const planilhas = await lerPlanilhas(conteudo);
+      if (categoria === "produtos" || categoria === "estruturas") {
+        const arquivo = lerEstruturas(planilhas);
+        if (!arquivo) return { ok: false, motivo: 'Planilha sem as colunas "Código do Produto", "Descrição do Item (completa)" e "Quantidade do Item".' };
+        const { bom, resumo } = montarEstruturas({ arquivo, catalogo: produtos, insumos: listaInsumos, atual: linhasBom, tampasPeloTraco: TAMPAS_PELO_TRACO });
+        if (!resumo.atualizadas) return { ok: false, motivo: "Nenhum produto do arquivo está cadastrado no sistema." };
+        const texto = resumoEstruturasTexto(resumo);
+        await propagarEstruturas(bom, nome, texto);
+        return { ok: true, resumo: texto };
+      }
+      if (categoria === "logistica") {
+        const lido = lerLogistica(planilhas);
+        if (!lido) return { ok: false, motivo: 'Não encontrei os quadros "Fixos", "Variáveis" e "Km Rodados no mês" da aba Logística.' };
+        await propagarBase("logistica", lido, nome);
+        return { ok: true, resumo: `${lido.fixos.length} custos fixos, ${lido.variaveis.length} variáveis e ${lido.kmRodadosMes.toLocaleString("pt-BR")} km/mês atualizados.` };
+      }
+      if (categoria === "salarios") {
+        const lido = lerSalarios(planilhas, bases.salarios.observacoes);
+        if (!lido) return { ok: false, motivo: 'Não encontrei a tabela "Categoria / Salário Total / Colaboradores" com a linha MOD.' };
+        await propagarBase("salarios", lido, nome);
+        return { ok: true, resumo: `${lido.categorias.map((c) => c.categoria).join(" e ")} atualizados; o custo por hora dos setores foi recalculado.` };
+      }
+      if (categoria === "impostos") {
+        const lido = lerImpostos(planilhas, bases.impostos.tonial);
+        if (!lido) return { ok: false, motivo: 'Não encontrei as tabelas "VENDA NORMAL" / "VENDA COM BASE REDUZIDA" com ICMS, PIS, COFINS, IRPJ e CSLL.' };
+        await propagarBase("impostos", lido, nome);
+        return { ok: true, resumo: `${lido.cenarios.reduce((n, c) => n + c.itens.length, 0)} alíquotas por família atualizadas em ${lido.cenarios.length} tipos de venda.` };
+      }
+      return { ok: false, motivo: "Base sem propagação." };
+    } catch (e) {
+      setPedidoDre(null);
+      return { ok: false, motivo: e instanceof Error ? e.message : "Não foi possível ler o arquivo." };
+    }
+  }
+
+  /** Aplica o arquivo e grava no histórico se ele foi propagado ou só arquivado. */
+  async function propagar(alvo: { id: string; categoria: string; nome_arquivo: string }, conteudo: Blob) {
+    setPropagando(alvo.id);
+    const r = await aplicar(alvo.categoria, alvo.nome_arquivo, conteudo);
+    await supabase
+      .from("fontes_arquivos")
+      .update(r.ok ? { propagado_em: new Date().toISOString(), propagacao_resumo: r.resumo } : { propagacao_resumo: r.motivo })
+      .eq("id", alvo.id);
+    setPropagando(null);
+    if (r.ok) toast.success(`"${alvo.nome_arquivo}" propagado. ${r.resumo}`);
+    else toast.warning(`"${alvo.nome_arquivo}" ficou só arquivado. ${r.motivo}`);
+  }
+
+  async function propagarGuardado(a: Arquivo) {
+    const { data, error } = await supabase.storage.from(BUCKET_FONTES).download(a.caminho);
+    if (error || !data) {
+      toast.error("Não foi possível abrir o arquivo guardado.");
+      return;
+    }
+    await propagar(a, data);
+    void carregar();
+  }
 
   async function enviar(categoria: CategoriaFonte, lista: File[]) {
     if (lista.length === 0) return;
@@ -106,8 +192,8 @@ function Fontes() {
         tamanho: arquivo.size,
         tipo: arquivo.type || null,
         enviado_por_email: usuario || null,
-      });
-      if (reg.error) {
+      }).select("id").single();
+      if (reg.error || !reg.data) {
         await supabase.storage.from(BUCKET_FONTES).remove([caminho]);
         toast.error(`Não foi possível registrar "${arquivo.name}".`);
         continue;
@@ -121,10 +207,11 @@ function Fontes() {
         valorNovo: arquivo.name,
         motivo: "Arquivo de fonte enviado",
       });
+      await carregar();
+      await propagar({ id: reg.data.id, categoria, nome_arquivo: arquivo.name }, arquivo);
     }
     setEnviando(null);
     if (enviados > 0) {
-      toast.success(enviados === 1 ? "Arquivo guardado." : `${enviados} arquivos guardados.`);
       void carregar();
     }
   }
@@ -177,11 +264,22 @@ function Fontes() {
     <>
       <PageHeader
         titulo="Bases/Fontes"
-        fonte="Arquivos enviados por Administrador e Gerente nesta aba. Guardar um arquivo aqui não altera os dados das outras abas."
-        descricao="Guarde aqui as planilhas e documentos de origem de cada base. Cada envio fica no histórico com data e responsável; o mais recente de cada base aparece como vigente."
+        fonte="Arquivos enviados por Administrador e Gerente nesta aba. Cada envio atualiza a aba da base correspondente e fica marcado como Propagada; se o arquivo não for reconhecido, fica só arquivado."
+        descricao="Envie aqui a planilha de cada base: o sistema guarda o arquivo e atualiza a aba correspondente na hora. Cada envio fica no histórico com data e responsável; o mais recente de cada base aparece como vigente."
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      {pedidoDre ? (
+        <ImportarDre
+          arquivo={pedidoDre.arquivo}
+          meses={pedidoDre.meses}
+          anoInicial={pedidoDre.ano}
+          base={demonstrativo}
+          onConfirmar={(novo, resumo) => pedidoDre.responder({ novo, resumo })}
+          onCancelar={() => pedidoDre.responder(null)}
+        />
+      ) : null}
+
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <KPI rotulo="Arquivos guardados" fonte="Contagem dos arquivos enviados nesta aba." valor={arquivos.length} />
         <KPI
           rotulo="Bases com arquivo"
@@ -206,7 +304,9 @@ function Fontes() {
             arquivos={arquivos.filter((a) => c.categorias.some((id) => id === a.categoria))}
             carregando={carregando}
             enviando={enviando === c.id}
-            bloqueado={enviando !== null}
+            bloqueado={enviando !== null || propagando !== null}
+            propagando={propagando}
+            onPropagar={(a) => void propagarGuardado(a)}
             podeExcluir={ehAdmin}
             onEnviar={(lista) => void enviar(c.id, lista)}
             onBaixar={(a) => void baixar(a)}
@@ -257,8 +357,10 @@ function BaseCard({
   carregando,
   enviando,
   bloqueado,
+  propagando,
   podeExcluir,
   onEnviar,
+  onPropagar,
   onBaixar,
   onExcluir,
 }: {
@@ -269,7 +371,9 @@ function BaseCard({
   carregando: boolean;
   enviando: boolean;
   bloqueado: boolean;
+  propagando: string | null;
   podeExcluir: boolean;
+  onPropagar: (a: Arquivo) => void;
   onEnviar: (lista: File[]) => void;
   onBaixar: (a: Arquivo) => void;
   onExcluir: (a: Arquivo) => void;
@@ -281,7 +385,7 @@ function BaseCard({
     <Panel
       titulo={nome}
       subtitulo={descricao}
-      fonte={`Arquivos de origem da base ${nome}, enviados nesta aba.`}
+      fonte={`Arquivos de origem da base ${nome}, enviados nesta aba. "Propagada" indica que o arquivo atualizou os dados da aba ${nome}.`}
       acoes={
         <Button size="sm" disabled={bloqueado} onClick={() => input.current?.click()}>
           {enviando ? <Loader2 className="animate-spin" /> : <Upload />}
@@ -317,7 +421,7 @@ function BaseCard({
           sobre ? "border-primary bg-primary/5 text-foreground" : "border-border",
         )}
       >
-        Arraste arquivos para cá ou use "Enviar arquivo" · até 50 MB cada
+        Arraste arquivos para cá ou use "Enviar arquivo" · até 50 MB cada · o envio atualiza a aba desta base
       </div>
 
       {carregando ? (
@@ -331,21 +435,46 @@ function BaseCard({
               <div className="flex min-w-0 items-start gap-2">
                 <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <span className="truncate" title={a.nome_arquivo}>{a.nome_arquivo}</span>
+                  <p className="truncate text-sm font-semibold text-foreground" title={a.nome_arquivo}>{a.nome_arquivo}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5">
                     {i === 0 ? (
                       <span className="shrink-0 rounded-sm bg-green-soft px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-accent-foreground uppercase">
                         Vigente
                       </span>
                     ) : null}
+                    {propagando === a.id ? (
+                      <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                        <Loader2 className="size-3 animate-spin" /> Propagando…
+                      </span>
+                    ) : a.propagado_em ? (
+                      <span
+                        data-testid="tag-propagada"
+                        title={`Propagada em ${dataHora.format(new Date(a.propagado_em))}`}
+                        className="shrink-0 rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-primary-foreground uppercase"
+                      >
+                        Propagada
+                      </span>
+                    ) : (
+                      <span className="shrink-0 rounded-sm border border-border px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                        Só arquivada
+                      </span>
+                    )}
                   </p>
                   <p className="truncate text-[11px] text-muted-foreground">
                     {dataHora.format(new Date(a.created_at))} · {tamanhoLegivel(a.tamanho)}
                     {a.enviado_por_email ? ` · ${a.enviado_por_email}` : ""}
                   </p>
+                  {a.propagacao_resumo ? (
+                    <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="resumo-propagacao">{a.propagacao_resumo}</p>
+                  ) : null}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                {i === 0 && !a.propagado_em && /\.(xlsx|xlsm|xls)$/i.test(a.nome_arquivo) ? (
+                  <Button size="sm" variant="outline" disabled={bloqueado} onClick={() => onPropagar(a)}>
+                    <RefreshCw /> Propagar
+                  </Button>
+                ) : null}
                 <Button size="icon" variant="ghost" aria-label={`Baixar ${a.nome_arquivo}`} onClick={() => onBaixar(a)}>
                   <Download />
                 </Button>
