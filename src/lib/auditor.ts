@@ -418,8 +418,14 @@ export const CRITERIOS: Criterio[] = [
   {
     id: "insumo-sem-custo", area: "Insumos", severidade: "MÉDIO",
     nome: "Insumo sem custo",
-    descricao: "Todo insumo cadastrado precisa ter custo unitário maior que zero.",
-    checar: ({ e }) => e.insumos.filter((i) => !(typeof i.custo === "number" && i.custo > 0)).map((i) => ({ alvo: i.nome, detalhe: "Custo unitário vazio ou zero" })),
+    descricao: "Todo insumo consumido por alguma estrutura precisa ter custo unitário maior que zero. Insumo fora das estruturas não é cobrado aqui.",
+    checar: ({ e }) => {
+      const cod = (rotulo: string) => rotulo.split(" - ")[0]!.trim().toUpperCase();
+      const consumidos = new Set(e.produtos.flatMap((p) => p.itens.map((i) => cod(i.item))));
+      return e.insumos
+        .filter((i) => consumidos.has(i.codigo.trim().toUpperCase()) && !(typeof i.custo === "number" && i.custo > 0))
+        .map((i) => ({ alvo: i.nome, detalhe: "Custo unitário vazio ou zero" }));
+    },
   },
   {
     id: "insumo-duplicado", area: "Insumos", severidade: "ALTO",

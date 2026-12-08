@@ -47,6 +47,14 @@ describe("auditor", () => {
     expect(auditar(e, CONFIG_PADRAO, gerarReferencia(e, "teste")).status).toBe("Aprovado");
   });
 
+  it("cobra custo só dos insumos que alguma estrutura consome", () => {
+    const e = entrada(quatro());
+    const fora = { ...e, insumos: [...e.insumos, { codigo: "777", nome: "777 - PAPEL", custo: null }] };
+    expect(achar(auditar(fora, CONFIG_PADRAO, null), "insumo-sem-custo").ocorrencias).toEqual([]);
+    const usado = { ...e, insumos: [{ ...e.insumos[0]!, custo: null }] };
+    expect(achar(auditar(usado, CONFIG_PADRAO, null), "insumo-sem-custo").ocorrencias.map((o) => o.alvo)).toEqual(["9900456 - CIMENTO CP IV-32"]);
+  });
+
   it("aponta variação acima de 5% numa fonte de dados e aceita até 5%", () => {
     const e = entrada(quatro());
     const ref = gerarReferencia(e, "teste");
