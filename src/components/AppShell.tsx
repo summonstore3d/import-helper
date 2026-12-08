@@ -29,7 +29,7 @@ import { useAuditor } from "@/state/auditor";
 const nav = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/produtos", label: "Produtos", icon: Package },
-  { to: "/insumos", label: "Insumos", icon: Boxes },
+  { to: "/insumos", label: "Matéria-prima e Insumos", icon: Boxes },
   { to: "/bom", label: "Estruturas / BOM", icon: Network },
   { to: "/centro-de-custos", label: "Centro de Custos", icon: Factory },
   { to: "/logistica", label: "Logística", icon: Truck },
