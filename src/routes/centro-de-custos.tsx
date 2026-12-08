@@ -34,6 +34,11 @@ function valor(v: number | string | null, tipo: "money" | "pct" | "num") {
 function CentroDeCustos() {
   const { centroCustos, guiaCdc, baseIndustrial, setoresCalculados, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, autenticado } = usePrototype();
   const [aba, setAba] = useState<"setores" | "roteiro" | "guia">("setores");
+  const [buscaRoteiro, setBuscaRoteiro] = useState("");
+  // O índice original é mantido porque a edição grava pela posição da linha no roteiro.
+  const roteiroFiltrado = centroCustos.roteiro
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => r.produto.toLowerCase().includes(buscaRoteiro.trim().toLowerCase()));
   const quebrados = setoresCalculados.filter((s) => !isNum(s.horaReal)).length;
   const resumo = resumoCentroCustos(baseIndustrial);
 
@@ -139,9 +144,25 @@ function CentroDeCustos() {
           className="mt-4"
           titulo="Roteiro de produção por produto" fonte="Setor e tempos vêm do roteiro cadastrado de cada produto; os custos são calculados com o custo por hora do setor."
           subtitulo="Setor, tempo, armação, pintura e custo de produção"
-          acoes={<RealTag />}
+          acoes={
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={buscaRoteiro}
+                onChange={(e) => setBuscaRoteiro(e.target.value)}
+                placeholder="Buscar produto por nome ou código…"
+                aria-label="Buscar produto no roteiro"
+                className="h-8 w-64 max-w-full rounded-sm border border-input bg-background px-2 text-sm outline-none focus:border-ring"
+              />
+              <RealTag />
+            </div>
+          }
           bodyClassName="p-0"
         >
+          {roteiroFiltrado.length > 300 ? (
+            <p className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
+              Mostrando 300 de {qtd(roteiroFiltrado.length)} produtos. Use a busca para chegar aos demais.
+            </p>
+          ) : null}
           <div className="max-h-[60vh] overflow-auto">
             <table className="w-full">
               <thead>
@@ -159,7 +180,7 @@ function CentroDeCustos() {
                 </tr>
               </thead>
               <tbody>
-                {centroCustos.roteiro.slice(0, 300).map((r, i) => {
+                {roteiroFiltrado.slice(0, 300).map(({ r, i }) => {
                   const c = producaoCorrigida(r.produto, baseIndustrial);
                   return (
                   <tr key={`${r.produto}-${i}`} className="odd:bg-secondary/30">

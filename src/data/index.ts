@@ -124,7 +124,26 @@ export type Parametros = {
   cenarios: string[];
 };
 
-export const produtos = produtosRaw as Produto[];
+const produtosBase = produtosRaw as Produto[];
+/**
+ * Catálogo em vigor: os produtos embarcados mais os cadastrados pela propagação
+ * de Bases/Fontes (domínio `products`). O array é atualizado no lugar para o
+ * motor de preço; as telas leem `catalogo` do PrototypeProvider para redesenhar.
+ */
+export const produtos: Produto[] = [...produtosBase];
+
+/** Só o PrototypeProvider chama, no navegador. Devolve uma cópia do catálogo em vigor. */
+export function definirProdutosExtras(extras: Produto[]): Produto[] {
+  const vistos = new Set(produtosBase.map((p) => p.codigo.toUpperCase()));
+  produtos.length = produtosBase.length;
+  for (const e of extras) {
+    const cod = e.codigo.toUpperCase();
+    if (!e.codigo || vistos.has(cod)) continue;
+    vistos.add(cod);
+    produtos.push(e);
+  }
+  return [...produtos];
+}
 export const insumos = insumosRaw as Insumo[];
 export const bom = bomRaw as BomLinha[];
 export const mpTotais = mpTotaisRaw as Record<string, number>;

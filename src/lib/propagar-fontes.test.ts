@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { impostos, insumos, logistica, produtos, salarios } from "@/data";
 import { bomBruto } from "./pricing";
 import { TAMPAS_PELO_TRACO } from "./traco-tampa";
-import { lerEstruturas, lerImpostos, lerLogistica, lerSalarios, montarEstruturas, type Planilha } from "./propagar-fontes";
+import { centroCustos } from "@/data";
+import { lerEstruturas, lerImpostos, lerLogistica, lerSalarios, montarEstruturas, roteiroDosNovos, type Planilha } from "./propagar-fontes";
 
 const aba = (linhas: unknown[][]): Planilha[] => [{ nome: "Aba", linhas }];
 const CAB = ["Código do Produto", "Descrição do Produto", "Descrição do Item (completa)", "Unidade do Item", "Quantidade do Item"];
@@ -50,6 +51,32 @@ describe("propagação de Produtos e Estruturas", () => {
     expect(bom[an002]?.[0]).toMatchObject({ item: AN001, tipo: "Produto Acabado" });
     expect(bom["ARMX9 - ARMAÇÃO DE TESTE"]?.[0]?.quantidade).toBe(4.5);
     expect(resumo).toMatchObject({ atualizadas: 2, componentes: 1 });
+  });
+
+  it("cadastra o produto que não existe no catálogo, com a estrutura do arquivo, e deixa a armação só como componente", () => {
+    const { bom, resumo, novos } = montar([
+      ["TB999", "TUBO DN 300 X 2000 X 50 PBJE PA2", "9900454 - AREIA", "KG", 100],
+      ["TB999", "TUBO DN 300 X 2000 X 50 PBJE PA2", "ARMX9 - ARMAÇÃO DE TESTE", "UN", 1],
+      ["ARMX9", "ARMAÇÃO DE TESTE", "9900430 - ROLO FERRO CA60 5,00MM.26611", "KG", 4.5],
+      ["ARMX8", "ARMAÇÃO SEM USO", "9900430 - ROLO FERRO CA60 5,00MM.26611", "KG", 1],
+      ["AN001", "ANEL DN 600 X 750 X 70 PBJE EA2", "9900454 - AREIA", "KG", 229],
+    ]);
+    expect(novos).toEqual([{ codigo: "TB999", descricao: "TUBO DN 300 X 2000 X 50 PBJE PA2", full: "TB999 - TUBO DN 300 X 2000 X 50 PBJE PA2" }]);
+    expect(bom["TB999 - TUBO DN 300 X 2000 X 50 PBJE PA2"]).toHaveLength(2);
+    expect(bom["ARMX9 - ARMAÇÃO DE TESTE"]).toHaveLength(1);
+    expect(resumo).toMatchObject({ novos: 1, atualizadas: 1, componentes: 1, foraDoCatalogo: 1 });
+  });
+
+  it("não cadastra de novo um produto que já está no catálogo", () => {
+    expect(montar([["an001", "OUTRO NOME", "9900454 - AREIA", "KG", 1]]).novos).toEqual([]);
+  });
+
+  it("cria a linha de roteiro do produto novo sem horas, no setor mais comum da família", () => {
+    const novo = { codigo: "TB999", descricao: "TUBO X", full: "TB999 - TUBO X" };
+    const [linha] = roteiroDosNovos([novo], centroCustos.roteiro);
+    expect(linha).toMatchObject({ produto: "TB999 - TUBO X", horaProduto: null, custoProducao: null });
+    expect(centroCustos.roteiro.some((r) => r.produto.startsWith("TB") && r.setor === linha?.setor)).toBe(true);
+    expect(roteiroDosNovos([novo], [...centroCustos.roteiro, linha!])).toEqual([]);
   });
 
   it("mantém as tampas cuja estrutura segue o traço", () => {

@@ -18,10 +18,12 @@ import {
   despesas as despesasBase,
   guiaCdc as guiaCdcBase,
   insumos as insumosBase,
+  definirProdutosExtras,
   produtos,
   type Despesas,
   type GuiaCdc,
   type Insumo,
+  type Produto,
   type RoteiroLinha,
   type Setor,
 } from "@/data";
@@ -29,6 +31,7 @@ import { basesIniciais, definirBasesVivas, type BasesVivas } from "@/data/bases-
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { lerTetos, tetoDoProduto, tetoValido, type TetosDesconto } from "@/lib/descontos";
+import { roteiroDosNovos } from "@/lib/propagar-fontes";
 import { separarMoiLogistica } from "@/lib/moi-logistica";
 import { codigoMargem, lerMargens, margemDoProduto, margemValida, type MargensProdutos } from "@/lib/margens";
 
@@ -115,7 +118,9 @@ type Ctx = {
   /** Grava uma base propagada e só devolve depois de conferir a leitura. */
   propagarBase: <K extends keyof BasesVivas>(base: K, valor: BasesVivas[K], arquivo: string) => Promise<void>;
   /** Substitui as estruturas indicadas (as demais ficam como estão) e confere a gravação. */
-  propagarEstruturas: (estruturas: Record<string, ItemAdicionado[]>, arquivo: string, resumo: string) => Promise<void>;
+  propagarEstruturas: (estruturas: Record<string, ItemAdicionado[]>, arquivo: string, resumo: string, novos?: Produto[]) => Promise<void>;
+  /** Catálogo de produtos em vigor: os embarcados mais os cadastrados pela propagação. */
+  catalogo: Produto[];
   /** Importação de insumos vinda de Bases/Fontes: só conclui depois de gravar e reler a base. */
   propagarInsumos: (entradas: InsumoEntrada[], arquivo: string) => Promise<{ atualizados: number; novos: number }>;
   /** Linhas diretas em vigor, sem custo: base para montar uma propagação. */
@@ -137,7 +142,6 @@ export type EstadoGravacao =
 const g = globalThis as typeof globalThis & { __prototypeCtx?: Context<Ctx | null> };
 const PrototypeContext: Context<Ctx | null> =
   g.__prototypeCtx ?? (g.__prototypeCtx = createContext<Ctx | null>(null));
-const PRODUTOS_CADASTRADOS = new Set(produtos.map((p) => p.full));
 
 /** JSON com chaves ordenadas: o banco devolve os objetos em outra ordem de chaves. */
 function canonico(v: unknown): string {
@@ -167,6 +171,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [listaInsumos, setListaInsumos] = useState<Insumo[]>(insumosBase);
   const [bomEditado, setBomEditado] = useState<Record<string, ItemAdicionado[]>>({});
   const [centroCustos, setCentroCustos] = useState<CentroCustosEditavel>(centroCustosBase);
+  const [catalogo, setCatalogo] = useState<Produto[]>(() => [...produtos]);
+  const produtosExtras = useRef<Produto[]>([]);
   const [guiaCdc, setGuiaCdc] = useState<GuiaCdc>(guiaCdcBase);
   const [auditoria, setAuditoria] = useState<AuditoriaEntrada[]>([]);
   const [historico, setHistorico] = useState<VersaoPreco[]>([]);
@@ -202,6 +208,12 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       salarios: salaries && Array.isArray(salaries["categorias"]) ? (salaries as unknown as BasesVivas["salarios"]) : iniciais.salarios,
       impostos: taxes && Array.isArray(taxes["cenarios"]) && objeto(taxes["tonial"]) ? (taxes as unknown as BasesVivas["impostos"]) : iniciais.impostos,
     }));
+    const extras = (Array.isArray(state.get("products")) ? (state.get("products") as unknown[]) : []).filter(
+      (p): p is Produto => !!p && typeof p === "object" && typeof (p as Produto).codigo === "string" && typeof (p as Produto).full === "string",
+    );
+    produtosExtras.current = extras;
+    const cadastrados = new Set(definirProdutosExtras(extras).map((p) => p.full));
+    setCatalogo([...produtos]);
     if (Array.isArray(materials) && materials.length) setListaInsumos(materials as Insumo[]);
     if (bomState && typeof bomState === "object" && !Array.isArray(bomState)) setBomEditado(bomState as Record<string, ItemAdicionado[]>);
     if (costs && typeof costs === "object" && !Array.isArray(costs)) {
@@ -209,11 +221,13 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       if (value.setores?.length && value.roteiro?.length) {
         // Produtos cadastrados depois da última gravação ainda não têm linha no roteiro salvo.
         const salvos = new Set(value.roteiro.map((r) => r.produto));
-        const novos = centroCustosBase.roteiro.filter((r) => PRODUTOS_CADASTRADOS.has(r.produto) && !salvos.has(r.produto));
+        const novos = centroCustosBase.roteiro.filter((r) => cadastrados.has(r.produto) && !salvos.has(r.produto));
         setCentroCustos({ setores: value.setores, roteiro: [...value.roteiro, ...novos] });
       }
       if (value.guia?.maoDeObra?.length) setGuiaCdc(value.guia);
     }
+    // Produto cadastrado pela propagação ganha linha de roteiro (sem horas) até alguém preencher.
+    if (extras.length) setCentroCustos((cc) => ({ ...cc, roteiro: [...cc.roteiro, ...roteiroDosNovos(extras, cc.roteiro)] }));
     if (expenses && typeof expenses === "object" && !Array.isArray(expenses)) {
       const value = expenses as Partial<Despesas>;
       if (value.meses?.length && value.linhas?.length && value.rodape) setDemonstrativo(separarMoiLogistica(value as Despesas));
@@ -504,7 +518,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const explosaoBom = useMemo(() => {
     const cache = new Map<string, ReturnType<typeof explodirBom>>();
     // Itens fora do catálogo com estrutura gravada (ex.: armações) também são abertos.
-    const cadastrados = new Set([...PRODUTOS_CADASTRADOS, ...Object.keys(bomEditado)]);
+    const cadastrados = new Set([...catalogo.map((p) => p.full), ...Object.keys(bomEditado)]);
     return (produto: string) => {
       const pronto = cache.get(produto);
       if (pronto) return pronto;
@@ -516,7 +530,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       cache.set(produto, resultado);
       return resultado;
     };
-  }, [bomEditado]);
+  }, [bomEditado, catalogo]);
 
   const fontes = useMemo<FontesCusto>(() => {
     const cache = new Map<string, number | null>();
@@ -584,10 +598,19 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
 
   const linhasBom = useCallback((produto: string): ItemAdicionado[] => (bomEditado[produto] ?? bomBruto(produto)).map((l) => ({ item: l.item, tipo: l.tipo, quantidade: l.quantidade, unidade: l.unidade, custoUnitario: l.custoUnitario, custoTotal: l.custoTotal })), [bomEditado]);
 
-  const propagarEstruturas = useCallback(async (estruturas: Record<string, ItemAdicionado[]>, arquivo: string, resumo: string) => {
+  const propagarEstruturas = useCallback(async (estruturas: Record<string, ItemAdicionado[]>, arquivo: string, resumo: string, novos: Produto[] = []) => {
     const state = { ...bomEditado, ...estruturas };
     await gravarConferido("bom", state);
     setBomEditado(state);
+    if (novos.length) {
+      const chegando = new Set(novos.map((p) => p.codigo.toUpperCase()));
+      const extras = [...produtosExtras.current.filter((p) => !chegando.has(p.codigo.toUpperCase())), ...novos];
+      await gravarConferido("products", extras);
+      produtosExtras.current = extras;
+      setCatalogo(definirProdutosExtras(extras));
+      setCentroCustos((cc) => ({ ...cc, roteiro: [...cc.roteiro, ...roteiroDosNovos(novos, cc.roteiro)] }));
+      registrarAuditoria({ modulo: "Produtos", registro: arquivo, campo: "Cadastro por Bases/Fontes", valorAnterior: "—", valorNovo: `${novos.length} produtos novos: ${novos.map((p) => p.codigo).join(", ")}`.slice(0, 900), motivo: "Arquivo enviado em Bases/Fontes" });
+    }
     registrarAuditoria({ modulo: "Estruturas / BOM", registro: arquivo, campo: "Propagação de Bases/Fontes", valorAnterior: "Estruturas anteriores", valorNovo: resumo, motivo: "Arquivo enviado em Bases/Fontes" });
   }, [bomEditado, gravarConferido, registrarAuditoria]);
   const propagarInsumos = useCallback(async (entradas: InsumoEntrada[], arquivo: string) => {
@@ -667,8 +690,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
-    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom,
-  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom]);
+    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, catalogo,
+  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, catalogo]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }

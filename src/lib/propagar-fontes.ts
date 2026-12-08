@@ -3,7 +3,7 @@
  * substituem a base correspondente. Tudo aqui é puro (matrizes de células);
  * a gravação fica no PrototypeProvider e a tela em src/routes/fontes.tsx.
  */
-import type { Impostos, Insumo, Logistica, Produto, Salarios } from "@/data";
+import type { Impostos, Insumo, Logistica, Produto, RoteiroLinha, Salarios } from "@/data";
 import type { LinhaBom } from "./explosao-bom";
 
 export type Planilha = { nome: string; linhas: unknown[][] };
@@ -71,10 +71,13 @@ export function lerEstruturas(planilhas: Planilha[]): EstruturaArquivo[] | null 
 const codigoDe = (rotulo: string) => (rotulo.split(" - ")[0] ?? "").trim();
 const ehAnelBorracha = (item: string) => /ANEL DE BORRACHA/i.test(item);
 const ehEspacador = (item: string) => /ESPACADOR/i.test(item);
+const ehArmacao = (p: { codigo: string; descricao: string }) => /^ARMA[CÇ][AÃ]O/i.test(p.descricao.trim()) || /^ARM\d/i.test(p.codigo);
 
 export type ResumoEstruturas = {
   /** Produtos do catálogo que receberam a estrutura do arquivo. */
   atualizadas: number;
+  /** Produtos do arquivo que não existiam no catálogo e foram cadastrados. */
+  novos: number;
   /** Itens do arquivo fora do catálogo, guardados só para servir de componente. */
   componentes: number;
   /** Itens do arquivo fora do catálogo e sem uso como componente: não entram. */
@@ -99,8 +102,18 @@ export function montarEstruturas(entrada: {
   /** Linhas diretas em vigor do produto (rótulo completo). */
   atual: (produto: string) => LinhaBom[];
   tampasPeloTraco: Set<string>;
-}): { bom: Record<string, LinhaBom[]>; resumo: ResumoEstruturas } {
+}): { bom: Record<string, LinhaBom[]>; resumo: ResumoEstruturas; novos: Produto[] } {
   const catalogo = new Map(entrada.catalogo.map((p) => [p.codigo.toUpperCase(), p]));
+  // Produto do arquivo que ainda não existe entra no catálogo; armação é só componente.
+  const novos: Produto[] = [];
+  for (const p of entrada.arquivo) {
+    const cod = p.codigo.toUpperCase();
+    if (catalogo.has(cod) || !p.descricao || ehArmacao(p)) continue;
+    const novo = { codigo: p.codigo, descricao: p.descricao, full: `${p.codigo} - ${p.descricao}` };
+    catalogo.set(cod, novo);
+    novos.push(novo);
+  }
+  const eraNovo = new Set(novos.map((p) => p.codigo.toUpperCase()));
   const noArquivo = new Map(entrada.arquivo.map((p) => [p.codigo.toUpperCase(), p]));
   const insumos = new Map(entrada.insumos.map((i) => [i.codigo.toUpperCase(), i]));
   const rotulo = (codigo: string, descricao: string) =>
@@ -108,7 +121,7 @@ export function montarEstruturas(entrada: {
 
   const bom: Record<string, LinhaBom[]> = {};
   const semCadastro = new Set<string>();
-  const resumo: ResumoEstruturas = { atualizadas: 0, componentes: 0, foraDoCatalogo: 0, mantidasPeloTraco: 0, descricoesDiferentes: 0, semCadastro: [] };
+  const resumo: ResumoEstruturas = { atualizadas: 0, novos: novos.length, componentes: 0, foraDoCatalogo: 0, mantidasPeloTraco: 0, descricoesDiferentes: 0, semCadastro: [] };
 
   // Fora do catálogo só interessa o que é usado como componente, direta ou indiretamente.
   const usados = new Set<string>();
@@ -147,7 +160,9 @@ export function montarEstruturas(entrada: {
       else semCadastro.add(i.item);
       return { item, tipo, quantidade: i.quantidade, unidade: i.unidade, custoUnitario: null, custoTotal: null };
     });
-    if (cadastrado) {
+    if (cadastrado && eraNovo.has(cadastrado.codigo.toUpperCase())) {
+      // Produto novo: a estrutura vem inteira do arquivo.
+    } else if (cadastrado) {
       const anterior = entrada.atual(chave);
       const trazAnel = linhas.some((l) => ehAnelBorracha(l.item));
       const trazEspacador = linhas.some((l) => ehEspacador(l.item));
@@ -162,11 +177,32 @@ export function montarEstruturas(entrada: {
     bom[chave] = linhas;
   }
   resumo.semCadastro = [...semCadastro];
-  return { bom, resumo };
+  return { bom, resumo, novos };
+}
+
+/**
+ * Linha de roteiro para cada produto novo que ainda não tem uma: o setor é o mais
+ * comum entre os produtos com o mesmo prefixo de código; as horas ficam em branco.
+ */
+export function roteiroDosNovos(novos: Produto[], roteiro: RoteiroLinha[]): RoteiroLinha[] {
+  const prefixo = (rotulo: string) => (/^[A-Za-z]+/.exec(rotulo)?.[0] ?? "").toUpperCase();
+  const contagem = new Map<string, Map<string, number>>();
+  for (const r of roteiro) {
+    if (!r.setor) continue;
+    const m = contagem.get(prefixo(r.produto)) ?? new Map<string, number>();
+    m.set(r.setor, (m.get(r.setor) ?? 0) + 1);
+    contagem.set(prefixo(r.produto), m);
+  }
+  const existentes = new Set(roteiro.map((r) => r.produto));
+  return novos.filter((p) => !existentes.has(p.full)).map((p) => {
+    const setor = [...(contagem.get(prefixo(p.codigo)) ?? [])].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    return { produto: p.full, setor, horaSetor: null, horaProduto: null, central: null, horaArmacao: null, custoArmacao: null, pintura: null, custoProducao: null, kgPorProduto: null };
+  });
 }
 
 export function resumoEstruturasTexto(r: ResumoEstruturas): string {
   const partes = [`${r.atualizadas} estruturas atualizadas`];
+  if (r.novos) partes.push(`${r.novos} produtos novos cadastrados (sem horas de produção)`);
   if (r.componentes) partes.push(`${r.componentes} itens fora do catálogo guardados só como componente`);
   if (r.foraDoCatalogo) partes.push(`${r.foraDoCatalogo} itens fora do catálogo não cadastrados`);
   if (r.mantidasPeloTraco) partes.push(`${r.mantidasPeloTraco} tampas mantidas pelo traço`);

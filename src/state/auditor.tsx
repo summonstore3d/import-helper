@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { categoriaDoProduto, produtos } from "@/data";
+import { categoriaDoProduto } from "@/data";
 import tipoVenda from "@/data/tipo-venda.json";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -83,7 +83,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     if (audita) void carregarEstado();
   }, [audita, carregarEstado]);
 
-  const { itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto, sincronizando, recarregar, bases } = proto;
+  const { itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto, sincronizando, recarregar, bases, catalogo: produtos } = proto;
 
   const entrada = useMemo<Entrada | null>(() => {
     if (!audita || sincronizando) return null;
@@ -137,7 +137,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
         meses: demonstrativo.meses.map((nome, i) => ({ nome, taxa: comparativoDespesas.taxasPorMes[i] ?? null, faturamento: num(faturamento[i]) })),
       },
     };
-  }, [audita, sincronizando, itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto, bases]);
+  }, [audita, sincronizando, itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto, bases, produtos]);
 
   const relatorio = useMemo(() => (entrada && carregado ? auditar(entrada, config, referencia) : null), [entrada, carregado, config, referencia]);
 

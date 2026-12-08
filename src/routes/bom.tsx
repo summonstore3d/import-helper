@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { parametros, produtos } from "@/data";
+import { parametros } from "@/data";
 import { isNum, money, moneyPreciso, qtd } from "@/lib/format";
 import { custoMPOriginal, totalMP } from "@/lib/pricing";
 import { descricaoProblema } from "@/lib/correcoes";
@@ -147,7 +147,7 @@ function SearchSelect({
 function Bom() {
   const { produto } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, listaInsumos, autenticado } = usePrototype();
+  const { itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, listaInsumos, autenticado, catalogo: produtos } = usePrototype();
 
   const selecionado = produto && produtos.some((p) => p.full === produto) ? produto : parametros.produtoExemplo;
   const itens = itensBom(selecionado);

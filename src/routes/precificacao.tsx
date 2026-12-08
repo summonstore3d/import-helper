@@ -24,7 +24,7 @@ import { toast } from "sonner";
 import { DESCONTO_INICIAL, limitarDesconto, precoComDesconto, tetoValido } from "@/lib/descontos";
 import { codigoMargem, margemValida } from "@/lib/margens";
 import { Fonte } from "@/components/Fonte";
-import { categoriaDoProduto, parametros, produtos as todosProdutos } from "@/data";
+import { categoriaDoProduto, parametros } from "@/data";
 import { PRODUTOS_FORA_PRECIFICACAO } from "@/lib/produtos-fora";
 
 import { money, moneyPreciso, pct, qtd } from "@/lib/format";
@@ -37,7 +37,6 @@ import { despesasVigentes, simplesEfetivo } from "@/lib/correcoes";
 import { DemoTag, EmptyNote, PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
 
-const produtos = todosProdutos.filter((p) => !PRODUTOS_FORA_PRECIFICACAO.has(codigoMargem(p.full)));
 
 
 type Search = { produto?: string | undefined };
@@ -84,6 +83,7 @@ function Precificacao() {
     comparativoDespesas,
     autenticado,
     baseIndustrial,
+    catalogo,
   } = usePrototype();
   const acesso = useAcesso();
   const [visaoVendedor, setVisaoVendedor] = useState(false);
@@ -91,6 +91,7 @@ function Precificacao() {
   const veDetalhes = mostraDetalhesPrecificacao(acesso.nivel, visaoVendedor);
   const padrao = parametrosPadrao();
 
+  const produtos = useMemo(() => catalogo.filter((p) => !PRODUTOS_FORA_PRECIFICACAO.has(codigoMargem(p.full))), [catalogo]);
   const selecionado =
     produto && produtos.some((p) => p.full === produto) ? produto : parametros.produtoExemplo;
 
@@ -140,7 +141,7 @@ function Precificacao() {
     } finally { setSalvandoTeto(false); }
   }
   const [copiado, setCopiado] = useState(false);
-  const categorias = useMemo(() => Array.from(new Set(produtos.map((p) => categoriaDoProduto(p.full)))).sort(), []);
+  const categorias = useMemo(() => Array.from(new Set(produtos.map((p) => categoriaDoProduto(p.full)))).sort(), [produtos]);
   const produtosFiltrados = useMemo(
     () =>
       produtos.filter(
@@ -148,7 +149,7 @@ function Precificacao() {
           p.full.toLowerCase().includes(buscaProduto.toLowerCase()) &&
           (categoria === "TODOS" || categoriaDoProduto(p.full) === categoria),
       ),
-    [buscaProduto, categoria],
+    [produtos, buscaProduto, categoria],
   );
 
   const itens = itensBom(selecionado);

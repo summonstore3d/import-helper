@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { categoriaDoProduto, produtos } from "@/data";
+import { categoriaDoProduto } from "@/data";
 import { money, qtd } from "@/lib/format";
 import { usePrototype } from "@/state/prototype";
 import { cenarioSugerido, custoProducao, precoRapido, totalMP } from "@/lib/pricing";
@@ -35,7 +35,7 @@ function Produtos() {
   const [categoria, setCategoria] = useState("TODAS");
   const [pagina, setPagina] = useState(0);
 
-  const { margemProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual } = usePrototype();
+  const { margemProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos } = usePrototype();
   const linhas = useMemo(
     () =>
       produtos.map((p) => {
@@ -50,7 +50,7 @@ function Produtos() {
           preco: precoRapido(p.full, "Venda Normal", { itensMP: itens, base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full) }),
         };
       }),
-    [margemProduto, itensBom, baseIndustrial, despesasPercentual],
+    [produtos, margemProduto, itensBom, baseIndustrial, despesasPercentual],
   );
 
   const categorias = useMemo(
@@ -70,7 +70,7 @@ function Produtos() {
   return (
     <>
       <PageHeader
-        titulo="Produtos" fonte="Planilha de precificação (aba Lista de Produtos), mais os produtos cadastrados depois no sistema."
+        titulo="Produtos" fonte="Planilha de precificação (aba Lista de Produtos), mais os produtos cadastrados depois no sistema ou pela propagação de Bases/Fontes."
         aba="Lista de Produtos"
         descricao="Catálogo único de produtos. No sistema, cada produto passa a ter estrutura, roteiro de produção e histórico próprios — hoje isso está espalhado por várias abas."
       />

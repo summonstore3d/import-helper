@@ -18,7 +18,6 @@ import {
 import { useAcesso } from "@/lib/acesso";
 import { usePrototype } from "@/state/prototype";
 import { cn } from "@/lib/utils";
-import { produtos } from "@/data";
 import { ImportarDre } from "@/components/ImportarDre";
 import { anoDoArquivo, lerDreGerencial, type MesDre } from "@/lib/importar-dre";
 import { lerPlanilhas } from "@/lib/ler-planilha";
@@ -68,7 +67,7 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyl
 
 function Fontes() {
   const acesso = useAcesso();
-  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, listaInsumos, demonstrativo, importarDemonstrativo } = usePrototype();
+  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, listaInsumos, catalogo: produtos, demonstrativo, importarDemonstrativo } = usePrototype();
   const [propagando, setPropagando] = useState<string | null>(null);
   const [pedidoDre, setPedidoDre] = useState<PedidoDre | null>(null);
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
@@ -119,10 +118,10 @@ function Fontes() {
       if (categoria === "produtos" || categoria === "estruturas") {
         const arquivo = lerEstruturas(planilhas);
         if (!arquivo) return { ok: false, motivo: 'Planilha sem as colunas "Código do Produto", "Descrição do Item (completa)" e "Quantidade do Item".' };
-        const { bom, resumo } = montarEstruturas({ arquivo, catalogo: produtos, insumos: listaInsumos, atual: linhasBom, tampasPeloTraco: TAMPAS_PELO_TRACO });
-        if (!resumo.atualizadas) return { ok: false, motivo: "Nenhum produto do arquivo está cadastrado no sistema." };
+        const { bom, resumo, novos } = montarEstruturas({ arquivo, catalogo: produtos, insumos: listaInsumos, atual: linhasBom, tampasPeloTraco: TAMPAS_PELO_TRACO });
+        if (!resumo.atualizadas && !novos.length) return { ok: false, motivo: "Nenhum produto do arquivo está cadastrado no sistema." };
         const texto = resumoEstruturasTexto(resumo);
-        await propagarEstruturas(bom, nome, texto);
+        await propagarEstruturas(bom, nome, texto, novos);
         return { ok: true, resumo: texto };
       }
       if (categoria === "logistica") {

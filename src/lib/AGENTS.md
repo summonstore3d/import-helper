@@ -1,0 +1,1 @@
+- Structure propagation registers file products missing from the catalog in the `products` state domain (`definirProdutosExtras`), each with an hour-less roteiro row from `roteiroDosNovos`; screens read `catalogo` from `usePrototype()`, never the static `produtos`, so new products appear without a reload.
