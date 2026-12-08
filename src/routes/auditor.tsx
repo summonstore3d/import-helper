@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, ChevronRight, MessageCircleQuestion, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import type { PedidoAoAssistente } from "@/components/AuditorAssistente";
 import { EmptyNote, KPI, PageHeader, Panel, SeverityTag, Td, Th } from "@/components/ui-kit";
 import {
   AREAS,
@@ -38,13 +39,22 @@ const SITUACAO: Record<SituacaoCriterio, { rotulo: string; classe: string }> = {
   "sem-referencia": { rotulo: "Sem referência", classe: "bg-demo text-demo-foreground" },
 };
 const LIMITE = 60;
-type Aba = "relatorio" | "diretrizes" | "categorias";
+type Aba = "relatorio" | "assistente" | "diretrizes" | "categorias";
+const AuditorAssistente = lazy(() => import("@/components/AuditorAssistente"));
 
 function Auditor() {
   const { relatorio, config, referencia, historico, podeEditar, erro, salvarConfig, aprovarReferencia } = useAuditor();
   const [aba, setAba] = useState<Aba>("relatorio");
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const [aprovando, setAprovando] = useState(false);
+  const [pedido, setPedido] = useState<PedidoAoAssistente | null>(null);
+  const [assistenteAberto, setAssistenteAberto] = useState(false);
+  const abrirAba = (id: Aba) => { if (id === "assistente") setAssistenteAberto(true); setAba(id); };
+  const perguntar = (r: ResultadoCriterio) => {
+    setPedido((p) => ({ id: (p?.id ?? 0) + 1, criterioId: r.criterio.id, texto: `Explique as ocorrências do critério "${r.criterio.nome}": causas prováveis e o que corrigir primeiro.` }));
+    abrirAba("assistente");
+    window.scrollTo({ top: 0 });
+  };
 
   if (!relatorio) return (
     <>
@@ -99,13 +109,13 @@ function Auditor() {
       {erro ? <p className="mt-4 rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive" role="alert">{erro}</p> : null}
 
       <div className="mt-5 flex flex-wrap gap-1 border-b border-border" role="tablist">
-        {([["relatorio", "Relatório"], ["diretrizes", "Diretrizes e parâmetros"], ["categorias", "Categorias comparadas"]] as [Aba, string][]).map(([id, nome]) => (
+        {([["relatorio", "Relatório"], ["assistente", "Perguntar ao assistente"], ["diretrizes", "Diretrizes e parâmetros"], ["categorias", "Categorias comparadas"]] as [Aba, string][]).map(([id, nome]) => (
           <button
             key={id}
             type="button"
             role="tab"
             aria-selected={aba === id}
-            onClick={() => setAba(id)}
+            onClick={() => abrirAba(id)}
             className={cn("rounded-t-sm border-b-2 px-4 py-2 text-sm font-semibold", aba === id ? "border-green text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
           >
             {nome}
@@ -152,7 +162,7 @@ function Auditor() {
                       </tr>
                     </thead>
                     <tbody>
-                      {linhas.map((r) => <LinhaCriterio key={r.criterio.id} r={r} aberto={abertos.has(r.criterio.id)} alternar={() => alternar(r.criterio.id)} />)}
+                      {linhas.map((r) => <LinhaCriterio key={r.criterio.id} r={r} aberto={abertos.has(r.criterio.id)} alternar={() => alternar(r.criterio.id)} perguntar={() => perguntar(r)} />)}
                     </tbody>
                   </table>
                 </div>
@@ -189,6 +199,14 @@ function Auditor() {
             ) : <p className="p-4 text-sm text-muted-foreground">Nenhuma execução registrada ainda.</p>}
           </Panel>
         </>
+      ) : null}
+
+      {assistenteAberto ? (
+        <div hidden={aba !== "assistente"}>
+          <Suspense fallback={<EmptyNote>Abrindo o assistente…</EmptyNote>}>
+            <AuditorAssistente relatorio={relatorio} parametros={parametros} pedido={pedido} ativo={aba === "assistente"} />
+          </Suspense>
+        </div>
       ) : null}
 
       {aba === "diretrizes" ? (
@@ -270,7 +288,7 @@ function Auditor() {
   );
 }
 
-function LinhaCriterio({ r, aberto, alternar }: { r: ResultadoCriterio; aberto: boolean; alternar: () => void }) {
+function LinhaCriterio({ r, aberto, alternar, perguntar }: { r: ResultadoCriterio; aberto: boolean; alternar: () => void; perguntar: () => void }) {
   const s = SITUACAO[r.situacao];
   const tem = r.ocorrencias.length > 0;
   return (
@@ -292,6 +310,9 @@ function LinhaCriterio({ r, aberto, alternar }: { r: ResultadoCriterio; aberto: 
       {aberto && tem ? (
         <tr>
           <Td colSpan={4} className="bg-muted/40">
+            <button type="button" onClick={perguntar} className="mb-1 ml-6 inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 text-xs font-semibold text-foreground hover:bg-secondary">
+              <MessageCircleQuestion className="size-4" /> Perguntar ao assistente sobre este critério
+            </button>
             <ul className="max-h-80 space-y-1 overflow-auto py-1 pl-6 text-xs">
               {r.ocorrencias.slice(0, LIMITE).map((o, i) => (
                 <li key={`${o.alvo}-${i}`}><span className="font-semibold text-foreground">{o.alvo}</span> — <span className="text-muted-foreground">{o.detalhe}</span></li>

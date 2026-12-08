@@ -19,6 +19,11 @@ export function podeExcluirUsuario(
   return true;
 }
 
+/** Só Administrador e Gerente consultam o assistente do Auditor. */
+export function podeConsultarAuditor(nivel: NivelAcesso | null | undefined): boolean {
+  return nivel === "admin" || nivel === "gerente";
+}
+
 const MAIUSCULAS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const MINUSCULAS = "abcdefghijkmnopqrstuvwxyz";
 const DIGITOS = "23456789";

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   gerarSenhaInicial,
+  podeConsultarAuditor,
   podeExcluirUsuario,
   podeGerenciarUsuarios,
 } from "./permissoes";
@@ -32,5 +33,15 @@ describe("gerenciar usuários", () => {
       expect(senha).toMatch(/[0-9]/);
       expect(senha).toMatch(/[^A-Za-z0-9]/);
     }
+  });
+});
+
+describe("assistente do auditor", () => {
+  it("só Administrador e Gerente fazem perguntas ao assistente", () => {
+    expect(podeConsultarAuditor("admin")).toBe(true);
+    expect(podeConsultarAuditor("gerente")).toBe(true);
+    expect(podeConsultarAuditor("vendedor")).toBe(false);
+    expect(podeConsultarAuditor(null)).toBe(false);
+    expect(podeConsultarAuditor(undefined)).toBe(false);
   });
 });

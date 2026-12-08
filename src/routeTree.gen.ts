@@ -24,6 +24,7 @@ import { Route as LogisticaRouteImport } from './routes/logistica'
 import { Route as PrecificacaoRouteImport } from './routes/precificacao'
 import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as SalariosRouteImport } from './routes/salarios'
+import { Route as ApiAuditorAssistenteRouteImport } from './routes/api/auditor-assistente'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -100,6 +101,11 @@ const SalariosRoute = SalariosRouteImport.update({
   path: '/salarios',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuditorAssistenteRoute = ApiAuditorAssistenteRouteImport.update({
+  id: '/api/auditor-assistente',
+  path: '/api/auditor-assistente',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/precificacao': typeof PrecificacaoRoute
   '/produtos': typeof ProdutosRoute
   '/salarios': typeof SalariosRoute
+  '/api/auditor-assistente': typeof ApiAuditorAssistenteRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/precificacao': typeof PrecificacaoRoute
   '/produtos': typeof ProdutosRoute
   '/salarios': typeof SalariosRoute
+  '/api/auditor-assistente': typeof ApiAuditorAssistenteRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/precificacao': typeof PrecificacaoRoute
   '/produtos': typeof ProdutosRoute
   '/salarios': typeof SalariosRoute
+  '/api/auditor-assistente': typeof ApiAuditorAssistenteRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/precificacao'
     | '/produtos'
     | '/salarios'
+    | '/api/auditor-assistente'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/precificacao'
     | '/produtos'
     | '/salarios'
+    | '/api/auditor-assistente'
   id:
     | '__root__'
     | '/'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/precificacao'
     | '/produtos'
     | '/salarios'
+    | '/api/auditor-assistente'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -223,6 +235,7 @@ export interface RootRouteChildren {
   PrecificacaoRoute: typeof PrecificacaoRoute
   ProdutosRoute: typeof ProdutosRoute
   SalariosRoute: typeof SalariosRoute
+  ApiAuditorAssistenteRoute: typeof ApiAuditorAssistenteRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SalariosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auditor-assistente': {
+      id: '/api/auditor-assistente'
+      path: '/api/auditor-assistente'
+      fullPath: '/api/auditor-assistente'
+      preLoaderRoute: typeof ApiAuditorAssistenteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -351,6 +371,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrecificacaoRoute: PrecificacaoRoute,
   ProdutosRoute: ProdutosRoute,
   SalariosRoute: SalariosRoute,
+  ApiAuditorAssistenteRoute: ApiAuditorAssistenteRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
