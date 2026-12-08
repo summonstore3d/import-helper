@@ -16,6 +16,8 @@ export type Insumo = {
   descricao: string;
   full: string;
   custoUnitario: number | null;
+  /** CMC ponderado trazido do Omie pela última propagação de Bases/Fontes. */
+  cmcOmie?: number | null;
 };
 export type BomLinha = {
   produto: string;

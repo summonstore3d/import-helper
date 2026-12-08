@@ -27,12 +27,13 @@ export const Route = createFileRoute("/insumos")({
   component: Insumos,
 });
 
-type ColunaId = "codigo" | "descricao" | "custoUnitario" | "unidade" | "produtos" | "consumo" | "custoAcumulado";
+type ColunaId = "codigo" | "descricao" | "custoUnitario" | "cmcOmie" | "unidade" | "produtos" | "consumo" | "custoAcumulado";
 
 const COLUNAS: { id: ColunaId; rotulo: string }[] = [
   { id: "codigo", rotulo: "Código" },
   { id: "descricao", rotulo: "Descrição" },
   { id: "custoUnitario", rotulo: "Custo unitário" },
+  { id: "cmcOmie", rotulo: "CMC Omie" },
   { id: "unidade", rotulo: "Unidade" },
   { id: "produtos", rotulo: "Produtos que usam" },
   { id: "consumo", rotulo: "Consumo total (BOM)" },
@@ -43,6 +44,7 @@ const VISIVEIS_PADRAO: Record<ColunaId, boolean> = {
   codigo: true,
   descricao: true,
   custoUnitario: true,
+  cmcOmie: true,
   unidade: true,
   produtos: false,
   consumo: false,
@@ -325,6 +327,7 @@ function Insumos() {
                 {mostrar("codigo") ? <Th fonte="Cadastro de insumos.">Código</Th> : null}
                 {mostrar("descricao") ? <Th fonte="Cadastro de insumos.">Descrição</Th> : null}
                 {mostrar("custoUnitario") ? <Th align="right" fonte="Valor informado neste cadastro: planilha original ou última edição no sistema.">Custo unitário</Th> : null}
+                {mostrar("cmcOmie") ? <Th align="right" fonte="CMC ponderado do Omie, trazido pelo último Propagar do quadro Matéria-prima e Insumos em Bases/Fontes. Fica em branco enquanto o item não vier em uma propagação.">CMC Omie</Th> : null}
                 {mostrar("unidade") ? <Th fonte="Unidade usada nas estruturas (aba Estruturas / BOM) em que o insumo aparece.">Unidade</Th> : null}
                 {mostrar("produtos") ? <Th align="right" fonte="Contagem de produtos cuja estrutura contém o insumo.">Produtos que usam</Th> : null}
                 {mostrar("consumo") ? <Th align="right" fonte="Soma das quantidades do insumo em todas as estruturas.">Consumo total (BOM)</Th> : null}
@@ -341,6 +344,11 @@ function Insumos() {
                   ) : null}
                   {mostrar("custoUnitario") ? (
                     <Td align="right">{moneyPreciso(l.custoUnitario)}</Td>
+                  ) : null}
+                  {mostrar("cmcOmie") ? (
+                    <Td align="right" className="text-muted-foreground">
+                      {isNum(l.cmcOmie) ? moneyPreciso(l.cmcOmie) : "—"}
+                    </Td>
                   ) : null}
                   {mostrar("unidade") ? <Td>{l.unidade}</Td> : null}
                   {mostrar("produtos") ? <Td align="right">{qtd(l.produtos)}</Td> : null}

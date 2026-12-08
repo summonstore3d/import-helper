@@ -120,7 +120,7 @@ function Fontes() {
           }));
           const r = montarCmc({ posicao, insumos: listaInsumos, uso, produtos: new Set(produtos.map((p) => p.codigo.toUpperCase())) });
           if (!r.entradas.length) return { ok: false, motivo: "Nenhum item do arquivo está cadastrado ou é usado em alguma estrutura." };
-          await propagarInsumos(r.entradas, nome);
+          await propagarInsumos(r.entradas.map((e) => ({ ...e, cmcOmie: e.custoUnitario })), nome);
           return { ok: true, resumo: resumoCmcTexto(r, posicao.periodos.length) };
         }
         const { entradas, problemas } = await importarInsumosExcel(new File([conteudo], nome));
