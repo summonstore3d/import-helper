@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, MessageCircleQuestion, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, MessageCircleQuestion, ScanSearch, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
+import { toast } from "sonner";
 import { lazy, Suspense, useState } from "react";
 import type { PedidoAoAssistente } from "@/components/AuditorAssistente";
 import { EmptyNote, KPI, PageHeader, Panel, SeverityTag, Td, Th } from "@/components/ui-kit";
@@ -43,7 +44,7 @@ type Aba = "relatorio" | "assistente" | "diretrizes" | "categorias";
 const AuditorAssistente = lazy(() => import("@/components/AuditorAssistente"));
 
 function Auditor() {
-  const { relatorio, config, referencia, historico, podeEditar, erro, salvarConfig, aprovarReferencia } = useAuditor();
+  const { relatorio, config, referencia, historico, podeEditar, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando } = useAuditor();
   const [aba, setAba] = useState<Aba>("relatorio");
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const [aprovando, setAprovando] = useState(false);
@@ -72,7 +73,7 @@ function Auditor() {
     <>
       <PageHeader
         titulo="Auditor"
-        fonte="Regras fixas aplicadas sobre os dados vigentes de Produtos, Insumos, Estruturas, Centro de Custos, Despesas e Precificação. Roda sozinho a cada alteração."
+        fonte="Regras fixas aplicadas sobre os dados vigentes de Produtos, Insumos, Estruturas, Centro de Custos, Despesas e Precificação. Roda sozinho a cada alteração; o botão Auditar relê todos os dados e roda o ciclo completo na hora."
         descricao="O auditor confere a consistência dos dados sempre que algo muda na plataforma e mostra aqui o relatório e o status."
       />
 
@@ -90,6 +91,24 @@ function Auditor() {
           <p className="text-2xl font-black tracking-tight text-foreground uppercase" data-testid="status-auditor">{relatorio.status}</p>
           <p className="text-sm text-muted-foreground">
             {relatorio.falhas} {relatorio.falhas === 1 ? "critério com falha" : "critérios com falha"} · {relatorio.alertas} com alerta · {relatorio.ativos} critérios ativos
+          </p>
+        </div>
+        <div className="ml-auto flex flex-col items-end gap-1">
+          <button
+            type="button"
+            disabled={auditando}
+            onClick={async () => {
+              const e = await auditarAgora();
+              if (e) toast.success(`Auditoria concluída: ${e.status} (${e.falhas} falhas, ${e.alertas} alertas).`);
+              else toast.error("Não foi possível registrar a auditoria. Tente de novo.");
+            }}
+            className="inline-flex h-10 items-center gap-2 rounded-sm bg-navy px-5 text-sm font-bold text-navy-foreground hover:bg-navy-deep disabled:opacity-60"
+          >
+            {auditando ? <Loader2 className="size-4 animate-spin" /> : <ScanSearch className="size-4" />}
+            {auditando ? "Auditando…" : "Auditar"}
+          </button>
+          <p className="text-[11px] text-muted-foreground" data-testid="ultima-execucao">
+            {historico[0] ? `Última execução: ${dataHoraBR(historico[0].em)}${historico[0].origem ? ` · ${historico[0].origem}` : ""}` : "Nenhuma execução registrada"}
           </p>
         </div>
       </section>
@@ -170,14 +189,15 @@ function Auditor() {
             );
           })}
 
-          <Panel className="mt-4" titulo="Últimas execuções" fonte="Gravado sempre que o resultado do auditor muda depois de uma alteração. Também aparece em Logs e Controle." bodyClassName="p-0">
+          <Panel className="mt-4" titulo="Últimas execuções" fonte="Gravado sempre que o resultado do auditor muda depois de uma alteração e a cada clique em Auditar. Também aparece em Logs e Controle." bodyClassName="p-0">
             {historico.length ? (
               <div className="max-h-72 overflow-auto">
                 <table className="w-full">
                   <thead>
                     <tr>
-                      <Th fonte="Momento em que o resultado mudou.">Data / hora</Th>
-                      <Th fonte="Conta que fez a alteração que mudou o resultado.">Alteração de</Th>
+                      <Th fonte="Momento da execução.">Data / hora</Th>
+                      <Th fonte="Conta que clicou em Auditar ou fez a alteração que mudou o resultado.">Por</Th>
+                      <Th fonte="Manual: botão Auditar. Automática: disparada por uma alteração nos dados.">Origem</Th>
                       <Th>Status</Th>
                       <Th align="right" fonte="Critérios com falha naquela execução.">Falhas</Th>
                       <Th align="right" fonte="Critérios com alerta naquela execução.">Alertas</Th>
@@ -188,6 +208,7 @@ function Auditor() {
                       <tr key={h.em} className="odd:bg-secondary/30">
                         <Td className="text-xs whitespace-nowrap">{dataHoraBR(h.em)}</Td>
                         <Td className="text-xs">{h.por}</Td>
+                        <Td className="text-xs capitalize">{h.origem ?? "automática"}</Td>
                         <Td className="text-xs font-semibold">{h.status}</Td>
                         <Td align="right">{h.falhas}</Td>
                         <Td align="right">{h.alertas}</Td>

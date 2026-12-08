@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditar, CONFIG_PADRAO, gerarReferencia, grupoDoProduto, type Entrada, type ProdutoAuditado } from "./auditor";
+import { acrescentarExecucao, auditar, CONFIG_PADRAO, gerarReferencia, grupoDoProduto, LIMITE_EXECUCOES, type Entrada, type Execucao, type ProdutoAuditado } from "./auditor";
 
 function produto(codigo: string, extra: Partial<ProdutoAuditado> = {}): ProdutoAuditado {
   return {
@@ -112,5 +112,24 @@ describe("auditor", () => {
     const limpo = auditar(entrada(quatro()));
     for (const id of ["integridade-armacao-dupla", "integridade-armacao-sem-custo", "integridade-custo-digitado", "integridade-categoria-sem-imposto"])
       expect(achar(limpo, id).situacao).toBe("ok");
+  });
+});
+
+describe("execuções do auditor", () => {
+  const exec = (em: string, origem: Execucao["origem"]): Execucao => ({ em, por: "a@b", status: "Reprovado", falhas: 2, alertas: 11, ...(origem ? { origem } : {}) });
+
+  it("a auditoria manual sempre entra no histórico, mesmo com o resultado igual ao anterior", () => {
+    const antes = [exec("2026-12-08T10:00:00Z", "automática")];
+    const depois = acrescentarExecucao(antes, exec("2026-12-08T11:00:00Z", "manual"));
+    expect(depois).toHaveLength(2);
+    expect(depois[0]?.origem).toBe("manual");
+    expect(depois[1]).toEqual(antes[0]);
+  });
+
+  it("guarda só as últimas execuções", () => {
+    let h: Execucao[] = [];
+    for (let i = 0; i < LIMITE_EXECUCOES + 5; i++) h = acrescentarExecucao(h, exec(`e${i}`, "manual"));
+    expect(h).toHaveLength(LIMITE_EXECUCOES);
+    expect(h[0]?.em).toBe(`e${LIMITE_EXECUCOES + 4}`);
   });
 });

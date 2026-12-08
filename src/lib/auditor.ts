@@ -647,7 +647,12 @@ export function auditar(e: Entrada, config: Config = CONFIG_PADRAO, ref: Referen
 }
 
 /** Última execução registrada (e as anteriores), para o histórico de status. */
-export type Execucao = { em: string; por: string; status: StatusGeral; falhas: number; alertas: number };
+export type Execucao = { em: string; por: string; status: StatusGeral; falhas: number; alertas: number; origem?: "manual" | "automática" };
+export const LIMITE_EXECUCOES = 30;
+/** Acrescenta uma execução ao histórico (mais recente primeiro), mantendo só as últimas. */
+export function acrescentarExecucao(historico: Execucao[], execucao: Execucao): Execucao[] {
+  return [execucao, ...historico].slice(0, LIMITE_EXECUCOES);
+}
 export type UltimaExecucao = { assinatura: string; historico: Execucao[] };
 export function lerUltima(payload: unknown): UltimaExecucao | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;

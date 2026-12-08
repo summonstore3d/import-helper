@@ -111,6 +111,8 @@ type Ctx = {
   registrarVersao: (v: Omit<VersaoPreco, "id" | "data" | "origem">) => void;
   usuario: string;
   autenticado: boolean;
+  /** Relê os dados compartilhados; devolve false quando há edição local ainda sendo gravada. */
+  recarregar: () => Promise<boolean>;
   sincronizando: boolean;
   gravacao: EstadoGravacao;
 };
@@ -265,6 +267,12 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       window.clearInterval(intervalo);
     };
   }, []);
+
+  const recarregar = useCallback(async () => {
+    if (!loaded.current || pendentes.current.size || dominiosEmGravacao.current.size) return false;
+    await carregar();
+    return true;
+  }, [carregar]);
 
   const persistir = useCallback(async (domain: string, payload: unknown) => {
     if (!loaded.current || !userId) return;
@@ -547,8 +555,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
-    autenticado: userId !== null, sincronizando, gravacao,
-  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao]);
+    autenticado: userId !== null, sincronizando, gravacao, recarregar,
+  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }
