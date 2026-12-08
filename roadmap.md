@@ -34,3 +34,10 @@
 
 - [x] Aba Auditor: critérios de consistência por categoria, parâmetros editáveis, relatório e status recalculados a cada alteração.
 - [ ] Aprovar a primeira referência do Auditor (botão na aba) para que as variações acima de 5% comecem a ser medidas — depende de um Administrador ou Gerente conferir os números atuais.
+
+- [x] Auditor: corrigir o peso do roteiro que estava uma linha abaixo em 100 produtos (TAMP001 a TC005).
+- [ ] Auditor: AN059 com ferro CA60 lançado duas vezes — depende de o usuário dizer se o consumo é 4,5 kg ou 9 kg.
+- [ ] Auditor: mês OUTUBRO/2026 vazio em Despesas — depende de o usuário importar o DRE ou mandar excluir.
+- [ ] Auditor: "Cópia de GALERIA 2500 X 2500 X 150 x 10" sem roteiro — depende de o usuário mandar excluir ou copiar o roteiro.
+- [ ] Auditor: TB100 sem setor e horas — depende de o usuário informar.
+- [ ] Auditor: regra de imposto para boca de lobo, grelha, laje, tampa e outros — depende das alíquotas reais.

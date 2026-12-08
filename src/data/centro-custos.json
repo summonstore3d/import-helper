@@ -1836,7 +1836,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 47.20785824,
-   "kgPorProduto": 1362
+   "kgPorProduto": 960.61
   },
   {
    "produto": "TAMP002 - TAMPA 740 X 740 X 50 LISA",
@@ -1848,7 +1848,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 46.61677315,
-   "kgPorProduto": 960.61
+   "kgPorProduto": 47.73
   },
   {
    "produto": "TAMP003 - TAMPA 800 X 800 X 100 LISA",
@@ -1860,7 +1860,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 61.79827035,
-   "kgPorProduto": 47.73
+   "kgPorProduto": 111.19
   },
   {
    "produto": "TAMP004 - TAMPA 600 X 600 X 70 LISA",
@@ -1872,7 +1872,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 116.49294666,
-   "kgPorProduto": 111.19
+   "kgPorProduto": 43.67
   },
   {
    "produto": "TAMP005 - TAMPA 500 X 500 X 50 LISA",
@@ -1884,7 +1884,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 51.25858338,
-   "kgPorProduto": 43.67
+   "kgPorProduto": 21.82
   },
   {
    "produto": "TAMP006 - TAMPA 800 X 800 X 150MM COM DRENO TIPO GRELHA",
@@ -1896,7 +1896,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 61.87110704,
-   "kgPorProduto": 21.82
+   "kgPorProduto": 223.68
   },
   {
    "produto": "TAMP007 - TAMPA 1200 X 1200 X 200MM COM FURO PARA DRENO COM ALCA",
@@ -1908,7 +1908,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 93.60623138,
-   "kgPorProduto": 223.68
+   "kgPorProduto": 671.04
   },
   {
    "produto": "TAMP008 - TAMPA 1100 X 1100 X 100 MM - LISA",
@@ -1920,7 +1920,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 77.04923079,
-   "kgPorProduto": 671.04
+   "kgPorProduto": 281.93
   },
   {
    "produto": "TAMP009 - TAMPA 600 X 600 X 70MM COM DRENO TIPO GRELHA",
@@ -1932,7 +1932,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 51.28667171,
-   "kgPorProduto": 281.93
+   "kgPorProduto": 65.2
   },
   {
    "produto": "TAMP010 - TAMPA 600 X 600 X 150MM COM DRENO TIPO GRELHA",
@@ -1944,7 +1944,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 116.50692866,
-   "kgPorProduto": 65.2
+   "kgPorProduto": 65.264
   },
   {
    "produto": "TAMP011 - TAMPA 1000 X 1000 X 200 MM",
@@ -1956,7 +1956,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 93.33943761,
-   "kgPorProduto": 65.264
+   "kgPorProduto": 259
   },
   {
    "produto": "TAMP012 - TAMPA 2500 x 1900 x 200 COM FURO DN 800",
@@ -1968,7 +1968,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 304.24137328,
-   "kgPorProduto": 259
+   "kgPorProduto": 2213.5
   },
   {
    "produto": "TAMP013 - TAMPA 2300 x 1700 x 200 COM FURO DN 800",
@@ -1980,7 +1980,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 187.52324734,
-   "kgPorProduto": 2213.5
+   "kgPorProduto": 1822.06
   },
   {
    "produto": "TAMP014 - TAMPA 1200 x 1200 x 200 COM FURO DN 800",
@@ -1992,7 +1992,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 186.77796783,
-   "kgPorProduto": 1822.06
+   "kgPorProduto": 671.04
   },
   {
    "produto": "TAMP015 - TAMPA 1200 x 1200 x 150MM",
@@ -2004,7 +2004,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 186.66933115,
-   "kgPorProduto": 671.04
+   "kgPorProduto": 503.26
   },
   {
    "produto": "TAMP016 - TAMPA 1200 x 1200 x 200MM",
@@ -2016,7 +2016,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 186.77796783,
-   "kgPorProduto": 503.26
+   "kgPorProduto": 671.04
   },
   {
    "produto": "TAMP017 - TAMPA 1200 X 600 X 70 LISA",
@@ -2028,7 +2028,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 23.39005834,
-   "kgPorProduto": 671.04
+   "kgPorProduto": 150
   },
   {
    "produto": "TAMP018 - TAMPA 1000 X 1000 X 100 MM",
@@ -2040,7 +2040,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 93.33943761,
-   "kgPorProduto": 150
+   "kgPorProduto": 259
   },
   {
    "produto": "TAMP019 - TAMPA P/ PV DN 760 X 580 X 80 LISA",
@@ -2052,7 +2052,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 37.32373164,
-   "kgPorProduto": 259
+   "kgPorProduto": 85
   },
   {
    "produto": "TAMP020 - TAMPA 2800 X 2800 X 150 MM",
@@ -2064,7 +2064,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 304.10261513,
-   "kgPorProduto": 85
+   "kgPorProduto": 1999.2
   },
   {
    "produto": "TAMP021 - TAMPA P/ PV DN 760 X 580 X 80 LOGO DMAE",
@@ -2076,7 +2076,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 37.45582059,
-   "kgPorProduto": 1999.2
+   "kgPorProduto": 289
   },
   {
    "produto": "TAMP022 - TAMPA P/ PV DN 760 X 580 X 80 LOGO CORSAN",
@@ -2088,7 +2088,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 37.32373164,
-   "kgPorProduto": 289
+   "kgPorProduto": 85
   },
   {
    "produto": "TAMP023 - TAMPA 1000 X 500 X 70 LISA",
@@ -2100,7 +2100,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 23.35444612,
-   "kgPorProduto": 85
+   "kgPorProduto": 95
   },
   {
    "produto": "TAMP024 - TAMPA 1000 X 700 X 70 LISA",
@@ -2112,7 +2112,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 23.36895001,
-   "kgPorProduto": 95
+   "kgPorProduto": 117.4
   },
   {
    "produto": "TAMP025 - TAMPA 740 X 740 X 200 MM -  LISA",
@@ -2124,7 +2124,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 186.50673225,
-   "kgPorProduto": 117.4
+   "kgPorProduto": 252.14
   },
   {
    "produto": "TAMP026 - TAMPA 1000 X 500 X 150 LISA",
@@ -2136,7 +2136,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 93.17190247,
-   "kgPorProduto": 252.14
+   "kgPorProduto": 0.2564
   },
   {
    "produto": "TAMP027 - TAMPA 1000 X 600 X 70 LISA",
@@ -2148,7 +2148,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 23.35852534,
-   "kgPorProduto": 0.2564
+   "kgPorProduto": 101.3
   },
   {
    "produto": "TAMP028 - TAMPA 1100 X 1100 X 200 MM C/ FURO DN 600",
@@ -2160,7 +2160,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 155.14276489,
-   "kgPorProduto": 101.3
+   "kgPorProduto": 378
   },
   {
    "produto": "TAMP029 - TAMPA 2300 X 1900 X 200 MM COM FURO DN 800",
@@ -2172,7 +2172,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 94.32133115,
-   "kgPorProduto": 378
+   "kgPorProduto": 1775.45
   },
   {
    "produto": "TAMP030 - TAMPA 1200 x 1200 x 200 MM COM TAMPA FOFO DN 600",
@@ -2184,7 +2184,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 93.50573371,
-   "kgPorProduto": 1775.45
+   "kgPorProduto": 515.83
   },
   {
    "produto": "TAMP037 - TAMPA CIRCULAR DN 1800 x 150 MM C/ TAMPA FFº DN 600",
@@ -2196,7 +2196,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 186.85240384,
-   "kgPorProduto": 515.83
+   "kgPorProduto": 786
   },
   {
    "produto": "TB001 - TUBO DN 300 X 1000 X 30 PB PS2",
@@ -2208,7 +2208,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.47823223,
-   "kgPorProduto": 786
+   "kgPorProduto": 144
   },
   {
    "produto": "TB002 - TUBO DN 300 X 1000 X 45 PB PA2",
@@ -2232,7 +2232,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.59630743,
-   "kgPorProduto": 144
+   "kgPorProduto": 323
   },
   {
    "produto": "TB004 - TUBO DN 300 X 2000 X 50 PBJE EA2",
@@ -2244,7 +2244,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.60537235,
-   "kgPorProduto": 323
+   "kgPorProduto": 337
   },
   {
    "produto": "TB005 - TUBO DN 400 X 1000 X 40 PB PS2",
@@ -2256,7 +2256,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.50931199,
-   "kgPorProduto": 337
+   "kgPorProduto": 192
   },
   {
    "produto": "TB006 - TUBO DN 400 X 1000 X 50 PB PA2",
@@ -2280,7 +2280,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.66753186,
-   "kgPorProduto": 192
+   "kgPorProduto": 433
   },
   {
    "produto": "TB008 - TUBO DN 400 X 2000 X 50 PBJE EA2",
@@ -2292,7 +2292,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.66688436,
-   "kgPorProduto": 433
+   "kgPorProduto": 432
   },
   {
    "produto": "TB009 - TUBO DN 500 X 1000 X 50 MF PS2",
@@ -2304,7 +2304,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 11.66987172,
-   "kgPorProduto": 432
+   "kgPorProduto": 217
   },
   {
    "produto": "TB010 - TUBO DN 500 X 1000 X 50 MF PA2",
@@ -2316,7 +2316,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 11.66922423,
-   "kgPorProduto": 217
+   "kgPorProduto": 216
   },
   {
    "produto": "TB011 - TUBO DN 500 X 1000 X 50 PB PS2",
@@ -2328,7 +2328,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 11.70418895,
-   "kgPorProduto": 216
+   "kgPorProduto": 270
   },
   {
    "produto": "TB012 - TUBO DN 500 X 1000 X 50 PB PA2",
@@ -2340,7 +2340,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 11.71584386,
-   "kgPorProduto": 270
+   "kgPorProduto": 288
   },
   {
    "produto": "TB013 - TUBO DN 500 X 2000 X 60 PBJE EA2",
@@ -2352,7 +2352,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 11.95193072,
-   "kgPorProduto": 288
+   "kgPorProduto": 648
   },
   {
    "produto": "TB014 - TUBO DN 600 X 1000 X 60 MF PS2",
@@ -2364,7 +2364,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.58765886,
-   "kgPorProduto": 648
+   "kgPorProduto": 313
   },
   {
    "produto": "TB015 - TUBO DN 600 X 1000 X 60 MF PA2",
@@ -2388,7 +2388,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.6083787,
-   "kgPorProduto": 313
+   "kgPorProduto": 345
   },
   {
    "produto": "TB017 - TUBO DN 600 X 1000 X 60 PB PA2",
@@ -2412,7 +2412,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.9388322,
-   "kgPorProduto": 345
+   "kgPorProduto": 852
   },
   {
    "produto": "TB019 - TUBO DN 600 X 2000 X 75 PBJE EA2",
@@ -2424,7 +2424,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.93106226,
-   "kgPorProduto": 852
+   "kgPorProduto": 840
   },
   {
    "produto": "TB020 - TUBO DN 700 X 2000 X 70 PBJE EA2",
@@ -2436,7 +2436,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.45873523,
-   "kgPorProduto": 840
+   "kgPorProduto": 1057
   },
   {
    "produto": "TB021 - TUBO DN 800 X 1000 X 80 MF PA2",
@@ -2448,7 +2448,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.13239783,
-   "kgPorProduto": 1057
+   "kgPorProduto": 553
   },
   {
    "produto": "TB022 - TUBO DN 800 X 1000 X 85 PB PA2",
@@ -2460,7 +2460,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.17836997,
-   "kgPorProduto": 553
+   "kgPorProduto": 624
   },
   {
    "produto": "TB023 - TUBO DN 800 X 2000 X 85 PB PA2",
@@ -2472,7 +2472,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.48916749,
-   "kgPorProduto": 624
+   "kgPorProduto": 1104
   },
   {
    "produto": "TB024 - TUBO DN 800 X 2000 X 85 PBJE EA2",
@@ -2484,7 +2484,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.62967387,
-   "kgPorProduto": 1104
+   "kgPorProduto": 1321
   },
   {
    "produto": "TB025 - TUBO DN 900 X 2000 X 100 PBJE EA2",
@@ -2496,7 +2496,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 42.46807373,
-   "kgPorProduto": 1321
+   "kgPorProduto": 822
   },
   {
    "produto": "TB026 - TUBO DN 1000 X 1000 X 100 MF PA2",
@@ -2508,7 +2508,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.31822885,
-   "kgPorProduto": 822
+   "kgPorProduto": 840
   },
   {
    "produto": "TB027 - TUBO DN 1000 X 1000 X 120 MF PA3",
@@ -2520,7 +2520,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.44254786,
-   "kgPorProduto": 840
+   "kgPorProduto": 1032
   },
   {
    "produto": "TB028 - TUBO DN 1000 X 1000 X 100 PB PA2",
@@ -2532,7 +2532,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.41146811,
-   "kgPorProduto": 1032
+   "kgPorProduto": 984
   },
   {
    "produto": "TB029 - TUBO DN 1000 X 2000 X 100 PB PA2",
@@ -2544,7 +2544,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.95536377,
-   "kgPorProduto": 984
+   "kgPorProduto": 1824
   },
   {
    "produto": "TB030 - TUBO DN 1000 X 2000 X 100 PBJE EA2",
@@ -2556,7 +2556,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 18.04860303,
-   "kgPorProduto": 1824
+   "kgPorProduto": 1968
   },
   {
    "produto": "TB031 - TUBO DN 1200 X 1000 X 130 MF PA2",
@@ -2568,7 +2568,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.62902637,
-   "kgPorProduto": 1968
+   "kgPorProduto": 1320
   },
   {
    "produto": "TB032 - TUBO DN 1200 X 1000 X 130 MF PA3",
@@ -2592,7 +2592,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.59859412,
-   "kgPorProduto": 1320
+   "kgPorProduto": 1273
   },
   {
    "produto": "TB034 - TUBO DN 1200 X 2000 X 120 PB PA2",
@@ -2604,7 +2604,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 18.3283208,
-   "kgPorProduto": 1273
+   "kgPorProduto": 2400
   },
   {
    "produto": "TB035 - TUBO DN 1200 X 2000 X 120 PBJE EA2",
@@ -2616,7 +2616,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 18.59249869,
-   "kgPorProduto": 2400
+   "kgPorProduto": 2808
   },
   {
    "produto": "TB036 - TUBO DN 1500 X 1000 X 150 MF PA2",
@@ -2628,7 +2628,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 21.98318839,
-   "kgPorProduto": 2808
+   "kgPorProduto": 1568
   },
   {
    "produto": "TB038 - TUBO DN 1500 X 2000 X 120 MF PA2",
@@ -2640,7 +2640,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 23.39278465,
-   "kgPorProduto": 1568
+   "kgPorProduto": 3745
   },
   {
    "produto": "TB040 - TUBO DN 1500 X 1000 X 150 PB PA2",
@@ -2652,7 +2652,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 22.30499332,
-   "kgPorProduto": 3745
+   "kgPorProduto": 2065
   },
   {
    "produto": "TB041 - TUBO DN 1500 X 2000 X 120 PBJE EA2",
@@ -2664,7 +2664,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 23.75797173,
-   "kgPorProduto": 2065
+   "kgPorProduto": 4309
   },
   {
    "produto": "TB042 - TUBO DN 2000 X 1000 X 180 MF PA2",
@@ -2676,7 +2676,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 95.12004841,
-   "kgPorProduto": 4309
+   "kgPorProduto": 3009
   },
   {
    "produto": "TB043 - TUBO DN 1500 X 1000 X 155 MF PA3",
@@ -2688,7 +2688,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 22.18067431,
-   "kgPorProduto": 3009
+   "kgPorProduto": 1873
   },
   {
    "produto": "TB044 - TUBO DN 300 X 2000 X 45 PBJE PA2",
@@ -2700,7 +2700,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.59306995,
-   "kgPorProduto": 1873
+   "kgPorProduto": 318
   },
   {
    "produto": "TB045 - TUBO DN 400 X 2000 X 50 PBJE PA2",
@@ -2712,7 +2712,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.65976192,
-   "kgPorProduto": 318
+   "kgPorProduto": 421
   },
   {
    "produto": "TB046 - TUBO DN 500 X 2000 X 50 PBJE PA2",
@@ -2724,7 +2724,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 11.73404871,
-   "kgPorProduto": 421
+   "kgPorProduto": 311.5
   },
   {
    "produto": "TB047 - TUBO DN 600 X 2000 X 75 PBJE PA2",
@@ -2736,7 +2736,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.93494723,
-   "kgPorProduto": 311.5
+   "kgPorProduto": 846
   },
   {
    "produto": "TB048 - TUBO DN 800 X 2000 X 85 PBJE PA2",
@@ -2748,7 +2748,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.61737147,
-   "kgPorProduto": 846
+   "kgPorProduto": 1302
   },
   {
    "produto": "TB049 - TUBO DN 1000 X 2000 X 100 PBJE PA2",
@@ -2760,7 +2760,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 18.04860303,
-   "kgPorProduto": 1302
+   "kgPorProduto": 1968
   },
   {
    "produto": "TB050 - TUBO DN 1200 X 2000 X 120 PBJE PA2",
@@ -2772,7 +2772,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 18.63911832,
-   "kgPorProduto": 1968
+   "kgPorProduto": 2880
   },
   {
    "produto": "TB051 - TUBO DN 500 X 2000 X 60 PB PA2",
@@ -2784,7 +2784,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.19390984,
-   "kgPorProduto": 2880
+   "kgPorProduto": 648
   },
   {
    "produto": "TB052 - TUBO DN 400 X 2000 X 50 PBJE EA4",
@@ -2796,7 +2796,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 8.66753186,
-   "kgPorProduto": 648
+   "kgPorProduto": 433
   },
   {
    "produto": "TB054 - TUBO DN 1500 x 1000 x 100  MF PA2 C/ FUNDO",
@@ -2808,7 +2808,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 187.58925296,
-   "kgPorProduto": 433
+   "kgPorProduto": 1924
   },
   {
    "produto": "TB055 - TUBO DN 1500 X 1000 X 150 MF PA2 C/ FUNDO - IMPERMEABILIZADO",
@@ -2820,7 +2820,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 193.19008328,
-   "kgPorProduto": 1924
+   "kgPorProduto": 1934
   },
   {
    "produto": "TB056 - TUBO DN 1500 X 1000 X 150 MF PA2 - IMPERMEABILIZADO",
@@ -2832,7 +2832,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 27.63452331,
-   "kgPorProduto": 1934
+   "kgPorProduto": 1656
   },
   {
    "produto": "TB057 - TUBO DN 800 X 1000 X 80 MF PA2 C/ FUNDO",
@@ -2844,7 +2844,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 93.57253575,
-   "kgPorProduto": 1656
+   "kgPorProduto": 619
   },
   {
    "produto": "TB058 - TUBO DN 800 X 1000 X 80 MF PA2 C/ FUNDO - IMPERMEABILIZADO",
@@ -2856,7 +2856,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 99.17126172,
-   "kgPorProduto": 619
+   "kgPorProduto": 625.75
   },
   {
    "produto": "TB060 - TUBO DN 800 X 2000 X 85 PBJE PA4",
@@ -2868,7 +2868,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 17.62967387,
-   "kgPorProduto": 625.75
+   "kgPorProduto": 1321
   },
   {
    "produto": "TB061 - TUBO DN 1500 X 2000 X 150 PBJE PA2",
@@ -2880,7 +2880,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 28.8051566,
-   "kgPorProduto": 1321
+   "kgPorProduto": 2389
   },
   {
    "produto": "TB100 - TUBO POP DN 500 x 500 x 50 PB PA@",
@@ -2892,7 +2892,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": "#VALUE!",
-   "kgPorProduto": 2389
+   "kgPorProduto": 175
   },
   {
    "produto": "TBCN001 - TUBO CONCÊNTRICO DN 600 X 300 MF PA2 - IMPERMEABILIZADO",
@@ -2904,7 +2904,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 67.43549636,
-   "kgPorProduto": 175
+   "kgPorProduto": 177.4
   },
   {
    "produto": "TBCN002 - TUBO CONCÊNTRICO DN 600 X 300 MF PA2",
@@ -2916,7 +2916,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 61.82275213,
-   "kgPorProduto": 177.4
+   "kgPorProduto": 149
   },
   {
    "produto": "TBCN003 - TUBO CONCÊNTRICO DN 600 X 300 PBJE EA2",
@@ -2928,7 +2928,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 61.94642364,
-   "kgPorProduto": 149
+   "kgPorProduto": 340
   },
   {
    "produto": "TBCN004 - TUBO CONCÊNTRICO DN 600 X 300 PBJE EA2 - IMPERMEABILIZADO",
@@ -2940,7 +2940,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 67.5424625,
-   "kgPorProduto": 340
+   "kgPorProduto": 342.6
   },
   {
    "produto": "TBEX001 - TUBO EXCÊNTRICO DN 1000 X 600 PBJE EA2",
@@ -2952,7 +2952,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 62.28053098,
-   "kgPorProduto": 342.6
+   "kgPorProduto": 856
   },
   {
    "produto": "TBEX002 - TUBO EXCÊNTRICO DN 1000 X 600 PBJE EA2 - IMPERMEABILIZADO",
@@ -2964,7 +2964,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 67.87669934,
-   "kgPorProduto": 856
+   "kgPorProduto": 858.8
   },
   {
    "produto": "TBEX003 - TUBO EXCÊNTRICO DN 1200 X 600 PBJE EA2",
@@ -2976,7 +2976,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 62.58355856,
-   "kgPorProduto": 858.8
+   "kgPorProduto": 1324
   },
   {
    "produto": "TBEX004 - TUBO EXCÊNTRICO DN 1000 X 600 MF PA2",
@@ -2988,7 +2988,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 62.28635843,
-   "kgPorProduto": 1324
+   "kgPorProduto": 865
   },
   {
    "produto": "TBEX005 - TUBO EXCÊNTRICO DN 1000 X 600 MF PA2 - IMPERMEABILIZADO",
@@ -3000,7 +3000,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 67.88207354,
-   "kgPorProduto": 865
+   "kgPorProduto": 867.1
   },
   {
    "produto": "TBEX006 - TUBO EXCÊNTRICO DN 1200 X 600 PBJE EA2 - IMPERMEABILIZADO",
@@ -3012,7 +3012,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 68.18008952,
-   "kgPorProduto": 867.1
+   "kgPorProduto": 1327.36
   },
   {
    "produto": "TBEX007 - TUBO EXCÊNTRICO DN 1200 X 600 MF PA2",
@@ -3024,7 +3024,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 62.58355856,
-   "kgPorProduto": 1327.36
+   "kgPorProduto": 1324
   },
   {
    "produto": "TBEX008 - TUBO EXCÊNTRICO DN 1200 X 600 MF PA2 - IMPERMEABILIZADO",
@@ -3036,7 +3036,7 @@
    "custoArmacao": null,
    "pintura": 5.59435537,
    "custoProducao": 68.17953267,
-   "kgPorProduto": 1324
+   "kgPorProduto": 1326.5
   },
   {
    "produto": "TC001 - TAMPA CAIXA INSPEÇÃO 8 CM LISA",
@@ -3048,7 +3048,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 12.50536895,
-   "kgPorProduto": 1326.5
+   "kgPorProduto": 0.08
   },
   {
    "produto": "TC002 - TAMPA CAIXA INSPEÇÃO 6 CM LOGO CORSAN",
@@ -3060,7 +3060,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 12.50536895,
-   "kgPorProduto": 0.08
+   "kgPorProduto": 0.0478
   },
   {
    "produto": "TC003 - TAMPA CAIXA INSPEÇÃO 8 CM LOGO CORSAN",
@@ -3072,7 +3072,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 12.50536895,
-   "kgPorProduto": 0.0478
+   "kgPorProduto": 0.035
   },
   {
    "produto": "TC004 - TAMPA CAIXA INSPEÇÃO 8 CM LOGO DMAE",
@@ -3096,7 +3096,7 @@
    "custoArmacao": null,
    "pintura": null,
    "custoProducao": 12.50536895,
-   "kgPorProduto": 0.035
+   "kgPorProduto": 0.0478
   },
   {
    "produto": "TC006 - TAMPA CAIXA INSPEÇÃO 6 CM LISA",
