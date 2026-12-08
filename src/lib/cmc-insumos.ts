@@ -115,29 +115,32 @@ export type PropagacaoCmc = {
   foraDasEstruturas: string[];
   /** Códigos do arquivo que são produtos do catálogo (não são insumos). */
   produtos: number;
+  /** Itens do arquivo que ainda não estavam cadastrados. */
+  novos: number;
 };
 
 const arred = (v: number) => Math.round(v * 1e6) / 1e6;
 
 /**
- * Monta o que vai para a aba: custo dos itens já cadastrados ou usados em
- * alguma estrutura. Itens fora das estruturas e sem cadastro não são criados.
+ * Monta o que vai para a aba: o CMC de todos os itens do arquivo, cadastrados
+ * ou não (produtos acabados ficam de fora). Item sem CMC só entra se for novo.
  * `uso` = código (maiúsculo) → rótulo usado nas estruturas.
  */
 export function montarCmc(entrada: { posicao: PosicaoCmc; insumos: Insumo[]; uso: Map<string, string>; produtos: Set<string> }): PropagacaoCmc {
   const { posicao, uso, produtos } = entrada;
   const cadastro = new Map(entrada.insumos.map((i) => [i.codigo.toUpperCase(), i]));
-  const r: PropagacaoCmc = { entradas: [], cimento: null, semMenor: 0, ponderada: 0, ultimo: 0, semCusto: [], foraDasEstruturas: [], produtos: 0 };
+  const r: PropagacaoCmc = { entradas: [], cimento: null, semMenor: 0, ponderada: 0, ultimo: 0, semCusto: [], foraDasEstruturas: [], produtos: 0, novos: 0 };
   const cim = cmcCimento(posicao);
   const feitos = new Set<string>();
 
-  const lancar = (codigo: string, descricaoArquivo: string, custo: number) => {
+  const lancar = (codigo: string, descricaoArquivo: string, custo: number | null) => {
     const cod = codigo.toUpperCase();
     const atual = cadastro.get(cod);
     const rotulo = uso.get(cod);
     // Mantém a descrição em vigor: o custo das estruturas casa pelo rótulo completo.
     const descricao = atual?.descricao ?? (rotulo && rotulo.includes(" - ") ? rotulo.slice(rotulo.indexOf(" - ") + 3) : descricaoArquivo);
-    r.entradas.push({ codigo: atual?.codigo ?? codigo, descricao, custoUnitario: arred(custo) });
+    r.entradas.push({ codigo: atual?.codigo ?? codigo, descricao, custoUnitario: custo === null ? null : arred(custo) });
+    if (!atual) r.novos += 1;
     feitos.add(cod);
   };
 
@@ -147,13 +150,16 @@ export function montarCmc(entrada: { posicao: PosicaoCmc; insumos: Insumo[]; uso
     if (produtos.has(cod)) { r.produtos += 1; continue; }
     const usado = uso.has(cod);
     if (!usado) r.foraDasEstruturas.push(rotulo);
-    if (!usado && !cadastro.has(cod)) continue;
     if (ehCimento(item.descricao) && cim.valor !== null) {
       const kg = quilosPorUnidade(item);
       if (kg) { lancar(item.codigo, item.descricao, cim.valor * kg); continue; }
     }
     const c = cmcPonderado(item.periodos);
-    if (c.valor === null) { r.semCusto.push(rotulo); continue; }
+    if (c.valor === null) {
+      r.semCusto.push(rotulo);
+      if (!cadastro.has(cod)) lancar(item.codigo, item.descricao, null);
+      continue;
+    }
     if (c.criterio === "sem-menor") r.semMenor += 1; else if (c.criterio === "ponderada") r.ponderada += 1; else r.ultimo += 1;
     lancar(item.codigo, item.descricao, c.valor);
   }
@@ -181,6 +187,7 @@ export function resumoCmcTexto(r: PropagacaoCmc, periodos: number): string {
     r.ultimo ? `${r.ultimo} sem estoque no período (CMC mais recente)` : "",
   ].filter(Boolean);
   if (como.length) partes.push(como.join(", "));
+  if (r.novos) partes.push(`${r.novos} itens novos cadastrados sem custo unitário`);
   if (r.cimento) partes.push(`cimento único de ${moeda(r.cimento.valor)}/kg em ${r.cimento.itens} itens`);
   if (r.semCusto.length) partes.push(`${r.semCusto.length} sem CMC no arquivo`);
   if (r.produtos) partes.push(`${r.produtos} produtos acabados ignorados`);

@@ -59,13 +59,22 @@ type Formulario = {
 };
 
 function Insumos() {
-  const { listaInsumos, salvarInsumo, importarInsumos, autenticado } = usePrototype();
+  const { listaInsumos, salvarInsumo, importarInsumos, autenticado, catalogo, linhasBom, itensBomExplodidos } = usePrototype();
   const inputRef = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [busca, setBusca] = useState("");
   const [visiveis, setVisiveis] = useState<Record<ColunaId, boolean>>(VISIVEIS_PADRAO);
   const [painelColunas, setPainelColunas] = useState(false);
   const [form, setForm] = useState<Formulario | null>(null);
+
+  // Códigos consumidos pelas estruturas em vigor (linhas diretas e materiais dos componentes).
+  const consumidos = useMemo(() => {
+    const cods = new Set<string>();
+    catalogo.forEach((p) => [...linhasBom(p.full), ...itensBomExplodidos(p.full)].forEach((l) => {
+      cods.add(l.item.split(" - ")[0]!.trim().toUpperCase());
+    }));
+    return cods;
+  }, [catalogo, linhasBom, itensBomExplodidos]);
 
   const linhas = useMemo(() => {
     const uso = new Map<string, { produtos: Set<string>; consumo: number; custo: number }>();
@@ -82,17 +91,19 @@ function Insumos() {
         return {
           ...i,
           produtos: u?.produtos.size ?? 0,
+          foraDasEstruturas: !consumidos.has(i.codigo.trim().toUpperCase()),
           consumo: u?.consumo ?? 0,
           custoAcumulado: u?.custo ?? 0,
           unidade: bom.find((l) => l.item === i.full)?.unidade ?? "—",
         };
       })
-      .sort((a, b) => b.custoAcumulado - a.custoAcumulado);
-  }, [listaInsumos]);
+      // Primeiro os que têm custo unitário; dentro de cada grupo, pelo peso nas estruturas.
+      .sort((a, b) => Number(isNum(b.custoUnitario)) - Number(isNum(a.custoUnitario)) || b.custoAcumulado - a.custoAcumulado || a.descricao.localeCompare(b.descricao));
+  }, [listaInsumos, consumidos]);
 
   const filtradas = linhas.filter((l) => l.full.toLowerCase().includes(busca.toLowerCase()));
   const semCusto = linhas.filter((l) => !isNum(l.custoUnitario)).length;
-  const semUso = linhas.filter((l) => l.produtos === 0).length;
+  const semUso = linhas.filter((l) => l.foraDasEstruturas).length;
 
   const mostrar = (id: ColunaId) => visiveis[id];
 
@@ -211,7 +222,7 @@ function Insumos() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KPI rotulo="Insumos cadastrados" fonte="Contagem deste cadastro." valor={qtd(listaInsumos.length)} />
-        <KPI rotulo="Sem custo unitário" fonte="Insumos deste cadastro com o custo unitário em branco." valor={qtd(semCusto)} detalhe="Bloqueia o cálculo do preço" />
+        <KPI rotulo="Sem custo unitário" fonte="Insumos deste cadastro com o custo unitário em branco." valor={qtd(semCusto)} detalhe="Sem custo, o item não entra no preço" />
         <KPI rotulo="Sem uso em estruturas" fonte="Insumos que não aparecem em nenhuma estrutura da aba Estruturas / BOM." valor={qtd(semUso)} detalhe="Possível cadastro obsoleto" />
         <KPI
           rotulo="Custo acumulado nas estruturas" fonte="Soma, em todas as estruturas, de quantidade consumida × custo unitário de cada insumo."
@@ -277,7 +288,7 @@ function Insumos() {
       <Panel
         className="mt-4"
         titulo={`${qtd(filtradas.length)} insumos`}
-        subtitulo="Ordenados pelo peso no custo total das estruturas"
+        subtitulo="Primeiro os que têm custo unitário, pelo peso no custo total das estruturas"
         acoes={
           <>
             <RealTag />
@@ -340,7 +351,20 @@ function Insumos() {
                 <tr key={l.full} className="odd:bg-secondary/30">
                   {mostrar("codigo") ? <Td className="font-semibold">{l.codigo}</Td> : null}
                   {mostrar("descricao") ? (
-                    <Td className="max-w-[24rem] truncate">{l.descricao}</Td>
+                    <Td className="max-w-[32rem]">
+                      <span className="flex items-center gap-2">
+                        <span className="min-w-0 truncate">{l.descricao}</span>
+                        {l.foraDasEstruturas ? (
+                          <span
+                            data-testid="fora-de-estrutura"
+                            title="Não é consumido por nenhuma estrutura"
+                            className="shrink-0 rounded-sm border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-amber-800 uppercase"
+                          >
+                            Fora das estruturas
+                          </span>
+                        ) : null}
+                      </span>
+                    </Td>
                   ) : null}
                   {mostrar("custoUnitario") ? (
                     <Td align="right">{moneyPreciso(l.custoUnitario)}</Td>

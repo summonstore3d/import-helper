@@ -51,8 +51,10 @@ describe("CMC ponderado dos insumos", () => {
     expect(custo["1"]).toEqual({ codigo: "1", descricao: "CIMENTO CP IV REF", custoUnitario: 1.5 });
     expect(custo["9"]?.custoUnitario).toBe(1.5);
     expect(custo["3"]).toEqual({ codigo: "3", descricao: "AREIA MEDIA", custoUnitario: 4 });
-    expect(custo["2"]).toBeUndefined();
-    expect(custo["4"]).toBeUndefined();
+    // Itens fora das estruturas e sem cadastro também entram, como novos.
+    expect(custo["2"]).toEqual({ codigo: "2", descricao: "CIMENTO ENSACADO 50KG", custoUnitario: 75 });
+    expect(custo["4"]).toEqual({ codigo: "4", descricao: "PAPEL", custoUnitario: 9 });
+    expect(r.novos).toBe(3);
     expect(r.foraDasEstruturas).toEqual(["2 - CIMENTO ENSACADO 50KG", "4 - PAPEL"]);
   });
 
