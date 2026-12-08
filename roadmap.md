@@ -37,7 +37,7 @@
 
 - [x] Auditor: corrigir o peso do roteiro que estava uma linha abaixo em 100 produtos (TAMP001 a TC005).
 - [x] Auditor: AN059 fica com uma única linha de ferro CA60 (4,5 kg); a linha repetida foi excluída.
-- [ ] Auditor: mês OUTUBRO/2026 vazio em Despesas — depende de o usuário importar o DRE ou mandar excluir.
-- [ ] Auditor: "Cópia de GALERIA 2500 X 2500 X 150 x 10" sem roteiro — depende de o usuário mandar excluir ou copiar o roteiro.
-- [ ] Auditor: TB100 sem setor e horas — depende de o usuário informar.
+- [x] Auditor: mês vazio OUTUBRO/2026 excluído de Despesas a pedido.
+- [x] Auditor: produto "Cópia de GALERIA 2500 X 2500 X 150 x 10..." excluído do cadastro e das estruturas a pedido.
+- [x] Auditor: TB100 excluído do cadastro, das estruturas e do roteiro a pedido.
 - [ ] Auditor: regra de imposto para boca de lobo, grelha, laje, tampa e outros — depende das alíquotas reais.

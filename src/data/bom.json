@@ -6219,69 +6219,6 @@
   "custoTotal": 40.08412
  },
  {
-  "produto": "PRD416880824249244 - Cópia de GALERIA 2500 X 2500 X 150 x 1000 MM  ATERRO 0,8 A 1,5M em 16/12/2025 às 11:34:48",
-  "item": "9900458 - BRITA 01 - 26605",
-  "tipo": "Matéria Prima",
-  "quantidade": 1002,
-  "unidade": "KG",
-  "custoUnitario": 0.0726,
-  "custoTotal": 72.7452
- },
- {
-  "produto": "PRD416880824249244 - Cópia de GALERIA 2500 X 2500 X 150 x 1000 MM  ATERRO 0,8 A 1,5M em 16/12/2025 às 11:34:48",
-  "item": "996679 - ROLO FERRO CA50 8MM 26611",
-  "tipo": "Matéria Prima",
-  "quantidade": 87.417,
-  "unidade": "KG",
-  "custoUnitario": 5.49,
-  "custoTotal": 479.91933
- },
- {
-  "produto": "PRD416880824249244 - Cópia de GALERIA 2500 X 2500 X 150 x 1000 MM  ATERRO 0,8 A 1,5M em 16/12/2025 às 11:34:48",
-  "item": "9900460 - BRITA ZERO - 26604",
-  "tipo": "Matéria Prima",
-  "quantidade": 584.5,
-  "unidade": "KG",
-  "custoUnitario": 0.0836,
-  "custoTotal": 48.8642
- },
- {
-  "produto": "PRD416880824249244 - Cópia de GALERIA 2500 X 2500 X 150 x 1000 MM  ATERRO 0,8 A 1,5M em 16/12/2025 às 11:34:48",
-  "item": "9900432 - ROLO FERRO CA60 6,00MM.26611",
-  "tipo": "Matéria Prima",
-  "quantidade": 25.106,
-  "unidade": "KG",
-  "custoUnitario": 5.94,
-  "custoTotal": 149.12964
- },
- {
-  "produto": "PRD416880824249244 - Cópia de GALERIA 2500 X 2500 X 150 x 1000 MM  ATERRO 0,8 A 1,5M em 16/12/2025 às 11:34:48",
-  "item": "9900615 - ESPACADOR DPV 30",
-  "tipo": "Matéria Prima",
-  "quantidade": 30,
-  "unidade": "UN",
-  "custoUnitario": 0.14,
-  "custoTotal": 4.2
- },
- {
-  "produto": "PRD416880824249244 - Cópia de GALERIA 2500 X 2500 X 150 x 1000 MM  ATERRO 0,8 A 1,5M em 16/12/2025 às 11:34:48",
-  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
-  "tipo": "Matéria Prima",
-  "quantidade": 1753.5,
-  "unidade": "KG",
-  "custoUnitario": 0.07082,
-  "custoTotal": 124.18287
- },
- {
-  "produto": "PRD416880824249244 - Cópia de GALERIA 2500 X 2500 X 150 x 1000 MM  ATERRO 0,8 A 1,5M em 16/12/2025 às 11:34:48",
-  "item": "9902291 - CIMENTO CP5.46.02.26606",
-  "tipo": "Matéria Prima",
-  "quantidade": 501,
-  "unidade": "KG",
-  "custoUnitario": 0.8595,
-  "custoTotal": 430.6095
- },
- {
   "produto": "TAMP001 - TAMPA 1000 X 100 X 150 LISA",
   "item": "9900456 - CIMENTO CP IV-32  26606 REF1233",
   "tipo": "Matéria Prima",
@@ -10303,33 +10240,6 @@
   "unidade": "KG",
   "custoUnitario": 0.0836,
   "custoTotal": 66.9636
- },
- {
-  "produto": "TB100 - TUBO POP DN 500 x 500 x 50 PB PA@",
-  "item": "9900454 - AREIA RG.12463/15-10/302.26603",
-  "tipo": "Matéria Prima",
-  "quantidade": 25,
-  "unidade": "KG",
-  "custoUnitario": 0.07082,
-  "custoTotal": 1.7705
- },
- {
-  "produto": "TB100 - TUBO POP DN 500 x 500 x 50 PB PA@",
-  "item": "9900458 - BRITA 01 - 26605",
-  "tipo": "Matéria Prima",
-  "quantidade": 50,
-  "unidade": "KG",
-  "custoUnitario": 0.0726,
-  "custoTotal": 3.63
- },
- {
-  "produto": "TB100 - TUBO POP DN 500 x 500 x 50 PB PA@",
-  "item": "9902291 - CIMENTO CP5.46.02.26606",
-  "tipo": "Matéria Prima",
-  "quantidade": 100,
-  "unidade": "KG",
-  "custoUnitario": 0.8595,
-  "custoTotal": 85.95
  },
  {
   "produto": "TBCN001 - TUBO CONCÊNTRICO DN 600 X 300 MF PA2 - IMPERMEABILIZADO",

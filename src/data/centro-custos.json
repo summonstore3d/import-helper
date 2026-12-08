@@ -2883,18 +2883,6 @@
    "kgPorProduto": 2389
   },
   {
-   "produto": "TB100 - TUBO POP DN 500 x 500 x 50 PB PA@",
-   "setor": null,
-   "horaSetor": "ERRO",
-   "horaProduto": null,
-   "central": 0.1133116,
-   "horaArmacao": 0,
-   "custoArmacao": null,
-   "pintura": null,
-   "custoProducao": "#VALUE!",
-   "kgPorProduto": 175
-  },
-  {
    "produto": "TBCN001 - TUBO CONCÊNTRICO DN 600 X 300 MF PA2 - IMPERMEABILIZADO",
    "setor": "Chão",
    "horaSetor": 116.46467056,
