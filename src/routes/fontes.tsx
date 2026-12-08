@@ -389,7 +389,7 @@ function BaseCard({
       acoes={
         <Button size="sm" disabled={bloqueado} onClick={() => input.current?.click()}>
           {enviando ? <Loader2 className="animate-spin" /> : <Upload />}
-          {enviando ? "Enviando…" : "Enviar arquivo"}
+          {enviando ? "Enviando…" : "Upload arquivo"}
         </Button>
       }
     >
@@ -421,7 +421,7 @@ function BaseCard({
           sobre ? "border-primary bg-primary/5 text-foreground" : "border-border",
         )}
       >
-        Arraste arquivos para cá ou use "Enviar arquivo" · até 50 MB cada · o envio atualiza a aba desta base
+        Arraste arquivos para cá ou use "Upload arquivo" · até 50 MB cada · o envio atualiza a aba desta base
       </div>
 
       {carregando ? (
