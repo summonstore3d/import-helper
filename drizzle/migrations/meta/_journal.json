@@ -43,6 +43,13 @@
       "when": 1795791169565,
       "tag": "0005_raise_discount_cap_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796741752394,
+      "tag": "0006_auditor_state_guard",
+      "breakpoints": true
     }
   ]
 }

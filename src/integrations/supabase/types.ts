@@ -27,6 +27,7 @@ export type Database = {
           user_email: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           field_name: string
@@ -55,7 +56,7 @@ export type Database = {
       }
       price_simulations: {
         Row: {
-          calculation: Json
+          calculation: NonNullable<Json>
           cost: number
           created_at: string
           id: string
@@ -66,8 +67,9 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          calculation: Json
+          calculation: NonNullable<Json>
           cost: number
           created_at?: string
           id?: string
@@ -79,7 +81,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          calculation?: Json
+          calculation?: NonNullable<Json>
           cost?: number
           created_at?: string
           id?: string
@@ -97,6 +99,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           tab: string
         }
+        ComputedFields: never
         Insert: {
           role: Database["public"]["Enums"]["app_role"]
           tab: string
@@ -110,21 +113,22 @@ export type Database = {
       system_state: {
         Row: {
           domain: string
-          payload: Json
+          payload: NonNullable<Json>
           updated_at: string
           updated_by: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           domain: string
-          payload?: Json
+          payload?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
           version?: number
         }
         Update: {
           domain?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
           version?: number
@@ -139,6 +143,7 @@ export type Database = {
           user_email: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -161,7 +166,7 @@ export type Database = {
     }
     Functions: {
       ensure_my_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
       }
       has_role: {

@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/AppShell";
 import { Toaster } from "@/components/ui/sonner";
+import { AuditorProvider } from "@/state/auditor";
 import { PrototypeProvider } from "@/state/prototype";
 
 function NotFoundComponent() {
@@ -124,10 +125,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <PrototypeProvider>
-        <AppShell>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-        </AppShell>
+        <AuditorProvider>
+          <AppShell>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+          </AppShell>
+        </AuditorProvider>
         <Toaster />
       </PrototypeProvider>
     </QueryClientProvider>

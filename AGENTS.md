@@ -32,3 +32,5 @@
 - Lid BOMs listed in `TAMPAS_PELO_TRACO` derive concrete quantities from name dimensions × mix (`src/lib/traco-tampa.ts`, enforced by its test), and their roteiro `kgPorProduto` is that concrete weight, so change the mix or the list there and regenerate `bom.json`, `mp-totais.json` and both roteiros together.
 
 - Show where each figure comes from with the `fonte` prop of `PageHeader`, `Panel`, `KPI` and `Th` (rendered by `src/components/Fonte.tsx`), and give every new indicator, panel or data column one, because users must trace any number to its source tab or spreadsheet; keep the text free of cost values so it is safe in the seller view.
+
+- The Auditor is a pure rule engine (`src/lib/auditor.ts`, catalog `CRITERIOS`, category groups `GRUPOS`) fed by `src/state/auditor.tsx`, which builds its input from the live shared state so it reruns on every change; its guidelines, approved reference and run log live in `auditor:*` `system_state` domains writable only by manager/admin (database trigger). Add a check as a new `CRITERIOS` entry with a test, never inside a screen, so the report, the toggles and the status stay in sync.

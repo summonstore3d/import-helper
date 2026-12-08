@@ -277,7 +277,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       pendentes.current.delete(domain);
       void supabase
         .from("system_state")
-        .upsert({ domain, payload: payload as Json, updated_by: userId })
+        .upsert({ domain, payload: payload as NonNullable<Json>, updated_by: userId })
         .then(({ error }) => {
           if (error) setGravacao({ estado: "erro", mensagem: "Não foi possível salvar a alteração. Verifique sua conexão e tente novamente." });
           else {
@@ -378,7 +378,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     pendentes.current.delete("expenses");
     setGravacao({ estado: "salvando" });
     try {
-      const { error } = await supabase.from("system_state").upsert({ domain: "expenses", payload: novo as unknown as Json, updated_by: userId });
+      const { error } = await supabase.from("system_state").upsert({ domain: "expenses", payload: novo as unknown as NonNullable<Json>, updated_by: userId });
       if (error) throw error;
       const { data, error: leituraErro } = await supabase.from("system_state").select("payload").eq("domain", "expenses").single();
       if (leituraErro || !data?.payload || typeof data.payload !== "object" || Array.isArray(data.payload)) throw new Error("Falha ao conferir as despesas salvas.");

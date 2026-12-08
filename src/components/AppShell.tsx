@@ -16,12 +16,14 @@ import {
   X,
   KeyRound,
   Lock,
+  ShieldCheck,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { AuthPanel } from "@/components/AuthPanel";
 import { SaveStatus } from "@/components/SaveStatus";
 import { NIVEIS, podeVer, useAcesso } from "@/lib/acesso";
+import { useAuditor } from "@/state/auditor";
 
 const nav = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -36,6 +38,7 @@ const nav = [
   { to: "/precificacao", label: "Precificação", icon: Calculator },
   { to: "/historico", label: "Histórico", icon: History },
   { to: "/auditoria", label: "Logs e Controle", icon: FileClock },
+  { to: "/auditor", label: "Auditor", icon: ShieldCheck },
   { to: "/acessos", label: "Níveis de acesso", icon: KeyRound },
 ] as const;
 
@@ -45,6 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [aberto, setAberto] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const acesso = useAcesso();
+  const statusAuditor = useAuditor().relatorio?.status;
   const visiveis = nav.filter((n) => podeVer(acesso.nivel, acesso.abas, n.to));
   const liberado = acesso.carregando || podeVer(acesso.nivel, acesso.abas, pathname);
 
@@ -94,6 +98,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                   >
                     <Icon className="size-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
+                    {item.to === "/auditor" && statusAuditor ? (
+                      <span
+                        title={statusAuditor}
+                        aria-label={`Status: ${statusAuditor}`}
+                        className={cn(
+                          "ml-auto size-2.5 shrink-0 rounded-full",
+                          statusAuditor === "Aprovado" ? "bg-green" : statusAuditor === "Reprovado" ? "bg-destructive" : "bg-warn",
+                        )}
+                      />
+                    ) : null}
                   </Link>
                 </li>
               );

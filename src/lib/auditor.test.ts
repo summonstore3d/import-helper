@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { auditar, CONFIG_PADRAO, gerarReferencia, grupoDoProduto, type Entrada, type ProdutoAuditado } from "./auditor";
+
+function produto(codigo: string, extra: Partial<ProdutoAuditado> = {}): ProdutoAuditado {
+  return {
+    codigo,
+    nome: `${codigo} - TUBO DN 300 X 1000 X 45 PB PA2`,
+    naLista: true,
+    itens: [{ item: "9900456 - CIMENTO CP IV-32", quantidade: 13, unidade: "KG", semCusto: false }],
+    materiais: { Cimento: 13, Areia: 50, Brita: 37, "Aço": 1 },
+    aneis: [],
+    custoMP: 100,
+    roteiro: { setor: "Radial", horas: 0.1, kg: 100, pintura: false },
+    margem: 0.25,
+    teto: 0.1,
+    tipoVenda: "Venda Normal",
+    outrosPercentuais: 0.45,
+    custoAbsoluto: 120,
+    preco: 400,
+    bloqueios: [],
+    ...extra,
+  };
+}
+function entrada(produtos: ProdutoAuditado[]): Entrada {
+  return {
+    produtos,
+    insumos: [{ codigo: "9900456", nome: "9900456 - CIMENTO CP IV-32", custo: 100 }],
+    setores: [{ nome: "Radial", horaReal: 100, horasDisponiveis: 176, eficiencia: 0.8 }],
+    despesas: { taxa: 0.2, meses: [{ nome: "JAN", taxa: 0.2, faturamento: 1000 }] },
+  };
+}
+const achar = (r: ReturnType<typeof auditar>, id: string) => r.resultados.find((x) => x.criterio.id === id)!;
+const quatro = () => ["TB001", "TB002", "TB003", "TB004"].map((c) => produto(c));
+
+describe("auditor", () => {
+  it("agrupa as categorias pelo prefixo do código", () => {
+    expect(grupoDoProduto("TB004")).toBe("Tubos");
+    expect(grupoDoProduto("TBEX001")).toBe("Tubos concêntricos e excêntricos");
+    expect(grupoDoProduto("TC002")).toBe("Tampas");
+    expect(grupoDoProduto("TAMP045")).toBe("Tampas");
+  });
+
+  it("aprova dados consistentes", () => {
+    const e = entrada(quatro());
+    expect(auditar(e, CONFIG_PADRAO, gerarReferencia(e, "teste")).status).toBe("Aprovado");
+  });
+
+  it("aponta variação acima de 5% numa fonte de dados e aceita até 5%", () => {
+    const e = entrada(quatro());
+    const ref = gerarReferencia(e, "teste");
+    const com = (custo: number) => auditar({ ...e, insumos: [{ ...e.insumos[0]!, custo }] }, CONFIG_PADRAO, ref);
+    expect(achar(com(105), "insumo-variacao").situacao).toBe("ok");
+    expect(achar(com(106), "insumo-variacao").situacao).toBe("falha");
+    expect(achar(com(94), "insumo-variacao").situacao).toBe("falha");
+  });
+
+  it("o limite de variação é o parâmetro configurado", () => {
+    const e = entrada(quatro());
+    const ref = gerarReferencia(e, "teste");
+    const mudou = { ...e, insumos: [{ ...e.insumos[0]!, custo: 108 }] };
+    expect(achar(auditar(mudou, { criterios: {}, parametros: { variacaoMaxima: 0.1 } }, ref), "insumo-variacao").situacao).toBe("ok");
+  });
+
+  it("sem referência aprovada, os critérios de variação ficam sem referência", () => {
+    expect(achar(auditar(entrada(quatro())), "preco-variacao").situacao).toBe("sem-referencia");
+  });
+
+  it("aponta o produto sem um material que a categoria usa", () => {
+    const lista = quatro();
+    lista.push(produto("TB005", { materiais: { Cimento: 13, Areia: 50, Brita: 37 } }));
+    const r = achar(auditar(entrada(lista)), "estrutura-familia-ausente");
+    expect(r.ocorrencias.map((o) => o.alvo)).toEqual([lista[4]!.nome]);
+  });
+
+  it("aponta peso do roteiro diferente do concreto da estrutura acima de 5%", () => {
+    const lista = quatro();
+    lista[0] = produto("TB001", { roteiro: { setor: "Radial", horas: 0.1, kg: 104, pintura: false } });
+    lista[1] = produto("TB002", { roteiro: { setor: "Radial", horas: 0.1, kg: 110, pintura: false } });
+    expect(achar(auditar(entrada(lista)), "estrutura-peso").ocorrencias.map((o) => o.alvo)).toEqual([lista[1]!.nome]);
+  });
+
+  it("aponta desconto máximo que deixa o produto no prejuízo", () => {
+    const lista = quatro();
+    lista[0] = produto("TB001", { teto: 0.3, preco: 300, custoAbsoluto: 120 });
+    expect(achar(auditar(entrada(lista)), "desconto-prejuizo").ocorrencias).toHaveLength(1);
+  });
+
+  it("critério desligado não é checado e falha grave reprova", () => {
+    const lista = quatro();
+    lista[0] = produto("TB001", { preco: null, bloqueios: ["Sem custo"] });
+    expect(auditar(entrada(lista)).status).toBe("Reprovado");
+    const desligado = auditar(entrada(lista), { criterios: { "preco-bloqueado": { ativo: false } }, parametros: {} });
+    expect(achar(desligado, "preco-bloqueado").situacao).toBe("desligado");
+  });
+});
