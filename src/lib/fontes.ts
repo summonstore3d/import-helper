@@ -16,6 +16,12 @@ export const CATEGORIAS_FONTE = [
 
 export type CategoriaFonte = (typeof CATEGORIAS_FONTE)[number]["id"];
 
+/** Agrupamento visual; IDs antigos continuam válidos para preservar o arquivo histórico. */
+export const BASES_FONTE = [
+  { id: "produtos", nome: "Produtos e Estruturas", descricao: "Base única de produtos e suas listas de materiais (BOM).", categorias: ["produtos", "estruturas"] },
+  ...CATEGORIAS_FONTE.filter((c) => c.id !== "produtos" && c.id !== "estruturas").map((c) => ({ ...c, categorias: [c.id] })),
+] satisfies { id: CategoriaFonte; nome: string; descricao: string; categorias: CategoriaFonte[] }[];
+
 /** Nome seguro para o armazenamento: sem acentos, espaços ou símbolos. */
 export function nomeSeguro(nome: string): string {
   const limpo = nome

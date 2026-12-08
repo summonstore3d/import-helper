@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIAS_FONTE, TAMANHO_MAXIMO_FONTE, caminhoFonte, nomeSeguro, validarFonte } from "./fontes";
+import { BASES_FONTE, CATEGORIAS_FONTE, TAMANHO_MAXIMO_FONTE, caminhoFonte, nomeSeguro, validarFonte } from "./fontes";
 
 describe("Bases/Fontes", () => {
   it("tem as seis bases pedidas", () => {
@@ -14,6 +14,12 @@ describe("Bases/Fontes", () => {
     const b = caminhoFonte("despesas", "DRE Março.xlsx", "id-2");
     expect(a).toBe("despesas/id-1-DRE_Marco.xlsx");
     expect(a).not.toBe(b);
+  });
+
+  it("agrupa produtos e estruturas sem perder os IDs do histórico", () => {
+    expect(BASES_FONTE).toHaveLength(5);
+    expect(BASES_FONTE.find((b) => b.id === "produtos")?.categorias).toEqual(["produtos", "estruturas"]);
+    expect(BASES_FONTE.flatMap((b) => b.categorias)).toEqual(CATEGORIAS_FONTE.map((c) => c.id));
   });
 
   it("recusa arquivo vazio ou acima de 50 MB", () => {

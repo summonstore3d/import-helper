@@ -39,5 +39,6 @@
 - The Auditor assistant only explains: the browser sends the report text built by `src/lib/auditor-assistente.ts` to `/api/auditor-assistente`, which checks the bearer token and the manager/admin role itself and streams the model answer as NDJSON; never let the model write data or compute the report, so the audit stays deterministic and reproducible.
 
 - Bases/Fontes (`src/routes/fontes.tsx`, helpers in `src/lib/fontes.ts`) only archives source files: private `bases-fontes` bucket plus `fontes_arquivos` rows, readable/uploadable by manager/admin and deletable by admin (RLS on both); each upload gets its own path so files are never overwritten, and uploading never changes pricing data — imports stay in their own screens.
+- Group archive categories for display through `BASES_FONTE`, retaining legacy category IDs and paths so existing files remain accessible without database changes.
 
 - The Auditor's manual cycle (`auditarAgora` in `src/state/auditor.tsx`) reloads shared state through `recarregar()` — which skips the reload while local writes are pending, so unsaved edits are never overwritten — then always appends an execution marked `manual`; automatic runs append only when the report signature changes.

@@ -20,7 +20,7 @@ import { usePrototype } from "@/state/prototype";
 import { cn } from "@/lib/utils";
 import {
   BUCKET_FONTES,
-  CATEGORIAS_FONTE,
+  BASES_FONTE,
   caminhoFonte,
   tamanhoLegivel,
   validarFonte,
@@ -34,6 +34,8 @@ export const Route = createFileRoute("/fontes")({
       { name: "description", content: "Envie e guarde os arquivos de origem de cada base: produtos, estruturas, despesas, logística, salários e impostos." },
       { property: "og:title", content: "Bases/Fontes — Ferramenta de Precificação" },
       { property: "og:description", content: "Arquivo das planilhas e documentos que alimentam o sistema." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Fontes,
@@ -80,7 +82,7 @@ function Fontes() {
 
   async function enviar(categoria: CategoriaFonte, lista: File[]) {
     if (lista.length === 0) return;
-    const nomeBase = CATEGORIAS_FONTE.find((c) => c.id === categoria)?.nome ?? categoria;
+    const nomeBase = BASES_FONTE.find((c) => c.categorias.some((id) => id === categoria))?.nome ?? categoria;
     setEnviando(categoria);
     let enviados = 0;
     for (const arquivo of lista) {
@@ -157,7 +159,7 @@ function Fontes() {
     }
     registrarAuditoria({
       modulo: "Bases/Fontes",
-      registro: CATEGORIAS_FONTE.find((c) => c.id === alvo.categoria)?.nome ?? alvo.categoria,
+      registro: BASES_FONTE.find((c) => c.categorias.some((id) => id === alvo.categoria))?.nome ?? alvo.categoria,
       campo: "Arquivo",
       valorAnterior: alvo.nome_arquivo,
       valorNovo: "—",
@@ -169,7 +171,7 @@ function Fontes() {
   }
 
   const ultimo = arquivos[0];
-  const basesComArquivo = new Set(arquivos.map((a) => a.categoria)).size;
+  const basesComArquivo = BASES_FONTE.filter((c) => arquivos.some((a) => c.categorias.some((id) => id === a.categoria))).length;
 
   return (
     <>
@@ -183,8 +185,8 @@ function Fontes() {
         <KPI rotulo="Arquivos guardados" fonte="Contagem dos arquivos enviados nesta aba." valor={arquivos.length} />
         <KPI
           rotulo="Bases com arquivo"
-          fonte="Quantas das seis bases têm pelo menos um arquivo guardado."
-          valor={`${basesComArquivo} de ${CATEGORIAS_FONTE.length}`}
+          fonte="Contagem das bases com arquivos guardados; Produtos e Estruturas compartilham uma base."
+          valor={`${basesComArquivo} de ${BASES_FONTE.length}`}
         />
         <KPI
           rotulo="Último envio"
@@ -195,13 +197,13 @@ function Fontes() {
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        {CATEGORIAS_FONTE.map((c) => (
+        {BASES_FONTE.map((c) => (
           <BaseCard
             key={c.id}
             id={c.id}
             nome={c.nome}
             descricao={c.descricao}
-            arquivos={arquivos.filter((a) => a.categoria === c.id)}
+            arquivos={arquivos.filter((a) => c.categorias.some((id) => id === a.categoria))}
             carregando={carregando}
             enviando={enviando === c.id}
             bloqueado={enviando !== null}
