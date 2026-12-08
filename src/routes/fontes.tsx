@@ -23,6 +23,7 @@ import { anoDoArquivo, lerDreGerencial, type MesDre } from "@/lib/importar-dre";
 import { lerPlanilhas } from "@/lib/ler-planilha";
 import { importarInsumosExcel } from "@/lib/planilha-insumos";
 import { lerEstruturas, lerImpostos, lerLogistica, lerSalarios, montarEstruturas, resumoEstruturasTexto } from "@/lib/propagar-fontes";
+import { MARCA_FORA, lerPosicaoCmc, montarCmc, resumoCmcTexto } from "@/lib/cmc-insumos";
 import { TAMPAS_PELO_TRACO } from "@/lib/traco-tampa";
 import type { Despesas } from "@/data";
 import {
@@ -67,7 +68,7 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyl
 
 function Fontes() {
   const acesso = useAcesso();
-  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, listaInsumos, catalogo: produtos, demonstrativo, importarDemonstrativo } = usePrototype();
+  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, itensBomExplodidos, listaInsumos, catalogo: produtos, demonstrativo, importarDemonstrativo } = usePrototype();
   const [propagando, setPropagando] = useState<string | null>(null);
   const [pedidoDre, setPedidoDre] = useState<PedidoDre | null>(null);
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
@@ -109,6 +110,19 @@ function Fontes() {
         return { ok: true, resumo: escolha.resumo };
       }
       if (categoria === "insumos") {
+        const posicao = lerPosicaoCmc(await lerPlanilhas(conteudo));
+        if (posicao) {
+          // Código → rótulo de tudo que aparece nas estruturas (linhas diretas e materiais dos componentes).
+          const uso = new Map<string, string>();
+          produtos.forEach((p) => [...linhasBom(p.full), ...itensBomExplodidos(p.full)].forEach((l) => {
+            const cod = l.item.split(" - ")[0]!.trim().toUpperCase();
+            if (!uso.has(cod)) uso.set(cod, l.item);
+          }));
+          const r = montarCmc({ posicao, insumos: listaInsumos, uso, produtos: new Set(produtos.map((p) => p.codigo.toUpperCase())) });
+          if (!r.entradas.length) return { ok: false, motivo: "Nenhum item do arquivo está cadastrado ou é usado em alguma estrutura." };
+          await propagarInsumos(r.entradas, nome);
+          return { ok: true, resumo: resumoCmcTexto(r, posicao.periodos.length) };
+        }
         const { entradas, problemas } = await importarInsumosExcel(new File([conteudo], nome));
         const { atualizados, novos } = await propagarInsumos(entradas, nome);
         const partes = [`${atualizados} insumos atualizados`, novos ? `${novos} novos cadastrados` : "", problemas.length ? `${problemas.length} linhas ignoradas (${problemas[0]})` : ""];
@@ -471,7 +485,7 @@ function BaseCard({
                     {a.enviado_por_email ? ` · ${a.enviado_por_email}` : ""}
                   </p>
                   {a.propagacao_resumo ? (
-                    <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="resumo-propagacao">{a.propagacao_resumo}</p>
+                    <ResumoPropagacao texto={a.propagacao_resumo} />
                   ) : null}
                 </div>
               </div>
@@ -501,5 +515,26 @@ function BaseCard({
         </ul>
       )}
     </Panel>
+  );
+}
+
+/** Resumo do que a propagação fez; a lista de itens fora das estruturas fica recolhida. */
+function ResumoPropagacao({ texto }: { texto: string }) {
+  const [resumo, fora] = texto.split(MARCA_FORA);
+  const itens = fora ? fora.split(" | ") : [];
+  return (
+    <div className="mt-0.5 text-[11px] text-muted-foreground">
+      <p data-testid="resumo-propagacao">{resumo}</p>
+      {itens.length ? (
+        <details className="mt-1" data-testid="fora-das-estruturas">
+          <summary className="cursor-pointer font-medium text-amber-700">
+            {itens.length} {itens.length === 1 ? "item não está" : "itens não estão"} em nenhuma estrutura
+          </summary>
+          <ul className="mt-1 max-h-48 list-disc space-y-0.5 overflow-y-auto pl-4">
+            {itens.map((i) => <li key={i}>{i}</li>)}
+          </ul>
+        </details>
+      ) : null}
+    </div>
   );
 }
