@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { produtos } from "@/data";
+import { categoriaDoProduto, impostos, produtos } from "@/data";
 import tipoVenda from "@/data/tipo-venda.json";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -22,6 +22,7 @@ import {
   type Relatorio,
 } from "@/lib/auditor";
 import { isNum } from "@/lib/format";
+import { producaoCorrigida } from "@/lib/correcoes";
 import { codigoMargem } from "@/lib/margens";
 import { calcularPreco, cenarioSugerido, parametrosPadrao } from "@/lib/pricing";
 import { PRODUTOS_FORA_PRECIFICACAO } from "@/lib/produtos-fora";
@@ -115,11 +116,12 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
       const r = calcularPreco({ produto: p.full, cenario: cenarioSugerido(p.full), itensMP: itens, margem, comissao: padrao.comissao, inadimplencia: padrao.inadimplencia, despesas: despesasPercentual ?? padrao.despesas, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega, base: baseIndustrial });
       const rot = roteiros.get(p.full);
       const codigo = codigoMargem(p.full);
+      const producao = producaoCorrigida(p.full, baseIndustrial);
       return {
         codigo,
         nome: p.full,
         naLista: !PRODUTOS_FORA_PRECIFICACAO.has(codigo),
-        itens: itens.map((i) => ({ item: i.item, quantidade: i.quantidade, unidade: i.unidade, semCusto: i.problemas.includes("sem-cadastro") || i.problemas.includes("custo-zero") })),
+        itens: itens.map((i) => ({ item: i.item, quantidade: i.quantidade, unidade: i.unidade, semCusto: i.problemas.includes("sem-cadastro") || i.problemas.includes("custo-zero"), sobrescrito: i.problemas.includes("sobrescrito") })),
         materiais: aberto.materiais,
         aneis: aneisDaEstrutura(aberto.itens),
         custoMP: itens.length ? r.custoMP : null,
@@ -131,10 +133,14 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
         custoAbsoluto: r.custoAbsoluto,
         preco: r.preco,
         bloqueios: r.bloqueios,
+        correcoes: { armacaoDupla: producao.duplaMultiplicacaoCorrigida, armacaoEstimada: producao.armacaoEstimada },
       };
     });
     const faturamento = demonstrativo.rodape.find((x) => x.nome.toLowerCase().startsWith("faturamento por mês"))?.valores ?? [];
+    const comImposto = new Set(impostos.cenarios.flatMap((c) => c.itens.map((i) => i.produto)));
+    const categoriasSemImposto = [...new Set(produtos.map((p) => categoriaDoProduto(p.full)))].filter((c) => !comImposto.has(c)).sort();
     return {
+      categoriasSemImposto,
       produtos: lista,
       insumos: listaInsumos.map((i) => ({ codigo: i.codigo, nome: i.full, custo: i.custoUnitario })),
       setores: setoresCalculados.map((s) => ({ nome: s.nome, horaReal: num(s.horaReal), horasDisponiveis: num(s.horasDisponiveis), eficiencia: num(s.eficienciaPerdida) })),

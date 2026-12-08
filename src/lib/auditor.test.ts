@@ -18,6 +18,7 @@ function produto(codigo: string, extra: Partial<ProdutoAuditado> = {}): ProdutoA
     custoAbsoluto: 120,
     preco: 400,
     bloqueios: [],
+    correcoes: { armacaoDupla: false, armacaoEstimada: false },
     ...extra,
   };
 }
@@ -27,6 +28,7 @@ function entrada(produtos: ProdutoAuditado[]): Entrada {
     insumos: [{ codigo: "9900456", nome: "9900456 - CIMENTO CP IV-32", custo: 100 }],
     setores: [{ nome: "Radial", horaReal: 100, horasDisponiveis: 176, eficiencia: 0.8 }],
     despesas: { taxa: 0.2, meses: [{ nome: "JAN", taxa: 0.2, faturamento: 1000 }] },
+    categoriasSemImposto: [],
   };
 }
 const achar = (r: ReturnType<typeof auditar>, id: string) => r.resultados.find((x) => x.criterio.id === id)!;
@@ -91,5 +93,24 @@ describe("auditor", () => {
     expect(auditar(entrada(lista)).status).toBe("Reprovado");
     const desligado = auditar(entrada(lista), { criterios: { "preco-bloqueado": { ativo: false } }, parametros: {} });
     expect(achar(desligado, "preco-bloqueado").situacao).toBe("desligado");
+  });
+
+  it("leva a integridade dos dados para o relatório: correções da planilha são alerta e família sem imposto é falha", () => {
+    const lista = quatro();
+    lista[0] = produto("TB001", { correcoes: { armacaoDupla: true, armacaoEstimada: false } });
+    lista[1] = produto("TB002", { correcoes: { armacaoDupla: false, armacaoEstimada: true } });
+    lista[2] = produto("TB003", { itens: [{ item: "9900456 - CIMENTO CP IV-32", quantidade: 13, unidade: "KG", semCusto: false, sobrescrito: true }] });
+    const r = auditar({ ...entrada(lista), categoriasSemImposto: ["TAMPA"] });
+    expect(achar(r, "integridade-armacao-dupla").situacao).toBe("alerta");
+    expect(achar(r, "integridade-armacao-dupla").ocorrencias).toHaveLength(1);
+    expect(achar(r, "integridade-armacao-sem-custo").situacao).toBe("alerta");
+    expect(achar(r, "integridade-custo-digitado").ocorrencias).toHaveLength(1);
+    expect(achar(r, "integridade-categoria-sem-imposto").situacao).toBe("falha");
+    expect(achar(r, "integridade-categoria-sem-imposto").ocorrencias[0]?.alvo).toBe("TAMPA");
+    expect(r.status).toBe("Reprovado");
+
+    const limpo = auditar(entrada(quatro()));
+    for (const id of ["integridade-armacao-dupla", "integridade-armacao-sem-custo", "integridade-custo-digitado", "integridade-categoria-sem-imposto"])
+      expect(achar(limpo, id).situacao).toBe("ok");
   });
 });

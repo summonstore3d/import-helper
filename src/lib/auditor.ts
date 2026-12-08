@@ -60,7 +60,7 @@ export type ProdutoAuditado = {
   nome: string;
   /** Aparece na lista da Precificação. */
   naLista: boolean;
-  itens: { item: string; quantidade: number | null; unidade: string | null; semCusto: boolean }[];
+  itens: { item: string; quantidade: number | null; unidade: string | null; semCusto: boolean; /** Custo total digitado diferente de quantidade × custo unitário. */ sobrescrito?: boolean }[];
   /** Quantidade por família de material, já abrindo os semiacabados. */
   materiais: Partial<Record<Familia, number>>;
   /** DN dos anéis de borracha da estrutura (semiacabados abertos). */
@@ -75,6 +75,8 @@ export type ProdutoAuditado = {
   custoAbsoluto: number;
   preco: number | null;
   bloqueios: string[];
+  /** Correções que o sistema aplica sozinho sobre o que veio da planilha. */
+  correcoes: { armacaoDupla: boolean; armacaoEstimada: boolean };
 };
 
 export type Entrada = {
@@ -82,6 +84,8 @@ export type Entrada = {
   insumos: { codigo: string; nome: string; custo: number | null }[];
   setores: { nome: string; horaReal: number | null; horasDisponiveis: number | null; eficiencia: number | null }[];
   despesas: { taxa: number | null; meses: { nome: string; taxa: number | null; faturamento: number | null }[] };
+  /** Famílias de produto que não aparecem nos cenários da aba Impostos. */
+  categoriasSemImposto: string[];
 };
 
 /* ---------------------------- Configuração ---------------------------- */
@@ -200,8 +204,8 @@ export function lerReferencia(payload: unknown): Referencia | null {
 /* ------------------------------ Critérios ----------------------------- */
 
 export type Severidade = "CRÍTICO" | "ALTO" | "MÉDIO" | "BAIXO";
-export type Area = "Estruturas por categoria" | "Insumos" | "Centro de custos" | "Despesas" | "Preço e condições";
-export const AREAS: Area[] = ["Estruturas por categoria", "Insumos", "Centro de custos", "Despesas", "Preço e condições"];
+export type Area = "Integridade dos dados" | "Estruturas por categoria" | "Insumos" | "Centro de custos" | "Despesas" | "Preço e condições";
+export const AREAS: Area[] = ["Integridade dos dados", "Estruturas por categoria", "Insumos", "Centro de custos", "Despesas", "Preço e condições"];
 
 export type Ocorrencia = { alvo: string; detalhe: string };
 type Contexto = { e: Entrada; p: Parametros; ref: Referencia | null; grupos: Map<string, ProdutoAuditado[]> };
@@ -267,6 +271,32 @@ function variacoes<T>(lista: T[], nome: (x: T) => string, atual: (x: T) => numbe
 }
 
 export const CRITERIOS: Criterio[] = [
+  /* --- Integridade dos dados (o que a planilha não consegue vigiar) --- */
+  {
+    id: "integridade-armacao-dupla", area: "Integridade dos dados", severidade: "BAIXO",
+    nome: "Custo de armação multiplicado duas vezes pelas horas",
+    descricao: "Herança da planilha. O sistema já calcula armação = horas × custo por hora, uma única vez; a lista mostra onde essa correção atua.",
+    checar: ({ e }) => e.produtos.filter((p) => p.correcoes.armacaoDupla).map((p) => ({ alvo: p.nome, detalhe: "Armação recalculada pelo sistema (horas × custo por hora)" })),
+  },
+  {
+    id: "integridade-armacao-sem-custo", area: "Integridade dos dados", severidade: "MÉDIO",
+    nome: "Horas de armação lançadas sem custo de armação",
+    descricao: "O sistema aplica o custo por hora do setor de armação a essas horas. A engenharia precisa validar as horas lançadas.",
+    checar: ({ e }) => e.produtos.filter((p) => p.correcoes.armacaoEstimada).map((p) => ({ alvo: p.nome, detalhe: "Custo de armação estimado pela taxa do setor" })),
+  },
+  {
+    id: "integridade-custo-digitado", area: "Integridade dos dados", severidade: "BAIXO",
+    nome: "Custo total de componente digitado por cima da fórmula",
+    descricao: "O custo digitado não acompanha o preço do insumo. O sistema usa quantidade × custo unitário; a lista mostra onde os dois diferem.",
+    checar: ({ e }) => e.produtos.flatMap((p) => p.itens.filter((i) => i.sobrescrito).map((i) => ({ alvo: p.nome, detalhe: `${i.item}: custo digitado diferente de quantidade × custo unitário` }))),
+  },
+  {
+    id: "integridade-categoria-sem-imposto", area: "Integridade dos dados", severidade: "ALTO",
+    nome: "Família de produto sem regra de imposto cadastrada",
+    descricao: "Toda família de produto precisa constar nos cenários da aba Impostos; sem isso o cenário de venda usa uma alíquota aproximada.",
+    checar: ({ e }) => e.categoriasSemImposto.map((c) => ({ alvo: c, detalhe: "Não consta nos cenários de venda da aba Impostos" })),
+  },
+
   /* --- Estruturas por categoria --- */
   {
     id: "estrutura-ausente", area: "Estruturas por categoria", severidade: "CRÍTICO",

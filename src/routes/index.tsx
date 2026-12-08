@@ -9,7 +9,7 @@ import {
   salarios,
   categoriaDoProduto,
 } from "@/data";
-import { checks } from "@/lib/checks";
+import { useAuditor } from "@/state/auditor";
 import { money, pct, qtd } from "@/lib/format";
 import { cenarioSugerido, precoRapido } from "@/lib/pricing";
 import { usePrototype } from "@/state/prototype";
@@ -40,8 +40,11 @@ export const Route = createFileRoute("/")({
 function Dashboard() {
   const { margemProduto, itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente } = usePrototype();
   const mesesDespesas = comparativoDespesas.meses;
-  const problemas = checks();
-  const criticos = problemas.filter((p) => p.severidade === "CRÍTICO");
+  const { relatorio } = useAuditor();
+  const ordem = { "CRÍTICO": 0, ALTO: 1, "MÉDIO": 2, BAIXO: 3 } as const;
+  const apontados = (relatorio?.resultados ?? [])
+    .filter((r) => r.ocorrencias.length > 0)
+    .sort((a, b) => ordem[a.criterio.severidade] - ordem[b.criterio.severidade] || b.ocorrencias.length - a.ocorrencias.length);
   const categorias = new Map<string, number>();
   produtos.forEach((p) => {
     const c = categoriaDoProduto(p.full);
@@ -141,9 +144,9 @@ function Dashboard() {
           detalhe="Custo MP por Produto"
         />
         <KPI
-          rotulo="Pontos de atenção" fonte="Verificação automática do sistema sobre os cadastros: pendências que bloqueiam ou distorcem o preço."
-          valor={qtd(problemas.reduce((s, p) => s + p.ocorrencias, 0))}
-          detalhe={`${criticos.length} categorias críticas`}
+          rotulo="Pontos de atenção" fonte="Total de ocorrências apontadas pelo Auditor nos critérios ativos. O detalhe está na aba Auditor."
+          valor={relatorio ? qtd(apontados.reduce((s, r) => s + r.ocorrencias.length, 0)) : "—"}
+          detalhe={relatorio ? `${relatorio.falhas} ${relatorio.falhas === 1 ? "critério com falha" : "critérios com falha"} · ${relatorio.alertas} com alerta` : "Disponível para Administrador e Gerente"}
           destaque
         />
       </div>
@@ -241,18 +244,33 @@ function Dashboard() {
             </dl>
           </Panel>
 
-          <Panel titulo="Integridade dos dados" fonte="Verificação automática do sistema sobre os cadastros de produtos, insumos, estruturas e centro de custos." subtitulo="O que a planilha não consegue vigiar">
-            <ul className="space-y-2">
-              {problemas.slice(0, 4).map((p) => (
-                <li key={p.problema} className="flex items-start gap-2">
-                  <SeverityTag nivel={p.severidade} />
-                  <span className="min-w-0 text-xs text-foreground">
-                    {p.problema}
-                    <span className="ml-1 font-semibold">({qtd(p.ocorrencias)})</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+          <Panel
+            titulo="Integridade dos dados"
+            fonte="Resultado do Auditor: os critérios ativos com ocorrência, dos mais graves para os menos graves. O relatório completo está na aba Auditor."
+            subtitulo={relatorio ? `Auditor: ${relatorio.status}` : "Verificado pelo Auditor"}
+          >
+            {!relatorio ? (
+              <p className="text-xs text-muted-foreground">O resultado do Auditor aparece aqui para Administrador e Gerente.</p>
+            ) : apontados.length ? (
+              <ul className="space-y-2">
+                {apontados.slice(0, 5).map((r) => (
+                  <li key={r.criterio.id} className="flex items-start gap-2">
+                    <SeverityTag nivel={r.criterio.severidade} />
+                    <span className="min-w-0 text-xs text-foreground">
+                      {r.criterio.nome}
+                      <span className="ml-1 font-semibold">({qtd(r.ocorrencias.length)})</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-muted-foreground">Nenhuma ocorrência nos critérios ativos.</p>
+            )}
+            {relatorio ? (
+              <Link to="/auditor" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-foreground underline underline-offset-2">
+                {apontados.length > 5 ? `Ver os ${apontados.length} critérios apontados no Auditor` : "Ver o relatório no Auditor"}
+              </Link>
+            ) : null}
           </Panel>
         </div>
       </div>
