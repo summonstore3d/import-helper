@@ -35,7 +35,7 @@ const nav = [
   { to: "/impostos", label: "Impostos", icon: Landmark },
   { to: "/precificacao", label: "Precificação", icon: Calculator },
   { to: "/historico", label: "Histórico", icon: History },
-  { to: "/auditoria", label: "Auditoria", icon: FileClock },
+  { to: "/auditoria", label: "Logs e Controle", icon: FileClock },
   { to: "/acessos", label: "Níveis de acesso", icon: KeyRound },
 ] as const;
 
