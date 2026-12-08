@@ -119,8 +119,14 @@ function Fontes() {
             if (!uso.has(cod)) uso.set(cod, l.item);
           }));
           const r = montarCmc({ posicao, insumos: listaInsumos, uso, produtos: new Set(produtos.map((p) => p.codigo.toUpperCase())) });
-          if (!r.entradas.length) return { ok: false, motivo: "Nenhum item do arquivo está cadastrado ou é usado em alguma estrutura." };
-          await propagarInsumos(r.entradas.map((e) => ({ ...e, cmcOmie: e.custoUnitario })), nome);
+          // O CMC vai só para a coluna "CMC Omie": o custo unitário cadastrado, usado no preço, não muda.
+          const cadastrados = new Map(listaInsumos.map((i) => [i.codigo.toUpperCase(), i]));
+          r.entradas = r.entradas.filter((e) => cadastrados.has(e.codigo.toUpperCase()));
+          if (!r.entradas.length) return { ok: false, motivo: "Nenhum item do arquivo está cadastrado em Matéria-prima e Insumos." };
+          await propagarInsumos(r.entradas.map((e) => {
+            const atual = cadastrados.get(e.codigo.toUpperCase())!;
+            return { codigo: atual.codigo, descricao: atual.descricao, custoUnitario: atual.custoUnitario, cmcOmie: e.custoUnitario };
+          }), nome);
           return { ok: true, resumo: resumoCmcTexto(r, posicao.periodos.length) };
         }
         const { entradas, problemas } = await importarInsumosExcel(new File([conteudo], nome));

@@ -174,7 +174,7 @@ const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curr
 export const MARCA_FORA = "\nFora das estruturas: ";
 
 export function resumoCmcTexto(r: PropagacaoCmc, periodos: number): string {
-  const partes = [`CMC ponderado de ${periodos} períodos levado a ${r.entradas.length} itens`];
+  const partes = [`CMC ponderado de ${periodos} períodos levado à coluna CMC Omie de ${r.entradas.length} itens (custo unitário mantido)`];
   const como = [
     r.semMenor ? `${r.semMenor} sem o menor período` : "",
     r.ponderada ? `${r.ponderada} pela média ponderada` : "",
@@ -182,7 +182,7 @@ export function resumoCmcTexto(r: PropagacaoCmc, periodos: number): string {
   ].filter(Boolean);
   if (como.length) partes.push(como.join(", "));
   if (r.cimento) partes.push(`cimento único de ${moeda(r.cimento.valor)}/kg em ${r.cimento.itens} itens`);
-  if (r.semCusto.length) partes.push(`${r.semCusto.length} sem CMC no arquivo (custo mantido)`);
+  if (r.semCusto.length) partes.push(`${r.semCusto.length} sem CMC no arquivo`);
   if (r.produtos) partes.push(`${r.produtos} produtos acabados ignorados`);
   partes.push(r.foraDasEstruturas.length ? `${r.foraDasEstruturas.length} itens do arquivo não estão em nenhuma estrutura` : "todos os itens do arquivo estão em alguma estrutura");
   return `${partes.join("; ")}.${r.foraDasEstruturas.length ? MARCA_FORA + r.foraDasEstruturas.join(" | ") : ""}`;
