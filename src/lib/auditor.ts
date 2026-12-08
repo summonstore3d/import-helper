@@ -61,6 +61,8 @@ export type ProdutoAuditado = {
   /** Aparece na lista da Precificação. */
   naLista: boolean;
   itens: { item: string; quantidade: number | null; unidade: string | null; semCusto: boolean; /** Custo total digitado diferente de quantidade × custo unitário. */ sobrescrito?: boolean }[];
+  /** Linhas antes da explosão, para detectar duplicidades e quantidades digitadas na origem. */
+  itensDiretos?: ProdutoAuditado["itens"];
   /** Quantidade por família de material, já abrindo os semiacabados. */
   materiais: Partial<Record<Familia, number>>;
   /** DN dos anéis de borracha da estrutura (semiacabados abertos). */
@@ -288,7 +290,7 @@ export const CRITERIOS: Criterio[] = [
     id: "integridade-custo-digitado", area: "Integridade dos dados", severidade: "BAIXO",
     nome: "Custo total de componente digitado por cima da fórmula",
     descricao: "O custo digitado não acompanha o preço do insumo. O sistema usa quantidade × custo unitário; a lista mostra onde os dois diferem.",
-    checar: ({ e }) => e.produtos.flatMap((p) => p.itens.filter((i) => i.sobrescrito).map((i) => ({ alvo: p.nome, detalhe: `${i.item}: custo digitado diferente de quantidade × custo unitário` }))),
+    checar: ({ e }) => e.produtos.flatMap((p) => (p.itensDiretos ?? p.itens).filter((i) => i.sobrescrito).map((i) => ({ alvo: p.nome, detalhe: `${i.item}: custo digitado diferente de quantidade × custo unitário` }))),
   },
   {
     id: "integridade-categoria-sem-imposto", area: "Integridade dos dados", severidade: "ALTO",
@@ -316,7 +318,7 @@ export const CRITERIOS: Criterio[] = [
     descricao: "Nenhum material pode ter quantidade vazia, zero ou negativa, nem aparecer duas vezes na mesma estrutura.",
     checar: ({ e }) => e.produtos.flatMap((p) => {
       const vistos = new Set<string>();
-      return p.itens.flatMap((i) => {
+      return (p.itensDiretos ?? p.itens).flatMap((i) => {
         const o: Ocorrencia[] = [];
         if (typeof i.quantidade !== "number" || !(i.quantidade > 0)) o.push({ alvo: p.nome, detalhe: `${i.item} com quantidade ${i.quantidade ?? "vazia"}` });
         if (vistos.has(i.item)) o.push({ alvo: p.nome, detalhe: `${i.item} repetido na estrutura` });

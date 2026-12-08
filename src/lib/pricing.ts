@@ -4,8 +4,10 @@ import {
   centroCustos,
   impostos,
   parametros,
+  produtos,
   type BomLinha,
 } from "@/data";
+import { explodirBom } from "./explosao-bom";
 import { isNum } from "./format";
 import tipoVenda from "@/data/tipo-venda.json";
 import type { BaseIndustrial } from "./custos-industriais";
@@ -30,12 +32,19 @@ export function bomBruto(produto: string): BomLinha[] {
   return bom.filter((l) => l.produto === produto);
 }
 
+const PRODUTOS_ESTATICOS = new Set(produtos.map((p) => p.full));
+
+/** Materiais da BOM estática depois de abrir todos os produtos-componentes. */
+export function bomExplodidaDoProduto(produto: string): ItemMP[] {
+  return explodirBom(produto, bomBruto, PRODUTOS_ESTATICOS).itens.map((l) => custearItem(l));
+}
+
 export function totalMP(itens: ItemMP[]): number {
   return itens.reduce((s, i) => s + (isNum(i.custoTotal) ? i.custoTotal : 0), 0);
 }
 
 export function custoMPOriginal(produto: string): number | null {
-  const itens = bomDoProduto(produto);
+  const itens = bomExplodidaDoProduto(produto);
   return itens.length ? totalMP(itens) : null;
 }
 
@@ -249,7 +258,7 @@ export function precoRapido(
     produto,
     cenario,
     ...(vigente?.base ? { base: vigente.base } : {}),
-    itensMP: vigente?.itensMP ?? bomDoProduto(produto),
+    itensMP: vigente?.itensMP ?? bomExplodidaDoProduto(produto),
     margem: vigente?.margem ?? p.margem,
     comissao: p.comissao,
     inadimplencia: p.inadimplencia,

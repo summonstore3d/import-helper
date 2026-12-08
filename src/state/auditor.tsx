@@ -83,40 +83,22 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     if (audita) void carregarEstado();
   }, [audita, carregarEstado]);
 
-  const { itensBom, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto, sincronizando, recarregar } = proto;
+  const { itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto, sincronizando, recarregar } = proto;
 
   const entrada = useMemo<Entrada | null>(() => {
     if (!audita || sincronizando) return null;
     const padrao = parametrosPadrao();
-    const cadastrados = new Set(produtos.map((p) => p.full));
     const roteiros = new Map(baseIndustrial.roteiro.map((r) => [r.produto, r]));
     const tipos = tipoVenda as Record<string, string>;
-    const abertos = new Map<string, { materiais: Partial<Record<Familia, number>>; itens: { item: string }[] }>();
-    const abrir = (produto: string, pilha: Set<string>) => {
-      const pronto = abertos.get(produto);
-      if (pronto) return pronto;
-      const saida = { materiais: {} as Partial<Record<Familia, number>>, itens: [] as { item: string }[] };
-      if (pilha.has(produto)) return saida;
-      pilha.add(produto);
-      for (const i of itensBom(produto)) {
-        const q = isNum(i.quantidade) ? i.quantidade : 0;
-        if (cadastrados.has(i.item)) {
-          const filho = abrir(i.item, pilha);
-          for (const [f, v] of Object.entries(filho.materiais)) saida.materiais[f as Familia] = (saida.materiais[f as Familia] ?? 0) + (v ?? 0) * q;
-          saida.itens.push(...filho.itens);
-        } else {
-          const f = familiaDoMaterial(i.item);
-          saida.materiais[f] = (saida.materiais[f] ?? 0) + q;
-          saida.itens.push({ item: i.item });
-        }
-      }
-      pilha.delete(produto);
-      abertos.set(produto, saida);
-      return saida;
-    };
     const lista = produtos.map<ProdutoAuditado>((p) => {
-      const itens = itensBom(p.full);
-      const aberto = abrir(p.full, new Set());
+      const diretos = itensBom(p.full);
+      const itens = itensBomExplodidos(p.full);
+      const materiais: Partial<Record<Familia, number>> = {};
+      for (const i of itens) {
+        const f = familiaDoMaterial(i.item);
+        const q = isNum(i.quantidade) ? i.quantidade : 0;
+        materiais[f] = (materiais[f] ?? 0) + q;
+      }
       const margem = margemProduto(p.full);
       const r = calcularPreco({ produto: p.full, cenario: cenarioSugerido(p.full), itensMP: itens, margem, comissao: padrao.comissao, inadimplencia: padrao.inadimplencia, despesas: despesasPercentual ?? padrao.despesas, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega, base: baseIndustrial });
       const rot = roteiros.get(p.full);
@@ -127,8 +109,9 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
         nome: p.full,
         naLista: !PRODUTOS_FORA_PRECIFICACAO.has(codigo),
         itens: itens.map((i) => ({ item: i.item, quantidade: i.quantidade, unidade: i.unidade, semCusto: i.problemas.includes("sem-cadastro") || i.problemas.includes("custo-zero"), sobrescrito: i.problemas.includes("sobrescrito") })),
-        materiais: aberto.materiais,
-        aneis: aneisDaEstrutura(aberto.itens),
+        itensDiretos: diretos.map((i) => ({ item: i.item, quantidade: i.quantidade, unidade: i.unidade, semCusto: i.problemas.includes("sem-cadastro") || i.problemas.includes("custo-zero"), sobrescrito: i.problemas.includes("sobrescrito") })),
+        materiais,
+        aneis: aneisDaEstrutura(itens),
         custoMP: itens.length ? r.custoMP : null,
         roteiro: rot ? { setor: rot.setor, horas: num(rot.horaProduto), kg: num(rot.kgPorProduto), pintura: isNum(rot.pintura) && rot.pintura > 0 } : null,
         margem,
@@ -154,7 +137,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
         meses: demonstrativo.meses.map((nome, i) => ({ nome, taxa: comparativoDespesas.taxasPorMes[i] ?? null, faturamento: num(faturamento[i]) })),
       },
     };
-  }, [audita, sincronizando, itensBom, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto]);
+  }, [audita, sincronizando, itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto]);
 
   const relatorio = useMemo(() => (entrada && carregado ? auditar(entrada, config, referencia) : null), [entrada, carregado, config, referencia]);
 

@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Dashboard() {
-  const { margemProduto, itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente } = usePrototype();
+  const { margemProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente } = usePrototype();
   const mesesDespesas = comparativoDespesas.meses;
   const { relatorio } = useAuditor();
   const ordem = { "CRÍTICO": 0, ALTO: 1, "MÉDIO": 2, BAIXO: 3 } as const;

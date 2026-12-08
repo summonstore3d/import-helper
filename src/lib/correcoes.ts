@@ -253,6 +253,8 @@ export type ItemCusteado = {
   custoTotalPlanilha: number | null;
   problemas: ProblemaItem[];
   demonstrativo?: boolean;
+  origens?: string[];
+  referenciaInvalida?: boolean;
 };
 
 /** Custo unitário oficial: cadastro de insumos ou, para semiacabados, o custo de MP do produto. */
@@ -287,10 +289,12 @@ export function custearItem(l: {
   custoUnitario: number | null;
   custoTotal: number | null;
   demonstrativo?: boolean;
+  origens?: string[];
+  referenciaInvalida?: boolean;
 }, fontes?: FontesCusto): ItemCusteado {
   const problemas: ProblemaItem[] = [];
-  const oficial = custoUnitarioOficial(l.item, l.tipo, fontes);
-  const unitario = oficial ?? (isNum(l.custoUnitario) ? l.custoUnitario : null);
+  const oficial = l.referenciaInvalida ? null : custoUnitarioOficial(l.item, l.tipo, fontes);
+  const unitario = l.referenciaInvalida ? null : oficial ?? (isNum(l.custoUnitario) ? l.custoUnitario : null);
 
   if (unitario === null) problemas.push("sem-cadastro");
   else if (unitario === 0) problemas.push("custo-zero");
@@ -318,6 +322,8 @@ export function custearItem(l: {
     problemas,
   };
   if (l.demonstrativo) base.demonstrativo = true;
+  if (l.origens?.length) base.origens = l.origens;
+  if (l.referenciaInvalida) base.referenciaInvalida = true;
   return base;
 }
 

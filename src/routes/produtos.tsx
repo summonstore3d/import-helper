@@ -35,7 +35,7 @@ function Produtos() {
   const [categoria, setCategoria] = useState("TODAS");
   const [pagina, setPagina] = useState(0);
 
-  const { margemProduto, itensBom, baseIndustrial, despesasPercentual } = usePrototype();
+  const { margemProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual } = usePrototype();
   const linhas = useMemo(
     () =>
       produtos.map((p) => {

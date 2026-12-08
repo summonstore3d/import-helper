@@ -9,7 +9,8 @@ import {
   type ReactNode,
   type Context,
 } from "react";
-import { bomDoProduto, type Cenario, type ItemMP } from "@/lib/pricing";
+import { bomBruto, type Cenario, type ItemMP } from "@/lib/pricing";
+import { explodirBom, type LinhaBom } from "@/lib/explosao-bom";
 import { custearItem, despesasPonderadas, mapaInsumos, setoresVigentes, type FontesCusto } from "@/lib/correcoes";
 import type { BaseIndustrial } from "@/lib/custos-industriais";
 import {
@@ -17,6 +18,7 @@ import {
   despesas as despesasBase,
   guiaCdc as guiaCdcBase,
   insumos as insumosBase,
+  produtos,
   type Despesas,
   type GuiaCdc,
   type Insumo,
@@ -29,14 +31,7 @@ import { lerTetos, tetoDoProduto, tetoValido, type TetosDesconto } from "@/lib/d
 import { separarMoiLogistica } from "@/lib/moi-logistica";
 import { codigoMargem, lerMargens, margemDoProduto, margemValida, type MargensProdutos } from "@/lib/margens";
 
-export type ItemAdicionado = {
-  item: string;
-  tipo: string;
-  quantidade: number | null;
-  unidade: string | null;
-  custoUnitario: number | null;
-  custoTotal: number | null;
-};
+export type ItemAdicionado = LinhaBom;
 
 export type AuditoriaEntrada = {
   id: string;
@@ -91,7 +86,10 @@ type Ctx = {
   listaInsumos: Insumo[];
   salvarInsumo: (entrada: InsumoEntrada, fullOriginal?: string) => void;
   importarInsumos: (entradas: InsumoEntrada[], arquivo: string) => { atualizados: number; novos: number };
+  /** Linhas diretas e editáveis, antes de abrir produtos usados como componentes. */
   itensBom: (produto: string) => ItemMP[];
+  /** Materiais derivados da explosão; alimentam custo, preço e Auditor. */
+  itensBomExplodidos: (produto: string) => ItemMP[];
   adicionarItemBom: (produto: string, item: ItemAdicionado) => void;
   salvarItemBom: (produto: string, indice: number, item: ItemAdicionado) => void;
   removerItemBom: (produto: string, indice: number) => void;
@@ -128,6 +126,7 @@ export type EstadoGravacao =
 const g = globalThis as typeof globalThis & { __prototypeCtx?: Context<Ctx | null> };
 const PrototypeContext: Context<Ctx | null> =
   g.__prototypeCtx ?? (g.__prototypeCtx = createContext<Ctx | null>(null));
+const PRODUTOS_CADASTRADOS = new Set(produtos.map((p) => p.full));
 
 function normalizeItem(item: ItemMP): ItemAdicionado {
   return {
@@ -466,30 +465,48 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     return { atualizados, novos };
   }, [listaInsumos, persistir, registrarAuditoria]);
 
+  const insumosVigentes = useMemo(() => mapaInsumos(listaInsumos), [listaInsumos]);
+  const explosaoBom = useMemo(() => {
+    const cache = new Map<string, ReturnType<typeof explodirBom>>();
+    return (produto: string) => {
+      const pronto = cache.get(produto);
+      if (pronto) return pronto;
+      const resultado = explodirBom(
+        produto,
+        (p) => bomEditado[p] ?? bomBruto(p),
+        PRODUTOS_CADASTRADOS,
+      );
+      cache.set(produto, resultado);
+      return resultado;
+    };
+  }, [bomEditado]);
+
   const fontes = useMemo<FontesCusto>(() => {
-    const insumos = mapaInsumos(listaInsumos);
     const cache = new Map<string, number | null>();
-    const emCalculo = new Set<string>();
-    const f: FontesCusto = { insumos };
-    // Semiacabado = soma da MP da sua própria estrutura vigente (evita ciclos).
+    const f: FontesCusto = { insumos: insumosVigentes };
+    // Custo do semiacabado na linha editável: a mesma explosão usada no preço.
     f.semiacabado = (item) => {
       if (cache.has(item)) return cache.get(item) ?? null;
-      const linhas = bomEditado[item] ?? bomDoProduto(item).map(normalizeItem);
-      if (!linhas.length || emCalculo.has(item)) return null;
-      emCalculo.add(item);
-      const itens = linhas.map((l) => custearItem(l, f));
-      emCalculo.delete(item);
-      const total = itens.some((i) => i.custoTotal === null) ? null : itens.reduce((s, i) => s + (i.custoTotal ?? 0), 0);
+      const explosao = explosaoBom(item);
+      if (explosao.problemas.length) return null;
+      const itens = explosao.itens.map((l) => custearItem(l, { insumos: insumosVigentes }));
+      const total = itens.length && itens.every((i) => i.custoTotal !== null)
+        ? itens.reduce((s, i) => s + (i.custoTotal ?? 0), 0)
+        : null;
       cache.set(item, total);
       return total;
     };
     return f;
-  }, [listaInsumos, bomEditado]);
+  }, [insumosVigentes, explosaoBom]);
 
   const itensBom = useCallback((produto: string) => {
     const editado = bomEditado[produto];
-    return (editado ?? bomDoProduto(produto).map(normalizeItem)).map((i) => custearItem(i, fontes));
+    return (editado ?? bomBruto(produto)).map((i) => custearItem(i, fontes));
   }, [bomEditado, fontes]);
+
+  const itensBomExplodidos = useCallback((produto: string) =>
+    explosaoBom(produto).itens.map((i) => custearItem(i, { insumos: insumosVigentes })),
+  [explosaoBom, insumosVigentes]);
 
   const baseIndustrial = useMemo<BaseIndustrial>(() => ({ setores: centroCustos.setores, roteiro: centroCustos.roteiro, guia: guiaCdc }), [centroCustos, guiaCdc]);
   const setoresCalculadosVigentes = useMemo(() => setoresVigentes(baseIndustrial), [baseIndustrial]);
@@ -551,12 +568,12 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(() => ({
     tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa,
     metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas,
-    listaInsumos, salvarInsumo, importarInsumos, itensBom, adicionarItemBom,
+    listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom,
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
     autenticado: userId !== null, sincronizando, gravacao, recarregar,
-  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar]);
+  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }

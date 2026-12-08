@@ -147,12 +147,14 @@ function SearchSelect({
 function Bom() {
   const { produto } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { itensBom, adicionarItemBom, salvarItemBom, removerItemBom, listaInsumos, autenticado } = usePrototype();
+  const { itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, listaInsumos, autenticado } = usePrototype();
 
   const selecionado = produto && produtos.some((p) => p.full === produto) ? produto : parametros.produtoExemplo;
   const itens = itensBom(selecionado);
+  const explodidos = itensBomExplodidos(selecionado);
   const adicionados = itens.filter((i) => i.demonstrativo);
-  const totalAtual = totalMP(itens);
+  const totalDireto = totalMP(itens);
+  const totalAtual = totalMP(explodidos);
   const original = custoMPOriginal(selecionado);
 
   const [modal, setModal] = useState(false);
@@ -201,7 +203,7 @@ function Bom() {
       <EditLockBanner />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KPI rotulo="Componentes" fonte="Linhas da estrutura do produto selecionado." valor={qtd(itens.length)} detalhe="Linhas de estrutura" />
+        <KPI rotulo="Materiais após explosão" fonte="Estrutura do produto com todos os produtos-componentes abertos em seus materiais." valor={qtd(explodidos.length)} detalhe={`${qtd(itens.length)} linhas cadastradas antes da explosão`} />
         <KPI rotulo="Custo de matéria-prima" fonte="Soma de quantidade × custo unitário de cada componente; o custo unitário vem da aba Insumos." valor={money(totalAtual)} detalhe="Soma dos componentes" destaque />
         <KPI
           rotulo="Custo MP na planilha" fonte="Total de matéria-prima do produto na planilha original, guardado só para comparação."
@@ -217,7 +219,57 @@ function Bom() {
 
       <Panel
         className="mt-4"
-        titulo="Composição do produto" fonte="Estrutura cadastrada do produto selecionado."
+        titulo="Materiais após explosão"
+        fonte="Derivação da estrutura vigente: cada produto-componente é substituído por seus materiais, com as quantidades multiplicadas. Horas de produção não são somadas."
+        subtitulo="Esta é a composição usada no custo de matéria-prima, na Precificação e no Auditor."
+        bodyClassName="p-0"
+      >
+        {explodidos.length === 0 ? (
+          <div className="p-4"><EmptyNote>Este produto não possui materiais na estrutura.</EmptyNote></div>
+        ) : (
+          <div className="max-h-[52vh] overflow-auto">
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <Th fonte="Material depois de abrir os produtos usados como componentes.">Material</Th>
+                  <Th fonte="Produto de onde o material foi herdado; Direto indica lançamento na própria estrutura.">Origem</Th>
+                  <Th align="right" fonte="Quantidade do material multiplicada pela quantidade de cada produto-componente.">Quantidade</Th>
+                  <Th>Unidade</Th>
+                  <Th align="right" fonte="Custo vigente do material na aba Insumos.">Custo unitário</Th>
+                  <Th align="right" fonte="Quantidade explodida × custo unitário vigente.">Custo total</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {explodidos.map((l, i) => (
+                  <tr key={`${l.item}-${l.unidade ?? ""}-${i}`} className="odd:bg-secondary/30">
+                    <Td className="max-w-[28rem] truncate">{l.item}</Td>
+                    <Td className="max-w-36 text-xs text-muted-foreground">
+                      <span className="block truncate" title={l.origens?.join("; ")}>
+                        {l.origens?.length ? l.origens.map((o) => o.split(" - ")[0]).join(", ") : "Direto"}
+                      </span>
+                    </Td>
+                    <Td align="right">{qtd(l.quantidade)}</Td>
+                    <Td>{l.unidade ?? "—"}</Td>
+                    <Td align="right">{moneyPreciso(l.custoUnitario)}</Td>
+                    <Td align="right" className="font-semibold">
+                      {money(l.custoTotal)}
+                      {l.problemas.length ? <span className="ml-1 text-destructive" title={l.problemas.map(descricaoProblema).join(" ")}>!</span> : null}
+                    </Td>
+                  </tr>
+                ))}
+                <tr className="bg-table-total font-bold">
+                  <Td>Total de matéria-prima</Td><Td /><Td /><Td /><Td />
+                  <Td align="right">{money(totalAtual)}</Td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      <Panel
+        className="mt-4"
+        titulo="Estrutura cadastrada (edição)" fonte="Linhas de origem do produto selecionado. Edite aqui; a tabela acima e os preços são atualizados automaticamente."
         subtitulo={selecionado}
         acoes={
           <>
@@ -291,7 +343,7 @@ function Bom() {
                   <Td />
                   <Td />
                   <Td />
-                  <Td align="right">{money(totalAtual)}</Td>
+                  <Td align="right">{money(totalDireto)}</Td>
                   <Td />
                 </tr>
               </tbody>

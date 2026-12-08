@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parametros } from "@/data";
-import { DESPESAS_PERCENTUAL, despesasPonderadas, fretePorPeca, logisticaCorrigida, simplesEfetivo } from "./correcoes";
+import { DESPESAS_PERCENTUAL, despesasPonderadas, fretePorPeca, logisticaCorrigida, producaoCorrigida, simplesEfetivo } from "./correcoes";
+import { bomDoProduto, bomExplodidaDoProduto, precoRapido, totalMP } from "./pricing";
 
  describe("regras oficiais de precificação", () => {
   it("usa 22,894826% de despesas ajustadas sem duplicar custos do frete", () => {
@@ -17,6 +18,20 @@ import { DESPESAS_PERCENTUAL, despesasPonderadas, fretePorPeca, logisticaCorrigi
   });
   it("calcula frete por peça com ida e volta", () => {
     expect(fretePorPeca(50, 4, 1.5)).toBeCloseTo(logisticaCorrigida().custoTotalPorKm * 18.75, 8);
+  });
+  it("precifica o AN002 pelos materiais explodidos do AN001, sem usar um total avulso do componente", () => {
+    const an001 = "AN001 - ANEL DN 600 X 750 X 70 PBJE EA2";
+    const an002 = "AN002 - ANEL DN 600 X 750 X 70 PBJE EA2 - IMPERMEABILIZADO";
+    const explodidos = bomExplodidaDoProduto(an002);
+    expect(explodidos).toHaveLength(8);
+    expect(totalMP(explodidos)).toBeCloseTo(totalMP(bomDoProduto(an001)) + 1.287 * 8.8, 8);
+    expect(precoRapido(an002)).toBe(precoRapido(an002, "Venda Normal", { itensMP: explodidos }));
+    const base = producaoCorrigida(an001);
+    const impermeabilizado = producaoCorrigida(an002);
+    expect(impermeabilizado.componentes?.setor).toBe(base.componentes?.setor);
+    expect(impermeabilizado.horasArmacao).toBe(0);
+    expect(impermeabilizado.componentes?.armacao).toBe(0);
+    expect(impermeabilizado.componentes?.pintura).toBeGreaterThan(0);
   });
   it("calcula a alíquota efetiva do Simples pelo RBT12", () => {
     const resultado = simplesEfetivo(3_000_000);

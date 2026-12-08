@@ -67,6 +67,15 @@ describe("auditor", () => {
     expect(achar(auditar(entrada(quatro())), "preco-variacao").situacao).toBe("sem-referencia");
   });
 
+  it("confere material repetido nas linhas diretas mesmo depois da explosão consolidar os materiais", () => {
+    const lista = quatro();
+    const material = lista[0]!.itens[0]!;
+    lista[0] = produto("TB001", { itensDiretos: [material, material] });
+    const r = achar(auditar(entrada(lista)), "estrutura-quantidade");
+    expect(r.ocorrencias).toHaveLength(1);
+    expect(r.ocorrencias[0]?.detalhe).toContain("repetido na estrutura");
+  });
+
   it("aponta o produto sem um material que a categoria usa", () => {
     const lista = quatro();
     lista.push(produto("TB005", { materiais: { Cimento: 13, Areia: 50, Brita: 37 } }));

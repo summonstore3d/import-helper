@@ -41,3 +41,7 @@
 - [x] Auditor: produto "Cópia de GALERIA 2500 X 2500 X 150 x 10..." excluído do cadastro e das estruturas a pedido.
 - [x] Auditor: TB100 excluído do cadastro, das estruturas e do roteiro a pedido.
 - [ ] Auditor: regra de imposto para boca de lobo, grelha, laje, tampa e outros — depende das alíquotas reais.
+
+- [x] Explodir produtos usados como componentes da BOM em Precificação, Estruturas, Produtos, Dashboard e Auditor.
+- [x] Preservar anel de junta e espaçador herdados do produto base, sem somar horas de produção ou armação do componente.
+- [x] Conferir os roteiros AN001/AN002 e validar quantidades, consolidação de materiais e referências circulares.

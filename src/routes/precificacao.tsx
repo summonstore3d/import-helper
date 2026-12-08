@@ -75,7 +75,7 @@ function Precificacao() {
     margemProduto,
     salvarMargemProduto,
     sincronizando,
-    itensBom,
+    itensBomExplodidos: itensBom,
     registrarVersao,
     registrarAuditoria,
     metodoDespesas,
