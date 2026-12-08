@@ -106,7 +106,7 @@ function CentroDeCustos() {
                   <Th align="right" fonte="Pessoas alocadas no setor (tabela Alocação de mão de obra por função) × salário médio da MOD (aba Salários).">Mão de obra</Th>
                   <Th align="right" fonte="Igual à mão de obra do setor; a manutenção de máquinas não entra aqui.">Total mês</Th>
                   <Th align="right" fonte="Valor informado nesta tela: planilha original ou última edição.">Eficiência</Th>
-                  <Th align="right" fonte="Valor informado nesta tela: planilha original ou última edição.">Transp. interno</Th>
+                  <Th align="right" fonte="Valor informado nesta tela: planilha original ou última edição.">EMPILH. FÁBRICA</Th>
                   <Th align="right" fonte="Valor informado nesta tela: planilha original ou última edição.">Horas disp.</Th>
                   <Th align="right" fonte="(Total mês + acabamento + transporte interno + hora ponte) ÷ horas disponíveis.">$/h ideal</Th>
                   <Th align="right" fonte="$/h ideal ÷ eficiência.">$/h real</Th>
