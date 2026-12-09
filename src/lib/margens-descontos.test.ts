@@ -29,30 +29,30 @@ describe("planilha de margens e descontos", () => {
     expect(lerMargensDescontos([{ nome: "x", linhas: [["Produto", "Preço"], ["AN001", 10]] }])).toBeNull();
   });
 
-  it("grava só o que muda, mantém células vazias e ignora códigos não cadastrados", () => {
+  it("grava só o que muda e ignora códigos não cadastrados", () => {
     const { gravar, resumo } = montarMargensDescontos({
       linhas: lerMargensDescontos(planilha) ?? [],
       codigos: ["AN001", "CI001", "GAL001", "TB038"],
-      margens: { AN001: 0.25, CI001: 0.2, TB038: 0.25 },
-      tetos: { AN001: 0.12, CI001: 0.1, TB038: 0.05 },
+      margens: { AN001: 0.25, CI001: 0.2, GAL001: 0.25, TB038: 0.25 },
+      tetos: { AN001: 0.12, CI001: 0.1, GAL001: 0.05, TB038: 0.05 },
       margemDaFamilia: () => 0.25,
     });
     expect(gravar).toEqual([{ codigo: "AN001", margem: 0.3 }, { codigo: "CI001", teto: 0.05 }]);
-    expect(resumo).toMatchObject({ margens: 1, tetos: 1, semValor: 1, foraDoCatalogo: ["XX999"], invalidos: [] });
+    expect(resumo).toMatchObject({ margens: 1, tetos: 1, iguais: 2, foraDoCatalogo: ["XX999"], invalidos: [] });
     expect(resumoMargensDescontosTexto(resumo)).toContain("Margem atualizada em 1 produto e teto de desconto em 1");
   });
 
-  it("margem zerada na planilha vira a margem da família e desconto zerado vira 5%", () => {
+  it("margem zerada ou em branco vira a margem da família e desconto zerado ou em branco vira 5%", () => {
     const { gravar, resumo } = montarMargensDescontos({
       linhas: [{ codigo: "TB038", margem: 0, teto: 0 }, { codigo: "AN001", margem: null, teto: null }],
       codigos: ["TB038", "AN001"],
       margens: { TB038: 0.4, AN001: 0.3 },
-      tetos: { TB038: 0.1, AN001: 0.1 },
+      tetos: { TB038: 0.1, AN001: 0 },
       margemDaFamilia: (codigo) => (codigo === "TB038" ? 0.32 : 0.25),
     });
-    expect(gravar).toEqual([{ codigo: "TB038", margem: 0.32, teto: 0.05 }]);
-    expect(resumo).toMatchObject({ margens: 1, tetos: 1, margemDaFamilia: 1, tetoZerado: 1, semValor: 1 });
-    expect(resumoMargensDescontosTexto(resumo)).toContain("1 com desconto zerado no arquivo recebeu teto de 5%");
+    expect(gravar).toEqual([{ codigo: "TB038", margem: 0.32, teto: 0.05 }, { codigo: "AN001", margem: 0.25, teto: 0.05 }]);
+    expect(resumo).toMatchObject({ margens: 2, tetos: 2, margemDaFamilia: 2, tetoZerado: 2, semValor: 0 });
+    expect(resumoMargensDescontosTexto(resumo)).toContain("2 com desconto zerado ou em branco no arquivo receberam teto de 5%");
   });
 
   it("ignora teto acima de 30% e margem de 100% ou mais", () => {
