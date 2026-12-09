@@ -7,7 +7,7 @@ import {
 } from "@/data";
 import { useAuditor } from "@/state/auditor";
 import { money, pct, qtd } from "@/lib/format";
-import { cenarioSugerido, precoRapido } from "@/lib/pricing";
+import { precoRapido } from "@/lib/pricing";
 import { usePrototype } from "@/state/prototype";
 import { DemoTag, KPI, Panel, PageHeader, RealTag, SeverityTag, Td, Th } from "@/components/ui-kit";
 
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Dashboard() {
-  const { bases: { impostos, logistica, salarios }, margemProduto, premissas, premissasProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente, catalogo: produtos } = usePrototype();
+  const { bases: { impostos, logistica, salarios }, margemProduto, premissas, premissasProduto, cenarioProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente, catalogo: produtos } = usePrototype();
   const mesesDespesas = comparativoDespesas.meses;
   const { relatorio } = useAuditor();
   const ordem = { "CRÍTICO": 0, ALTO: 1, "MÉDIO": 2, BAIXO: 3 } as const;
@@ -51,7 +51,7 @@ function Dashboard() {
 
   const destaques = produtos
     .slice(0, 200)
-    .map((p) => ({ produto: p.full, cenario: cenarioSugerido(p.full), preco: precoRapido(p.full, "Venda Normal", { itensMP: itensBom(p.full), base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }) }))
+    .map((p) => ({ produto: p.full, cenario: cenarioProduto(p.full), preco: precoRapido(p.full, "Venda Normal", { itensMP: itensBom(p.full), base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }) }))
     .filter((p) => p.preco !== null)
     .slice(0, 6);
 

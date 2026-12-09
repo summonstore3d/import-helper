@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { LoaderCircle, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { categoriaDoProduto } from "@/data";
-import { comissaoDaFamilia, margemDaFamilia, percentualValido, type Premissas } from "@/lib/premissas";
+import { comissaoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
+import { cenarioSugerido, type Cenario } from "@/lib/pricing";
 import { pct, qtd } from "@/lib/format";
 import { usePrototype } from "@/state/prototype";
 import { Fonte } from "@/components/Fonte";
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/premissas")({
   head: () => ({
     meta: [
       { title: "Premissas Precificação — D'AGOSTINI" },
-      { name: "description", content: "Premissas fabris e comerciais do preço: perda de matéria-prima, margem e comissão por família e inadimplência." },
+      { name: "description", content: "Premissas fabris e comerciais do preço: perda de matéria-prima, margem, comissão e tipo de venda por família e inadimplência." },
       { property: "og:title", content: "Premissas Precificação — D'AGOSTINI" },
       { property: "og:description", content: "Perda de matéria-prima, margem e comissão por família e inadimplência única." },
       { property: "og:type", content: "website" },
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/premissas")({
 });
 
 /** Rascunho em percentuais digitados (ex.: "25"), convertido em fração só ao salvar. */
-type Rascunho = { perdaMp: string; naoQualidade: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string }> };
+type Rascunho = { perdaMp: string; naoQualidade: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string }> };
 
 const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
 const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
@@ -57,35 +58,42 @@ function PremissasPrecificacao() {
   const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado } = usePrototype();
 
   const familias = useMemo(() => {
-    const mapa = new Map<string, { produtos: number; comMargemPropria: number }>();
+    const mapa = new Map<string, { produtos: number; comMargemPropria: number; tipos: Map<Cenario, number> }>();
     for (const p of catalogo) {
       const nome = categoriaDoProduto(p.full);
-      const f = mapa.get(nome) ?? { produtos: 0, comMargemPropria: 0 };
+      const f = mapa.get(nome) ?? { produtos: 0, comMargemPropria: 0, tipos: new Map<Cenario, number>() };
+      const tipo = cenarioSugerido(p.full);
+      f.tipos.set(tipo, (f.tipos.get(tipo) ?? 0) + 1);
       f.produtos += 1;
       if (Math.abs(margemProduto(p.full) - margemDaFamilia(premissas, nome)) > 1e-9) f.comMargemPropria += 1;
       mapa.set(nome, f);
     }
-    return [...mapa.entries()].map(([nome, f]) => ({ nome, ...f })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    // Tipo em vigor sem premissa gravada: o registrado nos produtos, quando todos têm o mesmo.
+    return [...mapa.entries()].map(([nome, f]) => ({ nome, ...f, tipoDosProdutos: f.tipos.size === 1 ? [...f.tipos.keys()][0] : undefined })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   }, [catalogo, margemProduto, premissas]);
 
   const doSalvo = (): Rascunho => ({
     perdaMp: emTexto(premissas.perdaMp),
     naoQualidade: emTexto(premissas.naoQualidade),
     inadimplencia: emTexto(premissas.inadimplencia),
-    familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)) }])),
+    familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)), tipoVenda: tipoVendaDaFamilia(premissas, f.nome) ?? f.tipoDosProdutos ?? "" }])),
   });
   const [editado, setEditado] = useState<Rascunho | null>(null);
   const [salvando, setSalvando] = useState(false);
   const rascunho = editado ?? doSalvo();
   const mudar = (parte: Partial<Rascunho>) => setEditado({ ...rascunho, ...parte });
-  const mudarFamilia = (nome: string, campo: "margem" | "comissao", valor: string) =>
-    mudar({ familias: { ...rascunho.familias, [nome]: { margem: rascunho.familias[nome]?.margem ?? "", comissao: rascunho.familias[nome]?.comissao ?? "", [campo]: valor } } });
+  const mudarFamilia = (nome: string, campo: "margem" | "comissao" | "tipoVenda", valor: string) =>
+    mudar({ familias: { ...rascunho.familias, [nome]: { margem: rascunho.familias[nome]?.margem ?? "", comissao: rascunho.familias[nome]?.comissao ?? "", tipoVenda: rascunho.familias[nome]?.tipoVenda ?? "", [campo]: valor } } });
 
   const novas: Premissas = {
     perdaMp: emFracao(rascunho.perdaMp),
     naoQualidade: emFracao(rascunho.naoQualidade),
     inadimplencia: emFracao(rascunho.inadimplencia),
-    familias: Object.fromEntries(Object.entries(rascunho.familias).map(([nome, f]) => [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao) }])),
+    familias: Object.fromEntries(Object.entries(rascunho.familias).map(([nome, f]) => {
+      // Só grava o tipo de venda que alguém escolheu; o que apenas repete o cadastro dos produtos não vira premissa.
+      const gravar = tipoVendaValido(f.tipoVenda) && (tipoVendaDaFamilia(premissas, nome) !== undefined || f.tipoVenda !== familias.find((x) => x.nome === nome)?.tipoDosProdutos);
+      return [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao), ...(gravar ? { tipoVenda: f.tipoVenda as Cenario } : {}) }];
+    })),
   };
   const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia)
     && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao));
@@ -149,7 +157,7 @@ function PremissasPrecificacao() {
           </label>
         </Panel>
 
-        <Panel titulo="Premissas comerciais" subtitulo="Inadimplência única; margem e comissão por família" fonte="Percentuais informados nesta aba; a família de cada produto é a mesma da aba Produtos." bodyClassName="p-0">
+        <Panel titulo="Premissas comerciais" subtitulo="Inadimplência única; margem, comissão e tipo de venda por família" fonte="Percentuais informados nesta aba; a família de cada produto é a mesma da aba Produtos." bodyClassName="p-0">
           <label htmlFor="inadimplencia" className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-foreground">Inadimplência</span>
@@ -166,6 +174,7 @@ function PremissasPrecificacao() {
                   <Th align="right" fonte="Margem usada pelos produtos da família que não têm margem própria.">Margem da família</Th>
                   <Th align="right" fonte="Produtos cuja margem individual, gravada na aba Precificação, é diferente da margem da família.">Com margem própria</Th>
                   <Th align="right" fonte="Comissão aplicada a todos os produtos da família.">Comissão</Th>
+                  <Th fonte="Tipo de venda da família: define a alíquota de imposto (aba Impostos) de todos os produtos dela. Sem escolha, vale o tipo registrado em cada produto.">Tipo de venda</Th>
                 </tr>
               </thead>
               <tbody>
@@ -180,13 +189,25 @@ function PremissasPrecificacao() {
                     <Td align="right">
                       <CampoPct rotulo={`Comissão da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.comissao ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "comissao", v)} desabilitado={bloqueado} />
                     </Td>
+                    <Td>
+                      <select
+                        aria-label={`Tipo de venda da família ${f.nome}`}
+                        value={rascunho.familias[f.nome]?.tipoVenda ?? ""}
+                        disabled={bloqueado}
+                        onChange={(e) => mudarFamilia(f.nome, "tipoVenda", e.target.value)}
+                        className="h-9 w-full min-w-56 rounded-sm border border-input bg-green-soft px-2 text-sm font-bold text-accent-foreground outline-none focus:ring-2 focus:ring-ring"
+                      >
+                        {!f.tipoDosProdutos ? <option value="">Conforme o produto (misto)</option> : null}
+                        {TIPOS_VENDA.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+                      </select>
+                    </Td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="flex items-center gap-1.5 border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            A margem da família vale para os produtos sem margem própria; a margem individual continua sendo editada na aba Precificação.
+            A margem da família vale para os produtos sem margem própria; a margem individual continua sendo editada na aba Precificação. O tipo de venda da família vale para todos os produtos dela.
             <Fonte texto="Regra de precedência: margem individual do produto, depois margem da família." />
           </p>
         </Panel>

@@ -1,11 +1,23 @@
 import { categoriaDoProduto, parametros } from "@/data";
+import type { Cenario } from "./pricing";
 
 /**
  * Premissas de precificação (aba Premissas Precificação), gravadas no domínio
  * `assumptions`: fabris (perda de matéria-prima e insumos) e comerciais
- * (margem e comissão por família, inadimplência única).
+ * (margem, comissão e tipo de venda por família, inadimplência única).
  */
-export type PremissaFamilia = { margem?: number; comissao?: number };
+export type PremissaFamilia = { margem?: number; comissao?: number; tipoVenda?: Cenario };
+
+/** Tipos de venda que uma família pode ter; "Simples Nacional" é o cenário de material via Tonial. */
+export const TIPOS_VENDA: { id: Cenario; nome: string }[] = [
+  { id: "Venda Normal", nome: "Venda normal" },
+  { id: "Venda com Base Reduzida", nome: "Venda com base de cálculo reduzida" },
+  { id: "Venda com Material Via Tonial", nome: "Simples Nacional" },
+];
+export const tipoVendaValido = (v: unknown): v is Cenario => TIPOS_VENDA.some((t) => t.id === v);
+export const nomeTipoVenda = (v: Cenario | undefined) => TIPOS_VENDA.find((t) => t.id === v)?.nome ?? "Conforme o cadastro do produto";
+/** Tipo de venda definido para a família; sem ele, vale o tipo registrado em cada produto. */
+export const tipoVendaDaFamilia = (p: Premissas, familia: string) => p.familias[familia]?.tipoVenda;
 export type Premissas = {
   /** Perda de matéria-prima e insumos: acresce o custo de materiais (custo × (1 + perda)). */
   perdaMp: number;
@@ -39,7 +51,8 @@ export function lerPremissas(payload: unknown): Premissas {
       const f: PremissaFamilia = {};
       if (percentualValido(v["margem"])) f.margem = v["margem"];
       if (percentualValido(v["comissao"])) f.comissao = v["comissao"];
-      if (f.margem !== undefined || f.comissao !== undefined) familias[nome] = f;
+      if (tipoVendaValido(v["tipoVenda"])) f.tipoVenda = v["tipoVenda"];
+      if (f.margem !== undefined || f.comissao !== undefined || f.tipoVenda !== undefined) familias[nome] = f;
     }
   }
   return {
@@ -78,6 +91,8 @@ export function alteracoesPremissas(antes: Premissas, depois: Premissas) {
   for (const nome of nomes) {
     comparar(`Família ${nome}`, "Margem da família", margemDaFamilia(antes, nome), margemDaFamilia(depois, nome));
     comparar(`Família ${nome}`, "Comissão da família", comissaoDaFamilia(antes, nome), comissaoDaFamilia(depois, nome));
+    const [a, b] = [tipoVendaDaFamilia(antes, nome), tipoVendaDaFamilia(depois, nome)];
+    if (a !== b) linhas.push({ registro: `Família ${nome}`, campo: "Tipo de venda da família", valorAnterior: nomeTipoVenda(a), valorNovo: nomeTipoVenda(b) });
   }
   return linhas;
 }

@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { categoriaDoProduto } from "@/data";
 import { money, qtd } from "@/lib/format";
 import { usePrototype } from "@/state/prototype";
-import { cenarioSugerido, custoProducao, precoRapido, totalMP } from "@/lib/pricing";
+import { custoProducao, precoRapido, totalMP } from "@/lib/pricing";
 import { PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 
 export const Route = createFileRoute("/produtos")({
@@ -35,7 +35,7 @@ function Produtos() {
   const [categoria, setCategoria] = useState("TODAS");
   const [pagina, setPagina] = useState(0);
 
-  const { margemProduto, premissasProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos } = usePrototype();
+  const { margemProduto, premissasProduto, cenarioProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos } = usePrototype();
   const linhas = useMemo(
     () =>
       produtos.map((p) => {
@@ -46,11 +46,11 @@ function Produtos() {
           componentes: itens.length,
           custoMP: itens.length ? totalMP(itens) : null,
           producao: custoProducao(p.full, baseIndustrial),
-          cenario: cenarioSugerido(p.full),
+          cenario: cenarioProduto(p.full),
           preco: precoRapido(p.full, "Venda Normal", { itensMP: itens, base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }),
         };
       }),
-    [produtos, margemProduto, premissasProduto, itensBom, baseIndustrial, despesasPercentual],
+    [produtos, margemProduto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual],
   );
 
   const categorias = useMemo(

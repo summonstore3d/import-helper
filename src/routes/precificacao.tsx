@@ -26,7 +26,7 @@ import { categoriaDoProduto, parametros } from "@/data";
 import { PRODUTOS_FORA_PRECIFICACAO } from "@/lib/produtos-fora";
 
 import { money, moneyPreciso, pct, qtd } from "@/lib/format";
-import { calcularPreco, cenarioSugerido, parametrosPadrao, type Cenario } from "@/lib/pricing";
+import { calcularPreco, parametrosPadrao, type Cenario } from "@/lib/pricing";
 import { usePrototype } from "@/state/prototype";
 import { useAcesso } from "@/lib/acesso";
 import { mostraDetalhesPrecificacao } from "@/lib/visao-precificacao";
@@ -71,6 +71,7 @@ function Precificacao() {
     salvarTetoDesconto,
     margemProduto,
     premissasProduto,
+    cenarioProduto,
     salvarMargemProduto,
     sincronizando,
     itensBomExplodidos: itensBom,
@@ -94,7 +95,11 @@ function Precificacao() {
   const selecionado =
     produto && produtos.some((p) => p.full === produto) ? produto : parametros.produtoExemplo;
 
-  const [cenario, setCenario] = useState<Cenario>(cenarioSugerido(selecionado));
+  // O tipo de venda vem da família (Premissas Precificação) ou do cadastro do produto; o interruptor só troca para a Tonial.
+  const [viaTonial, setViaTonial] = useState(false);
+  const cenarioBase = cenarioProduto(selecionado);
+  const tonialPelaFamilia = cenarioBase === "Venda com Material Via Tonial";
+  const cenario: Cenario = viaTonial ? "Venda com Material Via Tonial" : cenarioBase;
   const [margemEditada, setMargemEditada] = useState<{ produto: string; valor: number } | null>(null);
   const margemSalva = margemProduto(selecionado) * 100;
   const margem = margemEditada?.produto === selecionado ? margemEditada.valor : margemSalva;
@@ -466,7 +471,7 @@ function Precificacao() {
             <div className="max-h-72 overflow-auto p-1.5 xl:max-h-[56vh]">
               {produtosFiltrados.map((p) => {
                 const [codigo, ...descricao] = p.full.split(" - ");
-                return <Button key={p.full} variant="ghost" type="button" onClick={() => { navigate({ search: { produto: p.full } }); setCenario(cenarioSugerido(p.full)); setMargemEditada(null); setTetoEditado(null); setDescontoEditado(null); setSalvo(null); }} className={`mb-1 h-auto w-full justify-start whitespace-normal rounded-sm border-l-2 px-3 py-2 text-left shadow-none ${selecionado === p.full ? "border-green bg-green-soft hover:bg-green-soft" : "border-transparent hover:bg-secondary"}`}>
+                return <Button key={p.full} variant="ghost" type="button" onClick={() => { navigate({ search: { produto: p.full } }); setViaTonial(false); setMargemEditada(null); setTetoEditado(null); setDescontoEditado(null); setSalvo(null); }} className={`mb-1 h-auto w-full justify-start whitespace-normal rounded-sm border-l-2 px-3 py-2 text-left shadow-none ${selecionado === p.full ? "border-green bg-green-soft hover:bg-green-soft" : "border-transparent hover:bg-secondary"}`}>
                   <span className="min-w-0">
                   <span className="block text-xs font-black text-foreground">{codigo}</span>
                   <span className="mt-0.5 block line-clamp-2 text-[11px] text-muted-foreground">{descricao.join(" - ")}</span>
@@ -493,7 +498,9 @@ function Precificacao() {
                 type="button"
                 role="switch"
                 aria-checked={cenario === "Venda com Material Via Tonial"}
-                onClick={() => { setCenario(cenario === "Venda com Material Via Tonial" ? cenarioSugerido(selecionado) : "Venda com Material Via Tonial"); setSalvo(null); }}
+                disabled={tonialPelaFamilia}
+                title={tonialPelaFamilia ? "Tipo de venda Simples Nacional definido para a família em Premissas Precificação." : undefined}
+                onClick={() => { setViaTonial(!viaTonial); setSalvo(null); }}
                 className={`inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${cenario === "Venda com Material Via Tonial" ? "border-green bg-green-soft text-accent-foreground" : "border-border bg-secondary/60 text-muted-foreground hover:bg-secondary"}`}
               >
                 <span className={`relative h-4 w-7 rounded-full transition-colors ${cenario === "Venda com Material Via Tonial" ? "bg-green" : "bg-border"}`}>
@@ -542,7 +549,7 @@ function Precificacao() {
                 { label: "Matéria-prima", value: money(r.custoMP), detail: perdaMp > 0 ? `${qtd(itens.length)} componentes + perda ${pct(perdaMp, 2)}` : `${qtd(itens.length)} componentes`, Icon: Boxes, fonte: "Estrutura do produto (aba Estruturas / BOM) × custo unitário de cada insumo (aba Matéria-prima e Insumos), mais a perda definida em Premissas Precificação." },
                 { label: "Custo de produção", value: r.custoProducao === null ? "Bloqueado" : money(r.custoProducao), detail: "Roteiro e centros de custos", Icon: Factory, fonte: "Horas do roteiro × custo por hora do setor, mais central, armação e pintura (aba Centro de Custos)." },
                 { label: "Despesas", value: pct(r.despesas, 2), detail: metodoDespesas === "media" ? "Média ajustada" : "Taxa ponderada ajustada", Icon: WalletCards, fonte: "Taxa calculada na aba Despesas a partir do DRE, sem as contas já incluídas no frete." },
-                { label: "Impostos", value: pct(r.impostos, 2), detail: cenario, Icon: BriefcaseBusiness, fonte: "Alíquota do tipo de venda registrado para o produto (aba Impostos); com Material via Tonial ligado, usa a alíquota da Tonial." },
+                { label: "Impostos", value: pct(r.impostos, 2), detail: cenario, Icon: BriefcaseBusiness, fonte: "Alíquota do tipo de venda da família (aba Premissas Precificação) ou, sem ele, do registrado para o produto, conforme a aba Impostos; com Material via Tonial ligado, usa a alíquota da Tonial." },
               ].map(({ label, value, detail, Icon, fonte }) => (
                 <article key={label} className="rounded-md border border-border bg-secondary/40 px-3 py-2.5">
                   <p className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase"><Icon className="size-3.5" />{label}<Fonte texto={fonte} /></p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alteracoesPremissas, lerPremissas, premissasDoProduto, premissasPadrao, margemDaFamilia } from "./premissas";
+import { alteracoesPremissas, lerPremissas, premissasDoProduto, premissasPadrao, margemDaFamilia, tipoVendaDaFamilia } from "./premissas";
 import { margemDoProduto } from "./margens";
 import { calcularPreco, parametrosPadrao } from "./pricing";
 import { bomExplodidaDoProduto } from "./pricing";
@@ -63,5 +63,22 @@ describe("premissas de precificação", () => {
       { registro: "Premissas fabris", campo: "Perda de matéria-prima e insumos", valorAnterior: "0%", valorNovo: "3%" },
       { registro: "Família TUBO", campo: "Margem da família", valorAnterior: "25%", valorNovo: "30%" },
     ]);
+  });
+
+  it("tipo de venda da família é lido, validado e registrado no log", () => {
+    const antes = lerPremissas({ familias: { TUBO: { tipoVenda: "Venda Normal" }, ANEL: { tipoVenda: "Qualquer" } } });
+    expect(tipoVendaDaFamilia(antes, "TUBO")).toBe("Venda Normal");
+    expect(tipoVendaDaFamilia(antes, "ANEL")).toBeUndefined();
+    const depois = lerPremissas({ familias: { TUBO: { tipoVenda: "Venda com Material Via Tonial" } } });
+    expect(alteracoesPremissas(antes, depois)).toEqual([{ registro: "Família TUBO", campo: "Tipo de venda da família", valorAnterior: "Venda normal", valorNovo: "Simples Nacional" }]);
+  });
+
+  it("o tipo de venda muda o imposto do produto", () => {
+    const base = { produto: TUBO, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, ...premissasDoProduto(premissasPadrao(), TUBO), despesas: parametrosPadrao().despesas, frota: false, km: 0, pecasPorEntrega: 1 };
+    const reduzida = calcularPreco({ ...base, cenario: "Venda com Base Reduzida" });
+    const normal = calcularPreco({ ...base, cenario: "Venda Normal" });
+    expect(reduzida.impostos).toBeCloseTo(0.1793, 4);
+    expect(normal.impostos).toBeCloseTo(0.2293, 4);
+    expect(normal.preco).toBeGreaterThan(reduzida.preco ?? 0);
   });
 });
