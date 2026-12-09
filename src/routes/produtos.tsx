@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { categoriaDoProduto } from "@/data";
 import { money, qtd } from "@/lib/format";
 import { usePrototype } from "@/state/prototype";
-import { custoProducao, precoRapido, custoMPComPerda } from "@/lib/pricing";
+import { precoRapido, custoMPComPerda } from "@/lib/pricing";
 import { nomeTipoVenda } from "@/lib/premissas";
 import { volumeConcreto } from "@/lib/volume-concreto";
 import { custoM3Calculado, despesaUtilizadaRateio, gastoTotalProduto } from "@/lib/custo-m3";
@@ -53,7 +53,6 @@ function Produtos() {
           gastoTotal: gastoTotalProduto(custoM3, volume),
           componentes: itens.length,
           custoMP: itens.length ? custoMPComPerda(itens, premissas.perdaMp).total : null,
-          producao: custoProducao(p.full, baseIndustrial),
           cenario: cenarioProduto(p.full),
           preco: precoRapido(p.full, "Venda Normal", { itensMP: itens, base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }),
         };
@@ -128,7 +127,6 @@ function Produtos() {
               <col className="w-[5.5rem]" />
               <col className="w-[5.75rem]" />
               <col className="w-[7rem]" />
-              <col className="w-[7.75rem]" />
               <col className="w-[7.5rem]" />
               <col className="w-[7rem]" />
               <col className="w-[9.5rem]" />
@@ -141,7 +139,6 @@ function Produtos() {
                 <Th align="right" fonte="Volume aproximado por peça, igual ao de Estruturas/BOM: cimento, areia e brita da estrutura explodida mais água pelo fator água/cimento, divididos pela densidade do concreto adensado de Premissas Precificação.">Volume (m³)</Th>
                 <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Comp.</Th>
                 <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × CMC Omie da aba Matéria-prima e Insumos + perda de cada componente (índice de Premissas Precificação). É o mesmo valor usado no preço.">Custo MP</Th>
-                <Th align="right" fonte="Horas do roteiro × custo por hora do setor, da aba Centro de Custos.">Custo prod.</Th>
                 <Th align="right" fonte="Custo do m³ calculado em Premissas Precificação (gasto utilizado rateio ÷ capacidade fabril mensal) × volume aproximado desta peça. Usa os valores completos antes de arredondar; não altera o preço.">Gasto total</Th>
                 <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação; comissão, inadimplência e perda vêm da aba Premissas Precificação.">Preço</Th>
                 <Th fonte='Coluna "TipoDeVenda" da planilha do quadro Margens e descontos, em Bases/Fontes; produto sem tipo na planilha recebe o tipo mais frequente da família. Um tipo definido para a família em Premissas Precificação prevalece.'>Tipo de venda</Th>
@@ -156,7 +153,6 @@ function Produtos() {
                   <Td align="right" className="tabular-nums">{l.volume === null ? "—" : l.volume.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</Td>
                   <Td align="right">{l.componentes ? qtd(l.componentes) : "—"}</Td>
                   <Td align="right">{l.custoMP === null ? "—" : money(l.custoMP)}</Td>
-                  <Td align="right">{l.producao === null ? "—" : money(l.producao)}</Td>
                   <Td align="right" className="tabular-nums">{l.gastoTotal === null ? "—" : money(l.gastoTotal)}</Td>
                   <Td align="right" className="font-semibold">
                     {l.preco === null ? "—" : money(l.preco)}
