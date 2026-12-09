@@ -7,6 +7,7 @@ import { KPI, PageHeader, Panel, RealTag, Td, Th } from "@/components/ui-kit";
 import { usePrototype } from "@/state/prototype";
 import { Button } from "@/components/ui/button";
 import { EditLockBanner } from "@/components/EditLockBanner";
+import { percentualGastoMedioTotal } from "@/lib/custo-m3";
 export const Route = createFileRoute("/despesas")({
   head: () => ({
     meta: [
@@ -41,6 +42,7 @@ function Despesas() {
   } = usePrototype();
   const [abaOrigem, setAbaOrigem] = useState(0);
   const origem = planilhaDespesas?.abas[abaOrigem] ?? planilhaDespesas?.abas[0];
+  const percentualGastoRateio = percentualGastoMedioTotal(planilhaDespesas);
   const vigentes = useMemo(() => despesasPonderadas(demonstrativo), [demonstrativo]);
   const totais = useMemo(() => totaisPorMes(demonstrativo), [demonstrativo]);
   const faturamentoPorMes = useMemo(
@@ -73,13 +75,9 @@ function Despesas() {
         <KPI rotulo="Meses no demonstrativo" fonte="Meses do DRE propagado em Bases/Fontes." valor={String(demonstrativo.meses.length)} detalhe={`${mesesComDado} meses fechados`} />
         <KPI rotulo="Linhas de conta" fonte="Contas do DRE presentes no demonstrativo." valor={String(demonstrativo.linhas.length)} />
         <KPI
-          rotulo="% de despesas aplicado no preço" fonte="Despesas do demonstrativo sobre o faturamento, sem as contas já incluídas no frete e sem a MOI logística."
-          valor={pct(despesasPercentual, 4)}
-          detalhe={
-            metodoDespesas === "media"
-              ? "Média simples das razões mensais (método da planilha)"
-              : `Média filtrada (±2σ): ${vigentes.mesesConsiderados} meses considerados e ${vigentes.mesesExcluidos} fora do intervalo`
-          }
+          rotulo="% do gasto total utilizado no rateio" fonte="Percentual da linha Gasto utilizado rateio na planilha propagada em Bases/Fontes, a mesma origem usada nas Premissas Precificação. Aceita os nomes anteriores Despesa utilizada rateio e Gasto médio total."
+          valor={percentualGastoRateio !== null ? pct(percentualGastoRateio, 2) : "—"}
+          detalhe={percentualGastoRateio !== null ? "Planilha de origem · Gasto utilizado rateio" : "Percentual não encontrado na planilha propagada"}
           destaque
         />
       </div>
