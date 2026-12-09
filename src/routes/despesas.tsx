@@ -85,7 +85,7 @@ function Despesas() {
       </div>
 
       <Panel
-        className="mt-4"
+        className="hidden"
         titulo="Parâmetro: forma de cálculo do percentual de despesas" fonte="Escolha gravada no sistema e usada em todas as telas."
         subtitulo="Escolha o método usado na precificação. Serve para comparar o resultado dos dois critérios."
       >
@@ -139,7 +139,7 @@ function Despesas() {
       </Panel>
 
       <Panel
-        className="mt-4"
+        className="hidden"
         titulo="Demonstrativo mensal" fonte="Valores por conta vêm do DRE importado ou digitado; totais e percentuais são somados pelo sistema. As contas destacadas ficam fora da taxa."
         subtitulo="Valores por conta. Totais e percentuais são recalculados automaticamente a partir das contas. A linha verde é a % mensal usada no cálculo do preço."
         acoes={<RealTag />}
