@@ -2,8 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { parametros } from "@/data";
-import { money, moneyPreciso, qtd } from "@/lib/format";
-import { custoMPOriginal, totalMP } from "@/lib/pricing";
+import { money, moneyPreciso, pct, qtd } from "@/lib/format";
+import { custoMPComPerda, custoMPOriginal } from "@/lib/pricing";
 import { descricaoProblema } from "@/lib/correcoes";
 import { volumeConcreto } from "@/lib/volume-concreto";
 import { usePrototype } from "@/state/prototype";
@@ -154,7 +154,8 @@ function Bom() {
   const selecionado = produto && produtos.some((p) => p.full === produto) ? produto : parametros.produtoExemplo;
   const itens = itensBom(selecionado);
   const explodidos = itensBomExplodidos(selecionado);
-  const totalAtual = totalMP(explodidos);
+  const custoMP = custoMPComPerda(explodidos, premissas.perdaMp);
+  const totalAtual = custoMP.total;
   const original = custoMPOriginal(selecionado);
   const volume = volumeConcreto(explodidos, premissas.fatorAguaCimento, premissas.densidadeConcreto);
   const semPremissa = !(premissas.fatorAguaCimento > 0) || !(premissas.densidadeConcreto > 0);
@@ -179,7 +180,7 @@ function Bom() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <KPI rotulo="Materiais após explosão" fonte="Estrutura do produto com todos os produtos-componentes abertos em seus materiais." valor={qtd(explodidos.length)} detalhe={`${qtd(itens.length)} linhas cadastradas antes da explosão`} />
-        <KPI rotulo="Custo de matéria-prima" fonte="Soma de quantidade × custo unitário de cada componente; o custo unitário vem da aba Insumos." valor={money(totalAtual)} detalhe="Soma dos componentes" destaque />
+        <KPI rotulo="Custo de matéria-prima" fonte="Soma de quantidade × CMC Omie de cada componente + perda de cada componente (índice de Premissas Precificação). É o valor usado no preço." valor={money(totalAtual)} detalhe={`${money(custoMP.materiais)} de materiais + ${money(custoMP.perda)} de perda (${pct(premissas.perdaMp, 2)})`} destaque />
         <KPI
           rotulo="Custo MP na planilha" fonte="Total de matéria-prima do produto na planilha original, guardado só para comparação."
           valor={original === null ? "—" : money(original)}
@@ -206,7 +207,9 @@ function Bom() {
                   <Th align="right" fonte="Quantidade do material multiplicada pela quantidade de cada produto-componente.">Quantidade</Th>
                   <Th>Unidade</Th>
                   <Th align="right" fonte="CMC Omie vigente do material na aba Matéria-prima e Insumos.">CMC OMIE</Th>
-                  <Th align="right" fonte="Quantidade explodida × custo unitário vigente.">Custo total</Th>
+                  <Th align="right" fonte="Quantidade explodida × CMC Omie vigente.">Qtd × CMC</Th>
+                  <Th align="right" fonte="Índice de perda de matéria-prima e insumos de Premissas Precificação aplicado ao componente: (quantidade × CMC Omie) × perda.">Perda ({pct(premissas.perdaMp, 2)})</Th>
+                  <Th align="right" fonte="Quantidade × CMC Omie + perda do componente.">Custo total</Th>
                 </tr>
               </thead>
               <tbody>
@@ -221,14 +224,18 @@ function Bom() {
                     <Td align="right">{qtd(l.quantidade)}</Td>
                     <Td>{l.unidade ?? "—"}</Td>
                     <Td align="right">{moneyPreciso(l.custoUnitario)}</Td>
+                    <Td align="right">{money(l.custoTotal)}</Td>
+                    <Td align="right">{moneyPreciso((l.custoTotal ?? 0) * premissas.perdaMp)}</Td>
                     <Td align="right" className="font-semibold">
-                      {money(l.custoTotal)}
+                      {money((l.custoTotal ?? 0) * (1 + premissas.perdaMp))}
                       {l.problemas.length ? <span className="ml-1 text-destructive" title={l.problemas.map(descricaoProblema).join(" ")}>!</span> : null}
                     </Td>
                   </tr>
                 ))}
                 <tr className="bg-table-total font-bold">
                   <Td>Total de matéria-prima</Td><Td /><Td /><Td /><Td />
+                  <Td align="right">{money(custoMP.materiais)}</Td>
+                  <Td align="right">{money(custoMP.perda)}</Td>
                   <Td align="right">{money(totalAtual)}</Td>
                 </tr>
               </tbody>

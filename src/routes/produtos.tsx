@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { categoriaDoProduto } from "@/data";
 import { money, qtd } from "@/lib/format";
 import { usePrototype } from "@/state/prototype";
-import { custoProducao, precoRapido, totalMP } from "@/lib/pricing";
+import { custoProducao, precoRapido, custoMPComPerda } from "@/lib/pricing";
 import { nomeTipoVenda } from "@/lib/premissas";
 import { volumeConcreto } from "@/lib/volume-concreto";
 import { custoM3Calculado, despesaUtilizadaRateio, gastoTotalProduto } from "@/lib/custo-m3";
@@ -52,13 +52,13 @@ function Produtos() {
           volume,
           gastoTotal: gastoTotalProduto(custoM3, volume),
           componentes: itens.length,
-          custoMP: itens.length ? totalMP(itens) : null,
+          custoMP: itens.length ? custoMPComPerda(itens, premissas.perdaMp).total : null,
           producao: custoProducao(p.full, baseIndustrial),
           cenario: cenarioProduto(p.full),
           preco: precoRapido(p.full, "Venda Normal", { itensMP: itens, base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }),
         };
       }),
-    [produtos, margemProduto, premissas.fatorAguaCimento, premissas.densidadeConcreto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual, custoM3],
+    [produtos, margemProduto, premissas.perdaMp, premissas.fatorAguaCimento, premissas.densidadeConcreto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual, custoM3],
   );
 
   const categorias = useMemo(
@@ -140,7 +140,7 @@ function Produtos() {
                 <Th fonte="Identificada pela descrição do produto.">Família</Th>
                 <Th align="right" fonte="Volume aproximado por peça, igual ao de Estruturas/BOM: cimento, areia e brita da estrutura explodida mais água pelo fator água/cimento, divididos pela densidade do concreto adensado de Premissas Precificação.">Volume (m³)</Th>
                 <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Comp.</Th>
-                <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × custo unitário da aba Insumos.">Custo MP</Th>
+                <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × CMC Omie da aba Matéria-prima e Insumos + perda de cada componente (índice de Premissas Precificação). É o mesmo valor usado no preço.">Custo MP</Th>
                 <Th align="right" fonte="Horas do roteiro × custo por hora do setor, da aba Centro de Custos.">Custo prod.</Th>
                 <Th align="right" fonte="Custo do m³ calculado em Premissas Precificação (gasto utilizado rateio ÷ capacidade fabril mensal) × volume aproximado desta peça. Usa os valores completos antes de arredondar; não altera o preço.">Gasto total</Th>
                 <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação; comissão, inadimplência e perda vêm da aba Premissas Precificação.">Preço</Th>

@@ -42,6 +42,23 @@ export function totalMP(itens: ItemMP[]): number {
   return itens.reduce((s, i) => s + (isNum(i.custoTotal) ? i.custoTotal : 0), 0);
 }
 
+/**
+ * Custo de matéria-prima do produto: para cada componente,
+ * quantidade × CMC Omie + perda do componente (índice de Premissas Precificação).
+ * É a única conta usada no preço, em Produtos e em Estruturas/BOM.
+ */
+export function custoMPComPerda(itens: ItemMP[], perdaMp: number): { materiais: number; perda: number; total: number } {
+  const indice = Number.isFinite(perdaMp) && perdaMp > 0 ? perdaMp : 0;
+  let materiais = 0;
+  let perda = 0;
+  for (const i of itens) {
+    const custo = isNum(i.custoTotal) ? i.custoTotal : 0;
+    materiais += custo;
+    perda += custo * indice;
+  }
+  return { materiais, perda, total: materiais + perda };
+}
+
 export function custoMPOriginal(produto: string): number | null {
   const itens = bomExplodidaDoProduto(produto);
   return itens.length ? totalMP(itens) : null;
@@ -189,9 +206,7 @@ export function parametrosPadrao() {
  * O frete de entrega é somado depois, por não ser proporcional ao preço.
  */
 export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
-  const custoMateriais = totalMP(e.itensMP);
-  const perdaMP = custoMateriais * (e.perdaMp ?? 0);
-  const custoMP = custoMateriais + perdaMP;
+  const { perda: perdaMP, total: custoMP } = custoMPComPerda(e.itensMP, e.perdaMp ?? 0);
   const producao = producaoCorrigida(e.produto, e.base);
   const regra = regraTributaria(e.produto, e.cenario);
   const frete = e.frota ? fretePorPeca(e.km, e.pecasPorEntrega, parametros.fatorFrete) : 0;

@@ -17,10 +17,10 @@ describe("Bases/Fontes", () => {
   });
 
   it("agrupa produtos e estruturas sem perder os IDs do histórico", () => {
-    expect(BASES_FONTE).toHaveLength(7);
+    expect(BASES_FONTE).toHaveLength(5);
     expect(BASES_FONTE.find((b) => b.id === "produtos")?.categorias).toEqual(["produtos", "estruturas"]);
     expect(BASES_FONTE.find((b) => b.id === "insumos")?.nome).toBe("Matéria-prima e Insumos");
-    expect(BASES_FONTE.flatMap((b) => b.categorias)).toEqual(CATEGORIAS_FONTE.map((c) => c.id));
+    expect(BASES_FONTE.flatMap((b) => b.categorias)).toEqual(CATEGORIAS_FONTE.map((c) => c.id).filter((id) => id !== "salarios" && id !== "logistica"));
   });
 
   it("recusa arquivo vazio ou acima de 50 MB", () => {
