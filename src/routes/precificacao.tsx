@@ -17,6 +17,7 @@ import {
   Eye,
   ShieldCheck,
   LoaderCircle,
+  Percent,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DESCONTO_INICIAL, limitarDesconto, precoComDesconto, tetoValido } from "@/lib/descontos";
@@ -105,19 +106,6 @@ function Precificacao() {
   const margemSalva = margemProduto(selecionado) * 100;
   const margem = margemEditada?.produto === selecionado ? margemEditada.valor : margemSalva;
   const setMargem = (valor: number) => setMargemEditada({ produto: selecionado, valor });
-  const [salvandoMargem, setSalvandoMargem] = useState(false);
-  async function salvarMargem() {
-    setSalvandoMargem(true);
-    try {
-      await salvarMargemProduto(selecionado, margem / 100);
-      setMargemEditada(null);
-      toast.success("Margem do produto salva.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível salvar a margem.");
-    } finally {
-      setSalvandoMargem(false);
-    }
-  }
   // Comissão (por família), inadimplência e perda vêm da aba Premissas Precificação.
   const { comissao, inadimplencia, perdaMp, naoQualidade } = premissasProduto(selecionado);
   const despesasPct = (despesasPercentual ?? padrao.despesas) * 100;
@@ -134,16 +122,26 @@ function Precificacao() {
   const desconto = limitarDesconto(descontoEditado?.produto === selecionado ? descontoEditado.valor : DESCONTO_INICIAL, teto);
   const [tetoEditado, setTetoEditado] = useState<{ produto: string; valor: number } | null>(null);
   const tetoRascunho = tetoEditado?.produto === selecionado ? tetoEditado.valor : teto * 100;
-  const [salvandoTeto, setSalvandoTeto] = useState(false);
-  async function salvarTeto() {
-    setSalvandoTeto(true);
+  const margemMudou = margem !== margemSalva;
+  const tetoMudou = tetoRascunho !== teto * 100;
+  const [salvandoParametros, setSalvandoParametros] = useState(false);
+  async function salvarParametros() {
+    setSalvandoParametros(true);
     try {
-      await salvarTetoDesconto(selecionado, tetoRascunho / 100);
-      setTetoEditado(null);
-      toast.success("Teto de desconto salvo.");
+      if (margemMudou) {
+        await salvarMargemProduto(selecionado, margem / 100);
+        setMargemEditada(null);
+      }
+      if (tetoMudou) {
+        await salvarTetoDesconto(selecionado, tetoRascunho / 100);
+        setTetoEditado(null);
+      }
+      toast.success("Parâmetros do produto salvos.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível salvar o teto.");
-    } finally { setSalvandoTeto(false); }
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar os parâmetros.");
+    } finally {
+      setSalvandoParametros(false);
+    }
   }
   const [copiado, setCopiado] = useState(false);
   const categorias = useMemo(() => Array.from(new Set(produtos.map((p) => categoriaDoProduto(p.full)))).sort(), [produtos]);
@@ -567,45 +565,35 @@ function Precificacao() {
           ) : null}
 
           {veDetalhes ? (
-          <section aria-label="Condições comerciais" aria-busy={salvandoMargem}>
-            <fieldset disabled={salvandoMargem || sincronizando} className="min-w-0">
-            <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Margem do produto · editável</p>
+          <section aria-label="Condições comerciais" aria-busy={salvandoParametros}>
+            <fieldset disabled={salvandoParametros || sincronizando} className="min-w-0">
+            <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Parâmetros do produto · editáveis</p>
             <div className="grid gap-2.5 sm:grid-cols-3">
               {[
-                { label: "Margem de lucro", value: margem, setValue: setMargem, Icon: BadgeDollarSign, fonte: "Margem individual do produto; sem ela, vale a margem da família em Premissas Precificação. A alteração fica gravada, e registrada em Logs e Controle, depois de Salvar margem do produto." },
-              ].map(({ label, value, setValue, Icon, fonte }) => (
+                { label: "Margem de lucro", value: margem, setValue: setMargem, max: 99.99, Icon: BadgeDollarSign, fonte: "Margem individual do produto; sem ela, vale a margem da família em Premissas Precificação. A alteração fica gravada, e registrada em Logs e Controle, depois de Salvar parâmetros." },
+                { label: "Teto de desconto", value: tetoRascunho, setValue: (valor: number) => setTetoEditado({ produto: selecionado, valor }), max: 30, Icon: Percent, fonte: "Desconto máximo que o vendedor pode dar neste produto, de 0% a 30%. A alteração fica gravada, e registrada em Logs e Controle, depois de Salvar parâmetros." },
+              ].map(({ label, value, setValue, max, Icon, fonte }) => (
                 <label key={label} className="rounded-md border border-green bg-card px-3 py-2.5 shadow-panel">
                   <span className="flex items-center gap-1.5 text-[11px] font-bold text-accent-foreground uppercase"><Icon className="size-3.5" />{label}<Fonte texto={fonte} /></span>
                   <span className="mt-2 flex items-center gap-2">
                     <Button type="button" size="icon" variant="outline" aria-label={`Diminuir ${label}`} onClick={(e) => { e.preventDefault(); setValue(Math.max(0, Math.round((value - 0.5) * 100) / 100)); setSalvo(null); }}><Minus className="size-4" /></Button>
                     <span className="relative flex-1">
-                      <input type="number" min="0" step="0.01" value={Number(value.toFixed(4))} onChange={(e) => { setValue(Number(e.target.value)); setSalvo(null); }} className="h-9 w-full rounded-sm border border-input bg-green-soft px-2.5 pr-7 text-right text-base font-black text-accent-foreground outline-none focus:ring-2 focus:ring-ring" />
+                      <input aria-label={`${label} (%)`} type="number" min="0" max={max} step="0.01" value={Number(value.toFixed(4))} onChange={(e) => { setValue(Math.min(max, Math.max(0, Number(e.target.value) || 0))); setSalvo(null); }} className="h-9 w-full rounded-sm border border-input bg-green-soft px-2.5 pr-7 text-right text-base font-black text-accent-foreground outline-none focus:ring-2 focus:ring-ring" />
                       <span className="pointer-events-none absolute top-2 right-2.5 text-xs font-bold text-accent-foreground">%</span>
                     </span>
-                    <Button type="button" size="icon" variant="outline" aria-label={`Aumentar ${label}`} onClick={(e) => { e.preventDefault(); setValue(Math.round((value + 0.5) * 100) / 100); setSalvo(null); }}><Plus className="size-4" /></Button>
+                    <Button type="button" size="icon" variant="outline" aria-label={`Aumentar ${label}`} onClick={(e) => { e.preventDefault(); setValue(Math.min(max, Math.round((value + 0.5) * 100) / 100)); setSalvo(null); }}><Plus className="size-4" /></Button>
                   </span>
                 </label>
               ))}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">Margem cadastrada: {pct(margemSalva / 100, 2)} · comissão e inadimplência vêm de Premissas Precificação</p>
-              <Button type="button" size="sm" onClick={salvarMargem} disabled={!autenticado || margem === margemSalva || !margemValida(margem / 100)}>
-                {salvandoMargem ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} Salvar margem do produto
+              <p className="text-xs text-muted-foreground">Margem cadastrada: {pct(margemSalva / 100, 2)} · teto cadastrado: {pct(teto, 2)} · comissão e inadimplência vêm de Premissas Precificação</p>
+              <Button type="button" size="sm" onClick={salvarParametros} disabled={!autenticado || (!margemMudou && !tetoMudou) || !margemValida(margem / 100) || !tetoValido(tetoRascunho / 100)}>
+                {salvandoParametros ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} Salvar parâmetros
               </Button>
             </div>
             </fieldset>
           </section>
-          ) : null}
-
-          {veDetalhes ? (
-            <section aria-label="Teto de desconto" className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
-              <label className="text-xs font-semibold text-foreground">Teto de desconto do produto (%)
-                <input aria-label="Teto de desconto do produto (%)" type="number" min="0" max="30" step="0.5" value={tetoRascunho} disabled={sincronizando || salvandoTeto} onChange={(e) => setTetoEditado({ produto: selecionado, valor: Math.min(30, Math.max(0, Number(e.target.value) || 0)) })} className="mt-1 block h-9 w-32 rounded-sm border border-input bg-background px-2 text-sm outline-none focus:border-ring" />
-              </label>
-              <Button type="button" size="sm" variant="outline" onClick={salvarTeto} disabled={sincronizando || salvandoTeto || !autenticado || tetoRascunho === teto * 100 || !tetoValido(tetoRascunho / 100)}>
-                {salvandoTeto ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} Salvar teto do produto
-              </Button>
-            </section>
           ) : null}
 
           {r.bloqueios.length ? (
