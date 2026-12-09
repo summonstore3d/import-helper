@@ -5,6 +5,7 @@ import { parametros } from "@/data";
 import { money, moneyPreciso, qtd } from "@/lib/format";
 import { custoMPOriginal, totalMP } from "@/lib/pricing";
 import { descricaoProblema } from "@/lib/correcoes";
+import { volumeConcreto } from "@/lib/volume-concreto";
 import { usePrototype } from "@/state/prototype";
 import { EmptyNote, KPI, PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 
@@ -148,13 +149,16 @@ function SearchSelect({
 function Bom() {
   const { produto } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { itensBom, itensBomExplodidos, catalogo: produtos } = usePrototype();
+  const { itensBom, itensBomExplodidos, catalogo: produtos, premissas } = usePrototype();
 
   const selecionado = produto && produtos.some((p) => p.full === produto) ? produto : parametros.produtoExemplo;
   const itens = itensBom(selecionado);
   const explodidos = itensBomExplodidos(selecionado);
   const totalAtual = totalMP(explodidos);
   const original = custoMPOriginal(selecionado);
+  const volume = volumeConcreto(explodidos, premissas.fatorAguaCimento, premissas.densidadeConcreto);
+  const semPremissa = !(premissas.fatorAguaCimento > 0) || !(premissas.densidadeConcreto > 0);
+  const kg = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kg`;
 
   return (
     <>
@@ -230,6 +234,34 @@ function Bom() {
               </tbody>
             </table>
           </div>
+        )}
+      </Panel>
+
+      <Panel
+        className="mt-4 max-w-md"
+        titulo="Volume aproximado de concreto"
+        subtitulo="Por unidade do produto"
+        fonte="Cimento e agregados (areia e brita) da estrutura acima, mais a água pelo fator de água/cimento, divididos pela densidade do concreto adensado; fator e densidade vêm da aba Premissas Precificação. Aço, anéis e espaçadores não entram."
+      >
+        {volume ? (
+          <div data-testid="volume-concreto">
+            <p className="text-2xl font-bold text-foreground tabular-nums">
+              {volume.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m³
+            </p>
+            <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <dt>Cimento</dt><dd className="text-right tabular-nums">{kg(volume.cimentoKg)}</dd>
+              <dt>Areia e brita</dt><dd className="text-right tabular-nums">{kg(volume.agregadosKg)}</dd>
+              <dt>Água (fator {premissas.fatorAguaCimento.toLocaleString("pt-BR")} × cimento)</dt><dd className="text-right tabular-nums">{kg(volume.aguaKg)}</dd>
+              <dt className="font-semibold text-foreground">Massa de concreto</dt><dd className="text-right font-semibold text-foreground tabular-nums">{kg(volume.massaKg)}</dd>
+              <dt>Densidade do concreto adensado</dt><dd className="text-right tabular-nums">{premissas.densidadeConcreto.toLocaleString("pt-BR")} kg/m³</dd>
+            </dl>
+          </div>
+        ) : (
+          <EmptyNote>
+            {semPremissa
+              ? "Informe o fator de água/cimento e a densidade do concreto adensado em Premissas Precificação para calcular o volume."
+              : "Este produto não tem cimento em kg na estrutura, então o volume não pode ser calculado."}
+          </EmptyNote>
         )}
       </Panel>
 
