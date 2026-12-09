@@ -32,7 +32,7 @@ const nav = [
   { to: "/produtos", label: "Produtos", icon: Package },
   { to: "/insumos", label: "Matéria-prima e Insumos", icon: Boxes },
   { to: "/bom", label: "Estruturas / BOM", icon: Network },
-  { to: "/centro-de-custos", label: "Centro de Custos", icon: Factory },
+  { to: "/centro-de-custos", label: "Custeio ABC", icon: Factory },
   { to: "/logistica", label: "Logística", icon: Truck },
   { to: "/despesas", label: "Despesas", icon: Receipt },
   { to: "/salarios", label: "Salários", icon: Users },
