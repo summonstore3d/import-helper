@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { categoriaDoProduto } from "@/data";
 import { capacidadeValida, comissaoDaFamilia, descontoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
 import { cenarioSugerido, type Cenario } from "@/lib/pricing";
-import { pct, qtd } from "@/lib/format";
+import { money, pct, qtd } from "@/lib/format";
+import { custoM3Calculado, despesaUtilizadaRateio } from "@/lib/custo-m3";
 import { TETO_MAXIMO, tetoMaisFrequente, tetoValido } from "@/lib/descontos";
 import { usePrototype } from "@/state/prototype";
 import { Fonte } from "@/components/Fonte";
@@ -57,7 +58,7 @@ function CampoPct({ rotulo, valor, aoMudar, desabilitado, id, teto, centro }: { 
 }
 
 function PremissasPrecificacao() {
-  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto } = usePrototype();
+  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, planilhaDespesas, comparativoDespesas } = usePrototype();
 
   const familias = useMemo(() => {
     const mapa = new Map<string, { produtos: number; comMargemPropria: number; tipos: Map<Cenario, number>; tetos: number[] }>();
@@ -117,6 +118,8 @@ function PremissasPrecificacao() {
     && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao) && (f.desconto === undefined || tetoValido(f.desconto)));
   const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
   const bloqueado = sincronizando || salvando;
+  const despesaRateio = despesaUtilizadaRateio(planilhaDespesas);
+  const custoM3 = custoM3Calculado(despesaRateio, novas.capacidadeM3);
 
   async function salvar() {
     setSalvando(true);
@@ -223,7 +226,18 @@ function PremissasPrecificacao() {
             </span>
             <CampoPct id="nao-qualidade" rotulo="Custo da não qualidade (%)" valor={rascunho.naoQualidade} aoMudar={(v) => mudar({ naoQualidade: v })} desabilitado={bloqueado} />
           </label>
-          <CampoReferencia id="capacidade-m3" titulo="Capacidade fabril em m³" descricao="Volume que a fábrica consegue produzir por mês. Fica registrada como referência e não altera o preço." rotulo="Capacidade fabril (m³ por mês)" unidade="m³/mês" passo="1" valor={rascunho.capacidadeM3} valido={capacidadeValida(novas.capacidadeM3)} aoMudar={(v) => mudar({ capacidadeM3: v })} desabilitado={bloqueado} />
+          <CampoReferencia id="capacidade-m3" titulo="Capacidade fabril em m³" descricao="Volume que a fábrica consegue produzir por mês." rotulo="Capacidade fabril (m³ por mês)" unidade="m³/mês" passo="1" valor={rascunho.capacidadeM3} valido={capacidadeValida(novas.capacidadeM3)} aoMudar={(v) => mudar({ capacidadeM3: v })} desabilitado={bloqueado} />
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Despesa média 4 Sigma <Fonte texto="Aba Despesas: média aritmética dos percentuais mensais dentro de média ±2 desvios-padrão populacionais (intervalo total de 4 sigma), sem contas já incluídas no frete." /></span>
+            <output aria-label="Despesa média 4 Sigma" className="text-right text-sm font-bold tabular-nums text-foreground">{comparativoDespesas.mesesConsiderados > 0 ? pct(comparativoDespesas.mediaFiltrada, 4) : "Sem meses válidos"}</output>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <span className="min-w-0">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Custo do m³ calculado <Fonte texto="Despesa utilizada rateio da Planilha de origem na aba Despesas, propagada em Bases/Fontes, dividida pela capacidade fabril mensal informada nesta aba. Não altera o preço dos produtos." /></span>
+              <span className="block text-xs text-muted-foreground">{despesaRateio === null ? "Despesa utilizada rateio não encontrada na planilha propagada." : `${money(despesaRateio)} ÷ ${capacidadeValida(novas.capacidadeM3) ? qtd(novas.capacidadeM3) : "—"} m³/mês`}</span>
+            </span>
+            <output aria-label="Custo do m³ calculado" className="text-right text-sm font-bold tabular-nums text-foreground">{custoM3 !== null ? `${money(custoM3)}/m³` : despesaRateio === null ? "Sem despesa de rateio" : "Informe a capacidade"}</output>
+          </div>
           <CampoReferencia id="fator-agua-cimento" titulo="Fator de água/cimento" descricao="Quilos de água para cada quilo de cimento no concreto (por exemplo, 0,45). Fica registrado como referência e não altera o preço." rotulo="Fator de água/cimento" unidade="a/c" passo="0.01" valor={rascunho.fatorAguaCimento} valido={capacidadeValida(novas.fatorAguaCimento)} aoMudar={(v) => mudar({ fatorAguaCimento: v })} desabilitado={bloqueado} />
           <CampoReferencia id="densidade-concreto" titulo="Densidade do concreto adensado" descricao="Peso de um metro cúbico de concreto depois de adensado (por exemplo, 2400). Fica registrada como referência e não altera o preço." rotulo="Densidade do concreto adensado (kg/m³)" unidade="kg/m³" passo="1" valor={rascunho.densidadeConcreto} valido={capacidadeValida(novas.densidadeConcreto)} aoMudar={(v) => mudar({ densidadeConcreto: v })} desabilitado={bloqueado} />
         </Panel>

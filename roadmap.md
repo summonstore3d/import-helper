@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Acrescentar Despesa média 4 Sigma e custo por m³ (despesa utilizada no rateio ÷ capacidade fabril) às premissas fabris, com testes e conferência.
+
 - [x] Substituir a taxa ponderada pela média dos percentuais mensais dentro de média ±2 desvios-padrão e conferir Despesas e Precificação.
 
 - [x] Separar R$ 36.000 mensais da MOI em linha MOI logística excluída e amarela, incluindo futuras importações sem dedução duplicada.
