@@ -6,6 +6,7 @@ import { money, qtd } from "@/lib/format";
 import { usePrototype } from "@/state/prototype";
 import { custoProducao, precoRapido, totalMP } from "@/lib/pricing";
 import { nomeTipoVenda } from "@/lib/premissas";
+import { volumeConcreto } from "@/lib/volume-concreto";
 import { PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 
 export const Route = createFileRoute("/produtos")({
@@ -37,7 +38,7 @@ function Produtos() {
   const [categoria, setCategoria] = useState("TODAS");
   const [pagina, setPagina] = useState(0);
 
-  const { margemProduto, premissasProduto, cenarioProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos } = usePrototype();
+  const { margemProduto, premissas, premissasProduto, cenarioProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos } = usePrototype();
   const linhas = useMemo(
     () =>
       produtos.map((p) => {
@@ -45,6 +46,7 @@ function Produtos() {
         return {
           ...p,
           categoria: categoriaDoProduto(p.full),
+          volume: volumeConcreto(itens, premissas.fatorAguaCimento, premissas.densidadeConcreto)?.volumeM3 ?? null,
           componentes: itens.length,
           custoMP: itens.length ? totalMP(itens) : null,
           producao: custoProducao(p.full, baseIndustrial),
@@ -52,7 +54,7 @@ function Produtos() {
           preco: precoRapido(p.full, "Venda Normal", { itensMP: itens, base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }),
         };
       }),
-    [produtos, margemProduto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual],
+    [produtos, margemProduto, premissas.fatorAguaCimento, premissas.densidadeConcreto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual],
   );
 
   const categorias = useMemo(
@@ -119,6 +121,7 @@ function Produtos() {
               <col className="w-[5.25rem]" />
               <col />
               <col className="w-[7.5rem]" />
+              <col className="w-[5.5rem]" />
               <col className="w-[5.75rem]" />
               <col className="w-[7rem]" />
               <col className="w-[7.75rem]" />
@@ -130,6 +133,7 @@ function Produtos() {
                 <Th fonte="Cadastro de produtos (planilha, aba Lista de Produtos).">Código</Th>
                 <Th fonte="Cadastro de produtos (planilha, aba Lista de Produtos).">Descrição</Th>
                 <Th fonte="Identificada pela descrição do produto.">Família</Th>
+                <Th align="right" fonte="Volume aproximado por peça, igual ao de Estruturas/BOM: cimento, areia e brita da estrutura explodida mais água pelo fator água/cimento, divididos pela densidade do concreto adensado de Premissas Precificação.">Volume (m³)</Th>
                 <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Comp.</Th>
                 <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × custo unitário da aba Insumos.">Custo MP</Th>
                 <Th align="right" fonte="Horas do roteiro × custo por hora do setor, da aba Centro de Custos.">Custo prod.</Th>
@@ -143,6 +147,7 @@ function Produtos() {
                   <Td className="font-semibold">{l.codigo}</Td>
                   <Td className="truncate"><span title={l.descricao}>{l.descricao}</span></Td>
                   <Td className="truncate text-xs">{l.categoria}</Td>
+                  <Td align="right" className="tabular-nums">{l.volume === null ? "—" : l.volume.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</Td>
                   <Td align="right">{l.componentes ? qtd(l.componentes) : "—"}</Td>
                   <Td align="right">{l.custoMP === null ? "—" : money(l.custoMP)}</Td>
                   <Td align="right">{l.producao === null ? "—" : money(l.producao)}</Td>
