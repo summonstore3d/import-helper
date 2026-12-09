@@ -85,6 +85,13 @@
       "when": 1796819952423,
       "tag": "0011_fontes_margens_descontos",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796820620671,
+      "tag": "0012_proteger_premissas_precificacao",
+      "breakpoints": true
     }
   ]
 }

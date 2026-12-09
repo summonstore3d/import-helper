@@ -1,0 +1,186 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { LoaderCircle, RotateCcw, Save } from "lucide-react";
+import { toast } from "sonner";
+import { categoriaDoProduto } from "@/data";
+import { comissaoDaFamilia, margemDaFamilia, percentualValido, type Premissas } from "@/lib/premissas";
+import { pct, qtd } from "@/lib/format";
+import { usePrototype } from "@/state/prototype";
+import { Fonte } from "@/components/Fonte";
+import { KPI, PageHeader, Panel, Td, Th } from "@/components/ui-kit";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/premissas")({
+  head: () => ({
+    meta: [
+      { title: "Premissas Precificação — D'AGOSTINI" },
+      { name: "description", content: "Premissas fabris e comerciais do preço: perda de matéria-prima, margem e comissão por família e inadimplência." },
+      { property: "og:title", content: "Premissas Precificação — D'AGOSTINI" },
+      { property: "og:description", content: "Perda de matéria-prima, margem e comissão por família e inadimplência única." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: PremissasPrecificacao,
+});
+
+/** Rascunho em percentuais digitados (ex.: "25"), convertido em fração só ao salvar. */
+type Rascunho = { perdaMp: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string }> };
+
+const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
+const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
+
+function CampoPct({ rotulo, valor, aoMudar, desabilitado, id }: { rotulo: string; valor: string; aoMudar: (v: string) => void; desabilitado: boolean; id?: string }) {
+  const invalido = !percentualValido(emFracao(valor));
+  return (
+    <span className="relative inline-block w-28">
+      <input
+        id={id}
+        aria-label={rotulo}
+        aria-invalid={invalido}
+        type="number"
+        min="0"
+        max="99.99"
+        step="0.01"
+        inputMode="decimal"
+        value={valor}
+        disabled={desabilitado}
+        onChange={(e) => aoMudar(e.target.value)}
+        className={`h-9 w-full rounded-sm border bg-green-soft px-2.5 pr-7 text-right text-sm font-bold text-accent-foreground tabular-nums outline-none focus:ring-2 focus:ring-ring ${invalido ? "border-destructive" : "border-input"}`}
+      />
+      <span className="pointer-events-none absolute top-2 right-2.5 text-xs font-bold text-accent-foreground">%</span>
+    </span>
+  );
+}
+
+function PremissasPrecificacao() {
+  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado } = usePrototype();
+
+  const familias = useMemo(() => {
+    const mapa = new Map<string, { produtos: number; comMargemPropria: number }>();
+    for (const p of catalogo) {
+      const nome = categoriaDoProduto(p.full);
+      const f = mapa.get(nome) ?? { produtos: 0, comMargemPropria: 0 };
+      f.produtos += 1;
+      if (Math.abs(margemProduto(p.full) - margemDaFamilia(premissas, nome)) > 1e-9) f.comMargemPropria += 1;
+      mapa.set(nome, f);
+    }
+    return [...mapa.entries()].map(([nome, f]) => ({ nome, ...f })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [catalogo, margemProduto, premissas]);
+
+  const doSalvo = (): Rascunho => ({
+    perdaMp: emTexto(premissas.perdaMp),
+    inadimplencia: emTexto(premissas.inadimplencia),
+    familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)) }])),
+  });
+  const [editado, setEditado] = useState<Rascunho | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const rascunho = editado ?? doSalvo();
+  const mudar = (parte: Partial<Rascunho>) => setEditado({ ...rascunho, ...parte });
+  const mudarFamilia = (nome: string, campo: "margem" | "comissao", valor: string) =>
+    mudar({ familias: { ...rascunho.familias, [nome]: { margem: rascunho.familias[nome]?.margem ?? "", comissao: rascunho.familias[nome]?.comissao ?? "", [campo]: valor } } });
+
+  const novas: Premissas = {
+    perdaMp: emFracao(rascunho.perdaMp),
+    inadimplencia: emFracao(rascunho.inadimplencia),
+    familias: Object.fromEntries(Object.entries(rascunho.familias).map(([nome, f]) => [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao) }])),
+  };
+  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.inadimplencia)
+    && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao));
+  const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
+  const bloqueado = sincronizando || salvando;
+
+  async function salvar() {
+    setSalvando(true);
+    try {
+      // Mantém as famílias gravadas que hoje não têm produto no catálogo.
+      const total = await salvarPremissas({ ...novas, familias: { ...premissas.familias, ...novas.familias } });
+      setEditado(null);
+      toast.success(total ? `Premissas salvas — ${total} ${total === 1 ? "alteração registrada" : "alterações registradas"} em Logs e Controle.` : "Nenhuma alteração para salvar.");
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar as premissas.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        titulo="Premissas Precificação"
+        fonte="Premissas definidas aqui por Administrador e Gerente; valem para todos os produtos e entram no preço da aba Precificação. Cada alteração fica em Logs e Controle."
+        descricao="Premissas fabris e comerciais que entram no preço de todos os produtos. A margem também pode ser ajustada produto a produto na aba Precificação."
+        acoes={
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditado(null)} disabled={!alterado || bloqueado}>
+              <RotateCcw className="size-4" /> Descartar
+            </Button>
+            <Button type="button" size="sm" onClick={salvar} disabled={!alterado || !valido || bloqueado || !autenticado}>
+              {salvando ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} Salvar premissas
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <KPI rotulo="Perda de matéria-prima" valor={pct(premissas.perdaMp, 2)} detalhe="Acréscimo no custo de materiais" fonte="Premissa fabril gravada nesta aba." />
+        <KPI rotulo="Inadimplência" valor={pct(premissas.inadimplencia, 2)} detalhe="Única para todos os produtos" fonte="Premissa comercial gravada nesta aba." />
+        <KPI rotulo="Famílias" valor={qtd(familias.length)} detalhe={`${qtd(catalogo.length)} produtos no catálogo`} fonte="Famílias dos produtos cadastrados na aba Produtos." />
+      </div>
+
+      <fieldset disabled={bloqueado} className="min-w-0 space-y-4">
+        <Panel titulo="Premissas fabris" subtitulo="Valem para todos os produtos" fonte="Percentual informado nesta aba; multiplica o custo de matéria-prima e insumos da estrutura de cada produto.">
+          <label htmlFor="perda-mp" className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-foreground">Perda de matéria-prima e insumos</span>
+              <span className="block text-xs text-muted-foreground">Acresce o custo de materiais de cada produto: custo × (1 + perda). Com 0% nada muda.</span>
+            </span>
+            <CampoPct id="perda-mp" rotulo="Perda de matéria-prima e insumos (%)" valor={rascunho.perdaMp} aoMudar={(v) => mudar({ perdaMp: v })} desabilitado={bloqueado} />
+          </label>
+        </Panel>
+
+        <Panel titulo="Premissas comerciais" subtitulo="Inadimplência única; margem e comissão por família" fonte="Percentuais informados nesta aba; a família de cada produto é a mesma da aba Produtos." bodyClassName="p-0">
+          <label htmlFor="inadimplencia" className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-foreground">Inadimplência</span>
+              <span className="block text-xs text-muted-foreground">Um único percentual para todos os produtos.</span>
+            </span>
+            <CampoPct id="inadimplencia" rotulo="Inadimplência (%)" valor={rascunho.inadimplencia} aoMudar={(v) => mudar({ inadimplencia: v })} desabilitado={bloqueado} />
+          </label>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr>
+                  <Th fonte="Família do produto, a mesma da aba Produtos.">Família</Th>
+                  <Th align="right" fonte="Produtos cadastrados nesta família.">Produtos</Th>
+                  <Th align="right" fonte="Margem usada pelos produtos da família que não têm margem própria.">Margem da família</Th>
+                  <Th align="right" fonte="Produtos cuja margem individual, gravada na aba Precificação, é diferente da margem da família.">Com margem própria</Th>
+                  <Th align="right" fonte="Comissão aplicada a todos os produtos da família.">Comissão</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {familias.map((f) => (
+                  <tr key={f.nome} className="odd:bg-secondary/30" data-testid={`familia-${f.nome}`}>
+                    <Td className="font-semibold">{f.nome}</Td>
+                    <Td align="right">{qtd(f.produtos)}</Td>
+                    <Td align="right">
+                      <CampoPct rotulo={`Margem da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.margem ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "margem", v)} desabilitado={bloqueado} />
+                    </Td>
+                    <Td align="right" className="text-muted-foreground">{f.comMargemPropria ? qtd(f.comMargemPropria) : "—"}</Td>
+                    <Td align="right">
+                      <CampoPct rotulo={`Comissão da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.comissao ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "comissao", v)} desabilitado={bloqueado} />
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="flex items-center gap-1.5 border-t border-border px-4 py-3 text-xs text-muted-foreground">
+            A margem da família vale para os produtos sem margem própria; a margem individual continua sendo editada na aba Precificação.
+            <Fonte texto="Regra de precedência: margem individual do produto, depois margem da família." />
+          </p>
+        </Panel>
+      </fieldset>
+    </>
+  );
+}

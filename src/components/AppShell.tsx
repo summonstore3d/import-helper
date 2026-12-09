@@ -18,6 +18,7 @@ import {
   Lock,
   ShieldCheck,
   FolderArchive,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ const nav = [
   { to: "/despesas", label: "Despesas", icon: Receipt },
   { to: "/salarios", label: "Salários", icon: Users },
   { to: "/impostos", label: "Impostos", icon: Landmark },
+  { to: "/premissas", label: "Premissas Precificação", icon: SlidersHorizontal },
   { to: "/precificacao", label: "Precificação", icon: Calculator },
   { to: "/historico", label: "Histórico", icon: History },
   { to: "/auditoria", label: "Logs e Controle", icon: FileClock },

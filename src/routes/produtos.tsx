@@ -35,7 +35,7 @@ function Produtos() {
   const [categoria, setCategoria] = useState("TODAS");
   const [pagina, setPagina] = useState(0);
 
-  const { margemProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos } = usePrototype();
+  const { margemProduto, premissasProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos } = usePrototype();
   const linhas = useMemo(
     () =>
       produtos.map((p) => {
@@ -47,10 +47,10 @@ function Produtos() {
           custoMP: itens.length ? totalMP(itens) : null,
           producao: custoProducao(p.full, baseIndustrial),
           cenario: cenarioSugerido(p.full),
-          preco: precoRapido(p.full, "Venda Normal", { itensMP: itens, base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full) }),
+          preco: precoRapido(p.full, "Venda Normal", { itensMP: itens, base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }),
         };
       }),
-    [produtos, margemProduto, itensBom, baseIndustrial, despesasPercentual],
+    [produtos, margemProduto, premissasProduto, itensBom, baseIndustrial, despesasPercentual],
   );
 
   const categorias = useMemo(
@@ -121,7 +121,7 @@ function Produtos() {
                 <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Componentes</Th>
                 <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × custo unitário da aba Insumos.">Custo MP</Th>
                 <Th align="right" fonte="Horas do roteiro × custo por hora do setor, da aba Centro de Custos.">Custo produção</Th>
-                <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação.">Preço ({"cenário sugerido"})</Th>
+                <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação; comissão, inadimplência e perda vêm da aba Premissas Precificação.">Preço ({"cenário sugerido"})</Th>
                 <Th align="center">Ações</Th>
               </tr>
             </thead>

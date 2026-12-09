@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { alteracoesPremissas, lerPremissas, premissasDoProduto, premissasPadrao, margemDaFamilia } from "./premissas";
+import { margemDoProduto } from "./margens";
+import { calcularPreco, parametrosPadrao } from "./pricing";
+import { bomExplodidaDoProduto } from "./pricing";
+
+const TUBO = "TB004 - TUBO DN 300 X 2000 X 50 PBJE EA2";
+
+describe("premissas de precificação", () => {
+  it("começa sem perda, com inadimplência única de 1% e margem 25% / comissão 1% em toda família", () => {
+    const p = premissasPadrao();
+    expect(p.perdaMp).toBe(0);
+    expect(p.inadimplencia).toBe(0.01);
+    expect(margemDaFamilia(p, "TUBO")).toBe(0.25);
+    expect(premissasDoProduto(p, TUBO)).toEqual({ perdaMp: 0, inadimplencia: 0.01, comissao: 0.01 });
+  });
+
+  it("ignora valores inválidos gravados", () => {
+    const p = lerPremissas({ perdaMp: 2, inadimplencia: "x", familias: { TUBO: { margem: 0.3, comissao: -1 }, ANEL: { margem: 5 } } });
+    expect(p).toEqual({ perdaMp: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
+  });
+
+  it("comissão vem da família do produto e a inadimplência é a mesma para todos", () => {
+    const p = lerPremissas({ inadimplencia: 0.02, familias: { TUBO: { comissao: 0.03 } } });
+    expect(premissasDoProduto(p, TUBO).comissao).toBe(0.03);
+    expect(premissasDoProduto(p, "AN002 - ANEL DE CONCRETO 600").comissao).toBe(0.01);
+    expect(premissasDoProduto(p, "AN002 - ANEL DE CONCRETO 600").inadimplencia).toBe(0.02);
+  });
+
+  it("margem individual do produto vence a margem da família", () => {
+    expect(margemDoProduto(TUBO, {}, 0.3)).toBe(0.3);
+    expect(margemDoProduto(TUBO, { TB004: 0.2 }, 0.3)).toBe(0.2);
+  });
+
+  it("perda de matéria-prima acresce só o custo de materiais", () => {
+    const padrao = parametrosPadrao();
+    const base = { produto: TUBO, cenario: "Venda com Base Reduzida" as const, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, comissao: 0.01, inadimplencia: 0.01, despesas: 0.2, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega };
+    const sem = calcularPreco(base);
+    const com = calcularPreco({ ...base, perdaMp: 0.05 });
+    expect(sem.perdaMP).toBe(0);
+    expect(com.custoMP).toBeCloseTo(sem.custoMP * 1.05, 6);
+    expect(com.perdaMP).toBeCloseTo(sem.custoMP * 0.05, 6);
+    expect(com.custoProducao).toBe(sem.custoProducao);
+    expect(com.preco ?? 0).toBeGreaterThan(sem.preco ?? 0);
+  });
+
+  it("gera uma linha de log por premissa alterada", () => {
+    const antes = premissasPadrao();
+    const depois = lerPremissas({ perdaMp: 0.03, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3, comissao: 0.01 } } });
+    expect(alteracoesPremissas(antes, depois)).toEqual([
+      { registro: "Premissas fabris", campo: "Perda de matéria-prima e insumos", valorAnterior: "0%", valorNovo: "3%" },
+      { registro: "Família TUBO", campo: "Margem da família", valorAnterior: "25%", valorNovo: "30%" },
+    ]);
+  });
+});

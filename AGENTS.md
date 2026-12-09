@@ -44,3 +44,5 @@
 - Group archive categories for display through `BASES_FONTE`, retaining legacy category IDs and paths so existing files remain accessible without database changes.
 
 - The Auditor's manual cycle (`auditarAgora` in `src/state/auditor.tsx`) reloads shared state through `recarregar()` — which skips the reload while local writes are pending, so unsaved edits are never overwritten — then always appends an execution marked `manual`; automatic runs append only when the report signature changes.
+
+- Pricing assumptions (loss, family margin/commission, default rate): rules in `src/lib/AGENTS.md`; price callers spread `premissasProduto()`.

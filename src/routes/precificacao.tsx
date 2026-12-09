@@ -10,10 +10,8 @@ import {
   Download,
   Factory,
   Minus,
-  Percent,
   Plus,
   Search,
-  ShieldAlert,
   WalletCards,
   Save,
   Eye,
@@ -72,6 +70,7 @@ function Precificacao() {
     tetoDescontoProduto,
     salvarTetoDesconto,
     margemProduto,
+    premissasProduto,
     salvarMargemProduto,
     sincronizando,
     itensBomExplodidos: itensBom,
@@ -113,8 +112,8 @@ function Precificacao() {
       setSalvandoMargem(false);
     }
   }
-  const [comissao, setComissao] = useState(padrao.comissao * 100);
-  const [inadimplencia, setInadimplencia] = useState(padrao.inadimplencia * 100);
+  // Comissão (por família), inadimplência e perda vêm da aba Premissas Precificação.
+  const { comissao, inadimplencia, perdaMp } = premissasProduto(selecionado);
   const despesasPct = (despesasPercentual ?? padrao.despesas) * 100;
 
   const [salvo, setSalvo] = useState<string | null>(null);
@@ -158,8 +157,9 @@ function Precificacao() {
     cenario,
     itensMP: itens,
     margem: margem / 100,
-    comissao: comissao / 100,
-    inadimplencia: inadimplencia / 100,
+    comissao,
+    inadimplencia,
+    perdaMp,
     despesas: despesasPct / 100,
     frota: false,
     km: padrao.km,
@@ -186,8 +186,9 @@ function Precificacao() {
               cenario,
               itensMP: itens,
               margem: margem / 100,
-              comissao: comissao / 100,
-              inadimplencia: inadimplencia / 100,
+              comissao,
+              inadimplencia,
+    perdaMp,
               despesas: taxa,
               frota: false,
               km: padrao.km,
@@ -200,10 +201,12 @@ function Precificacao() {
     precoPorMetodo[0]?.preco !== null && precoPorMetodo[1]?.preco != null
       ? (precoPorMetodo[0]?.preco ?? 0) - (precoPorMetodo[1]?.preco ?? 0)
       : null;
+  const baseMP = perdaMp > 0 ? `${qtd(itens.length)} componentes + perda de ${pct(perdaMp, 2)} (${money(r.perdaMP)})` : `${qtd(itens.length)} componentes`;
+  const baseComissao = `Premissas Precificação — família ${categoriaDoProduto(selecionado)}`;
   const linhasMemoria: { rotulo: string; base: string; valor: string; tipo?: "total" | "grupo" }[] = [
     {
       rotulo: "1. Matéria-prima (BOM)",
-      base: `${qtd(itens.length)} componentes`,
+      base: baseMP,
       valor: money(r.custoMP),
     },
     {
@@ -252,9 +255,9 @@ function Precificacao() {
           )}) ÷ RBT12`,
       valor: pct(r.impostos, 2),
     },
-    { rotulo: "5. Comissão", base: "Parâmetro comercial", valor: pct(r.comissao, 2) },
-    { rotulo: "6. Inadimplência", base: "Parâmetro comercial", valor: pct(r.inadimplencia, 2) },
-    { rotulo: "7. Margem de lucro", base: "Parâmetro comercial", valor: pct(r.margem, 2) },
+    { rotulo: "5. Comissão", base: baseComissao, valor: pct(r.comissao, 2) },
+    { rotulo: "6. Inadimplência", base: "Premissas Precificação — única para todos", valor: pct(r.inadimplencia, 2) },
+    { rotulo: "7. Margem de lucro", base: "Margem do produto", valor: pct(r.margem, 2) },
     {
       rotulo: "Soma dos percentuais",
       base: "3 + 4 + 5 + 6 + 7",
@@ -279,7 +282,7 @@ function Precificacao() {
 
   /** Mesma memória de cálculo da tela, com valores numéricos para o Excel. */
   const linhasExcel: LinhaMemoriaExport[] = [
-    { rotulo: "1. Matéria-prima (BOM)", base: `${qtd(itens.length)} componentes`, valor: r.custoMP, formato: "moeda" },
+    { rotulo: "1. Matéria-prima (BOM)", base: baseMP, valor: r.custoMP, formato: "moeda" },
     {
       rotulo: "2. Custo de produção",
       base: linhasMemoria[1]?.base ?? "",
@@ -305,14 +308,14 @@ function Precificacao() {
       valor: r.impostos,
       formato: "percentual",
     },
-    { rotulo: "5. Comissão", base: "Parâmetro comercial", valor: r.comissao, formato: "percentual" },
+    { rotulo: "5. Comissão", base: baseComissao, valor: r.comissao, formato: "percentual" },
     {
       rotulo: "6. Inadimplência",
-      base: "Parâmetro comercial",
+      base: "Premissas Precificação — única para todos",
       valor: r.inadimplencia,
       formato: "percentual",
     },
-    { rotulo: "7. Margem de lucro", base: "Parâmetro comercial", valor: r.margem, formato: "percentual" },
+    { rotulo: "7. Margem de lucro", base: "Margem do produto", valor: r.margem, formato: "percentual" },
     {
       rotulo: "Soma dos percentuais",
       base: "3 + 4 + 5 + 6 + 7",
@@ -533,7 +536,7 @@ function Precificacao() {
             <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Custos e encargos · calculados pelo sistema</p>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { label: "Matéria-prima", value: money(r.custoMP), detail: `${qtd(itens.length)} componentes`, Icon: Boxes, fonte: "Estrutura do produto (aba Estruturas / BOM) × custo unitário de cada insumo (aba Insumos)." },
+                { label: "Matéria-prima", value: money(r.custoMP), detail: perdaMp > 0 ? `${qtd(itens.length)} componentes + perda ${pct(perdaMp, 2)}` : `${qtd(itens.length)} componentes`, Icon: Boxes, fonte: "Estrutura do produto (aba Estruturas / BOM) × custo unitário de cada insumo (aba Matéria-prima e Insumos), mais a perda definida em Premissas Precificação." },
                 { label: "Custo de produção", value: r.custoProducao === null ? "Bloqueado" : money(r.custoProducao), detail: "Roteiro e centros de custos", Icon: Factory, fonte: "Horas do roteiro × custo por hora do setor, mais central, armação e pintura (aba Centro de Custos)." },
                 { label: "Despesas", value: pct(r.despesas, 2), detail: metodoDespesas === "media" ? "Média ajustada" : "Taxa ponderada ajustada", Icon: WalletCards, fonte: "Taxa calculada na aba Despesas a partir do DRE, sem as contas já incluídas no frete." },
                 { label: "Impostos", value: pct(r.impostos, 2), detail: cenario, Icon: BriefcaseBusiness, fonte: "Alíquota do tipo de venda registrado para o produto (aba Impostos); com Material via Tonial ligado, usa a alíquota da Tonial." },
@@ -551,12 +554,10 @@ function Precificacao() {
           {veDetalhes ? (
           <section aria-label="Condições comerciais" aria-busy={salvandoMargem}>
             <fieldset disabled={salvandoMargem || sincronizando} className="min-w-0">
-            <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Condições comerciais · editáveis</p>
+            <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Margem do produto · editável</p>
             <div className="grid gap-2.5 sm:grid-cols-3">
               {[
-                { label: "Margem de lucro", value: margem, setValue: setMargem, Icon: BadgeDollarSign, fonte: "Margem cadastrada individualmente para o produto; a alteração só fica gravada depois de Salvar margem do produto." },
-                { label: "Comissão", value: comissao, setValue: setComissao, Icon: Percent, fonte: "Parâmetro comercial padrão do sistema; a alteração aqui vale só para esta simulação." },
-                { label: "Inadimplência", value: inadimplencia, setValue: setInadimplencia, Icon: ShieldAlert, fonte: "Parâmetro comercial padrão do sistema; a alteração aqui vale só para esta simulação." },
+                { label: "Margem de lucro", value: margem, setValue: setMargem, Icon: BadgeDollarSign, fonte: "Margem individual do produto; sem ela, vale a margem da família em Premissas Precificação. A alteração fica gravada, e registrada em Logs e Controle, depois de Salvar margem do produto." },
               ].map(({ label, value, setValue, Icon, fonte }) => (
                 <label key={label} className="rounded-md border border-green bg-card px-3 py-2.5 shadow-panel">
                   <span className="flex items-center gap-1.5 text-[11px] font-bold text-accent-foreground uppercase"><Icon className="size-3.5" />{label}<Fonte texto={fonte} /></span>
@@ -572,7 +573,7 @@ function Precificacao() {
               ))}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">Margem cadastrada: {pct(margemSalva / 100, 2)}</p>
+              <p className="text-xs text-muted-foreground">Margem cadastrada: {pct(margemSalva / 100, 2)} · comissão e inadimplência vêm de Premissas Precificação</p>
               <Button type="button" size="sm" onClick={salvarMargem} disabled={!autenticado || margem === margemSalva || !margemValida(margem / 100)}>
                 {salvandoMargem ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} Salvar margem do produto
               </Button>

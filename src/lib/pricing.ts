@@ -128,6 +128,8 @@ export type EntradaCalculo = {
   margem: number;
   comissao: number;
   inadimplencia: number;
+  /** Perda de matéria-prima e insumos (Premissas Precificação): custo de materiais × (1 + perda). */
+  perdaMp?: number;
   despesas: number;
   frota: boolean;
   km: number;
@@ -139,7 +141,10 @@ export type EntradaCalculo = {
 export type ResultadoCalculo = {
   produto: string;
   cenario: Cenario;
+  /** Custo de materiais já com a perda. */
   custoMP: number;
+  /** Parcela do custo de materiais que vem da perda. */
+  perdaMP: number;
   custoProducao: number | null;
   custoProducaoPlanilha: number | null;
   producaoDemonstrativa: boolean;
@@ -181,7 +186,9 @@ export function parametrosPadrao() {
  * O frete de entrega é somado depois, por não ser proporcional ao preço.
  */
 export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
-  const custoMP = totalMP(e.itensMP);
+  const custoMateriais = totalMP(e.itensMP);
+  const perdaMP = custoMateriais * (e.perdaMp ?? 0);
+  const custoMP = custoMateriais + perdaMP;
   const producao = producaoCorrigida(e.produto, e.base);
   const regra = regraTributaria(e.produto, e.cenario);
   const frete = e.frota ? fretePorPeca(e.km, e.pecasPorEntrega, parametros.fatorFrete) : 0;
@@ -223,6 +230,7 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
     produto: e.produto,
     cenario: e.cenario,
     custoMP,
+    perdaMP,
     custoProducao: producao.valor,
     custoProducaoPlanilha: producao.original,
     producaoDemonstrativa: producao.armacaoEstimada,
@@ -251,7 +259,7 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
 export function precoRapido(
   produto: string,
   cenario: Cenario = "Venda Normal",
-  vigente?: { itensMP: ItemMP[]; base?: BaseIndustrial; despesas?: number | null; margem?: number },
+  vigente?: { itensMP: ItemMP[]; base?: BaseIndustrial; despesas?: number | null; margem?: number; comissao?: number; inadimplencia?: number; perdaMp?: number },
 ): number | null {
   const p = parametrosPadrao();
   return calcularPreco({
@@ -260,8 +268,9 @@ export function precoRapido(
     ...(vigente?.base ? { base: vigente.base } : {}),
     itensMP: vigente?.itensMP ?? bomExplodidaDoProduto(produto),
     margem: vigente?.margem ?? p.margem,
-    comissao: p.comissao,
-    inadimplencia: p.inadimplencia,
+    comissao: vigente?.comissao ?? p.comissao,
+    inadimplencia: vigente?.inadimplencia ?? p.inadimplencia,
+    perdaMp: vigente?.perdaMp ?? 0,
     despesas: vigente?.despesas ?? p.despesas,
     frota: false,
     km: p.km,

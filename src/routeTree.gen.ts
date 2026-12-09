@@ -23,6 +23,7 @@ import { Route as ImpostosRouteImport } from './routes/impostos'
 import { Route as InsumosRouteImport } from './routes/insumos'
 import { Route as LogisticaRouteImport } from './routes/logistica'
 import { Route as PrecificacaoRouteImport } from './routes/precificacao'
+import { Route as PremissasRouteImport } from './routes/premissas'
 import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as SalariosRouteImport } from './routes/salarios'
 import { Route as ApiAuditorAssistenteRouteImport } from './routes/api/auditor-assistente'
@@ -97,6 +98,11 @@ const PrecificacaoRoute = PrecificacaoRouteImport.update({
   path: '/precificacao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PremissasRoute = PremissasRouteImport.update({
+  id: '/premissas',
+  path: '/premissas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProdutosRoute = ProdutosRouteImport.update({
   id: '/produtos',
   path: '/produtos',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/insumos': typeof InsumosRoute
   '/logistica': typeof LogisticaRoute
   '/precificacao': typeof PrecificacaoRoute
+  '/premissas': typeof PremissasRoute
   '/produtos': typeof ProdutosRoute
   '/salarios': typeof SalariosRoute
   '/api/auditor-assistente': typeof ApiAuditorAssistenteRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/insumos': typeof InsumosRoute
   '/logistica': typeof LogisticaRoute
   '/precificacao': typeof PrecificacaoRoute
+  '/premissas': typeof PremissasRoute
   '/produtos': typeof ProdutosRoute
   '/salarios': typeof SalariosRoute
   '/api/auditor-assistente': typeof ApiAuditorAssistenteRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/insumos': typeof InsumosRoute
   '/logistica': typeof LogisticaRoute
   '/precificacao': typeof PrecificacaoRoute
+  '/premissas': typeof PremissasRoute
   '/produtos': typeof ProdutosRoute
   '/salarios': typeof SalariosRoute
   '/api/auditor-assistente': typeof ApiAuditorAssistenteRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/insumos'
     | '/logistica'
     | '/precificacao'
+    | '/premissas'
     | '/produtos'
     | '/salarios'
     | '/api/auditor-assistente'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/insumos'
     | '/logistica'
     | '/precificacao'
+    | '/premissas'
     | '/produtos'
     | '/salarios'
     | '/api/auditor-assistente'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/insumos'
     | '/logistica'
     | '/precificacao'
+    | '/premissas'
     | '/produtos'
     | '/salarios'
     | '/api/auditor-assistente'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   InsumosRoute: typeof InsumosRoute
   LogisticaRoute: typeof LogisticaRoute
   PrecificacaoRoute: typeof PrecificacaoRoute
+  PremissasRoute: typeof PremissasRoute
   ProdutosRoute: typeof ProdutosRoute
   SalariosRoute: typeof SalariosRoute
   ApiAuditorAssistenteRoute: typeof ApiAuditorAssistenteRoute
@@ -351,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrecificacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/premissas': {
+      id: '/premissas'
+      path: '/premissas'
+      fullPath: '/premissas'
+      preLoaderRoute: typeof PremissasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/produtos': {
       id: '/produtos'
       path: '/produtos'
@@ -390,6 +410,7 @@ const rootRouteChildren: RootRouteChildren = {
   InsumosRoute: InsumosRoute,
   LogisticaRoute: LogisticaRoute,
   PrecificacaoRoute: PrecificacaoRoute,
+  PremissasRoute: PremissasRoute,
   ProdutosRoute: ProdutosRoute,
   SalariosRoute: SalariosRoute,
   ApiAuditorAssistenteRoute: ApiAuditorAssistenteRoute,

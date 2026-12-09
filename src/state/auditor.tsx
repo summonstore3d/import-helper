@@ -83,7 +83,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     if (audita) void carregarEstado();
   }, [audita, carregarEstado]);
 
-  const { itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto, sincronizando, recarregar, bases, catalogo: produtos } = proto;
+  const { itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, premissasProduto, tetoDescontoProduto, sincronizando, recarregar, bases, catalogo: produtos } = proto;
 
   const entrada = useMemo<Entrada | null>(() => {
     if (!audita || sincronizando) return null;
@@ -100,7 +100,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
         materiais[f] = (materiais[f] ?? 0) + q;
       }
       const margem = margemProduto(p.full);
-      const r = calcularPreco({ produto: p.full, cenario: cenarioSugerido(p.full), itensMP: itens, margem, comissao: padrao.comissao, inadimplencia: padrao.inadimplencia, despesas: despesasPercentual ?? padrao.despesas, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega, base: baseIndustrial });
+      const r = calcularPreco({ produto: p.full, cenario: cenarioSugerido(p.full), itensMP: itens, margem, ...premissasProduto(p.full), despesas: despesasPercentual ?? padrao.despesas, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega, base: baseIndustrial });
       const rot = roteiros.get(p.full);
       const codigo = codigoMargem(p.full);
       const producao = producaoCorrigida(p.full, baseIndustrial);
@@ -137,7 +137,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
         meses: demonstrativo.meses.map((nome, i) => ({ nome, taxa: comparativoDespesas.taxasPorMes[i] ?? null, faturamento: num(faturamento[i]) })),
       },
     };
-  }, [audita, sincronizando, itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, tetoDescontoProduto, bases, produtos]);
+  }, [audita, sincronizando, itensBom, itensBomExplodidos, baseIndustrial, setoresCalculados, listaInsumos, demonstrativo, comparativoDespesas, despesasPercentual, margemProduto, premissasProduto, tetoDescontoProduto, bases, produtos]);
 
   const relatorio = useMemo(() => (entrada && carregado ? auditar(entrada, config, referencia) : null), [entrada, carregado, config, referencia]);
 

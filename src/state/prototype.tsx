@@ -33,6 +33,8 @@ import type { Json } from "@/integrations/supabase/types";
 import { lerTetos, tetoDoProduto, tetoValido, type TetosDesconto } from "@/lib/descontos";
 import { roteiroDosNovos } from "@/lib/propagar-fontes";
 import { separarMoiLogistica } from "@/lib/moi-logistica";
+import { categoriaDoProduto } from "@/data";
+import { alteracoesPremissas, DOMINIO_PREMISSAS, lerPremissas, margemDaFamilia, percentualValido, premissasDoProduto, premissasPadrao, type Premissas } from "@/lib/premissas";
 import { codigoMargem, lerMargens, margemDoProduto, margemValida, type MargensProdutos } from "@/lib/margens";
 
 export type ItemAdicionado = LinhaBom;
@@ -84,6 +86,12 @@ type Ctx = {
   tetoDescontoProduto: (produto: string) => number;
   salvarTetoDesconto: (produto: string, teto: number) => Promise<void>;
   margemProduto: (produto: string) => number;
+  /** Premissas de precificação em vigor (aba Premissas Precificação). */
+  premissas: Premissas;
+  /** Perda, inadimplência e comissão que entram no preço do produto, pela família dele. */
+  premissasProduto: (produto: string) => { perdaMp: number; inadimplencia: number; comissao: number };
+  /** Grava as premissas, confere a leitura e registra cada alteração nos logs. */
+  salvarPremissas: (novas: Premissas) => Promise<number>;
   salvarMargemProduto: (produto: string, margem: number) => Promise<void>;
   demonstrativo: Despesas;
   importarDemonstrativo: (novo: Despesas, arquivo: string) => Promise<Despesas>;
@@ -185,6 +193,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [bases, setBases] = useState<BasesVivas>(basesIniciais);
   const [tetos, setTetos] = useState<TetosDesconto>({});
   const [margens, setMargens] = useState<MargensProdutos>({});
+  const [premissas, setPremissas] = useState<Premissas>(premissasPadrao);
   const [gravacao, setGravacao] = useState<EstadoGravacao>({ estado: "ocioso" });
   const loaded = useRef(false);
 
@@ -199,6 +208,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const state = new Map((states ?? []).map((row) => [row.domain, row.payload]));
     setMargens(lerMargens(states ?? []));
     setTetos(lerTetos(states ?? []));
+    setPremissas(lerPremissas(state.get(DOMINIO_PREMISSAS)));
     const materials = state.get("materials");
     const bomState = state.get("bom");
     const costs = state.get("costCenters");
@@ -293,13 +303,16 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const atualizarDespesasCompartilhadas = async () => {
       if (!loaded.current || document.visibilityState !== "visible" || dominiosEmGravacao.current.size) return;
       const revisao = revisaoLocal.current;
-      const { data, error } = await supabase.from("system_state").select("domain,payload").or("domain.in.(expenses,settings),domain.like.margin:*,domain.like.discount:*");
+      const { data, error } = await supabase.from("system_state").select("domain,payload").or("domain.in.(expenses,settings,assumptions),domain.like.margin:*,domain.like.discount:*");
       if (error || revisao !== revisaoLocal.current || dominiosEmGravacao.current.size) return;
       setMargens(lerMargens(data ?? []));
       setTetos(lerTetos(data ?? []));
       for (const row of data ?? []) {
         if (!row.payload || typeof row.payload !== "object" || Array.isArray(row.payload)) continue;
-        if (row.domain === "expenses") {
+        if (row.domain === DOMINIO_PREMISSAS) {
+          const lidas = lerPremissas(row.payload);
+          setPremissas((anterior) => JSON.stringify(anterior) === JSON.stringify(lidas) ? anterior : lidas);
+        } else if (row.domain === "expenses") {
           const value = row.payload as Partial<Despesas>;
           if (value.meses?.length && value.linhas?.length && value.rodape) {
             const separado = separarMoiLogistica(value as Despesas);
@@ -350,7 +363,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     }, 600));
   }, [userId]);
 
-  const registrarAuditoria = useCallback((e: AuditInput) => {
+  /** Devolve a gravação do log, para quem precisa esperar por ela antes de confirmar. */
+  const registrarAuditoria = useCallback(async (e: AuditInput): Promise<void> => {
     if (!userId) return;
     const local: AuditoriaEntrada = {
       id: crypto.randomUUID(),
@@ -365,7 +379,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       origem: "Sistema compartilhado",
     };
     setAuditoria((prev) => [local, ...prev]);
-    void supabase.from("audit_log").insert({
+    await supabase.from("audit_log").insert({
       user_id: userId,
       user_email: usuario,
       module: e.modulo,
@@ -377,13 +391,14 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     });
   }, [userId, usuario]);
 
-  const margemProduto = useCallback((produto: string) => margemDoProduto(produto, margens), [margens]);
+  const margemProduto = useCallback((produto: string) => margemDoProduto(produto, margens, margemDaFamilia(premissas, categoriaDoProduto(produto))), [margens, premissas]);
+  const premissasProduto = useCallback((produto: string) => premissasDoProduto(premissas, produto), [premissas]);
   const salvarMargemProduto = useCallback(async (produto: string, margem: number) => {
     if (!loaded.current || !userId) throw new Error("Entre na sua conta e aguarde o carregamento dos dados.");
     if (!margemValida(margem)) throw new Error("Informe uma margem entre 0% e menos de 100%.");
     const codigo = codigoMargem(produto);
     const domain = `margin:${codigo}`;
-    const anterior = margemDoProduto(produto, margens);
+    const anterior = margemProduto(produto);
     revisaoLocal.current += 1;
     dominiosEmGravacao.current.add(domain);
     setGravacao({ estado: "salvando" });
@@ -393,7 +408,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       const { data, error: leituraErro } = await supabase.from("system_state").select("domain,payload").eq("domain", domain).single();
       if (leituraErro || !data || lerMargens([data])[codigo] !== margem) throw new Error("Não foi possível conferir a margem salva.");
       setMargens((prev) => ({ ...prev, [codigo]: margem }));
-      registrarAuditoria({ modulo: "Precificação", registro: produto, campo: "Margem de lucro", valorAnterior: `${anterior * 100}%`, valorNovo: `${margem * 100}%`, motivo: "Margem individual do produto" });
+      await registrarAuditoria({ modulo: "Precificação", registro: produto, campo: "Margem de lucro", valorAnterior: `${anterior * 100}%`, valorNovo: `${margem * 100}%`, motivo: "Margem individual do produto" });
       setGravacao({ estado: "salvo", em: new Date().toISOString() });
     } catch {
       const mensagem = "Não foi possível salvar a margem. Verifique sua conexão e seu acesso de gerente ou administrador.";
@@ -402,7 +417,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     } finally {
       dominiosEmGravacao.current.delete(domain);
     }
-  }, [userId, margens, registrarAuditoria]);
+  }, [userId, margemProduto, registrarAuditoria]);
 
   const tetoDescontoProduto = useCallback((produto: string) => tetoDoProduto(produto, tetos), [tetos]);
   const salvarTetoDesconto = useCallback(async (produto: string, teto: number) => {
@@ -602,6 +617,18 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     registrarAuditoria({ modulo, registro: "Base", campo: "Propagação de Bases/Fontes", valorAnterior: "Base anterior", valorNovo: arquivo, motivo: "Arquivo enviado em Bases/Fontes" });
   }, [gravarConferido, registrarAuditoria]);
 
+  const salvarPremissas = useCallback(async (novas: Premissas) => {
+    const validas = percentualValido(novas.perdaMp) && percentualValido(novas.inadimplencia)
+      && Object.values(novas.familias).every((f) => (f.margem === undefined || percentualValido(f.margem)) && (f.comissao === undefined || percentualValido(f.comissao)));
+    if (!validas) throw new Error("Informe percentuais entre 0% e menos de 100%.");
+    const alteracoes = alteracoesPremissas(premissas, novas);
+    if (!alteracoes.length) return 0;
+    await gravarConferido(DOMINIO_PREMISSAS, novas);
+    setPremissas(novas);
+    await Promise.all(alteracoes.map((a) => registrarAuditoria({ modulo: "Premissas Precificação", ...a, motivo: "Alteração de premissa" })));
+    return alteracoes.length;
+  }, [premissas, gravarConferido, registrarAuditoria]);
+
   const linhasBom = useCallback((produto: string): ItemAdicionado[] => (bomEditado[produto] ?? bomBruto(produto)).map((l) => ({ item: l.item, tipo: l.tipo, quantidade: l.quantidade, unidade: l.unidade, custoUnitario: l.custoUnitario, custoTotal: l.custoTotal })), [bomEditado]);
 
   const propagarEstruturas = useCallback(async (estruturas: Record<string, ItemAdicionado[]>, arquivo: string, resumo: string, novos: Produto[] = []) => {
@@ -690,14 +717,14 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const value = useMemo<Ctx>(() => ({
-    tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa,
+    tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, salvarPremissas, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa,
     metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas,
     listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom,
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
     autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, catalogo,
-  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, catalogo]);
+  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, salvarPremissas, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, catalogo]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }

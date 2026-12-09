@@ -34,7 +34,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Dashboard() {
-  const { bases: { impostos, logistica, salarios }, margemProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente, catalogo: produtos } = usePrototype();
+  const { bases: { impostos, logistica, salarios }, margemProduto, premissas, premissasProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, comparativoDespesas, metodoDespesas, listaInsumos, centroCustos: ccVigente, catalogo: produtos } = usePrototype();
   const mesesDespesas = comparativoDespesas.meses;
   const { relatorio } = useAuditor();
   const ordem = { "CRÍTICO": 0, ALTO: 1, "MÉDIO": 2, BAIXO: 3 } as const;
@@ -51,13 +51,13 @@ function Dashboard() {
 
   const destaques = produtos
     .slice(0, 200)
-    .map((p) => ({ produto: p.full, cenario: cenarioSugerido(p.full), preco: precoRapido(p.full, "Venda Normal", { itensMP: itensBom(p.full), base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full) }) }))
+    .map((p) => ({ produto: p.full, cenario: cenarioSugerido(p.full), preco: precoRapido(p.full, "Venda Normal", { itensMP: itensBom(p.full), base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }) }))
     .filter((p) => p.preco !== null)
     .slice(0, 6);
 
   const produtosProntos = produtos
     .slice(0, 200)
-    .filter((p) => precoRapido(p.full, "Venda Normal", { itensMP: itensBom(p.full), base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full) }) !== null)
+    .filter((p) => precoRapido(p.full, "Venda Normal", { itensMP: itensBom(p.full), base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }) !== null)
     .length;
 
   return (
@@ -177,12 +177,12 @@ function Dashboard() {
               },
               {
                 t: "5. Comissão e inadimplência",
-                d: "Percentuais fixos aplicados sobre o preço de venda",
-                v: `${pct(parametros.comissao, 0)} + ${pct(parametros.inadimplencia, 0)}`,
+                d: "Comissão por família e inadimplência única (Premissas Precificação)",
+                v: `Inadimplência ${pct(premissas.inadimplencia, 2)}`,
               },
               {
                 t: "6. Margem de lucro",
-                d: "Margem cadastrada individualmente por produto",
+                d: "Margem da família ou a individual do produto",
                 v: `Inicial: ${pct(parametros.margemPadrao, 0)}`,
               },
               {
