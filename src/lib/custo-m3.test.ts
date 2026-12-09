@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { custoM3Calculado, despesaUtilizadaRateio, percentualGastoMedioTotal } from "./custo-m3";
+import { custoM3Calculado, despesaUtilizadaRateio, gastoTotalProduto, percentualGastoMedioTotal } from "./custo-m3";
 
 describe("custo do m³ nas premissas fabris", () => {
+  it("calcula gasto total por produto multiplicando custo do m³ pelo volume sem arredondar os fatores", () => {
+    expect(gastoTotalProduto(781.10, 0.141)).toBeCloseTo(110.1351, 8);
+    expect(gastoTotalProduto(custoM3Calculado(898260.62, 1150), 0.141234)).toBeCloseTo(110.3173394784, 8);
+  });
+  it("não inventa gasto sem custo do m³ ou volume e aceita valores zero", () => {
+    expect(gastoTotalProduto(null, 0.141)).toBeNull();
+    expect(gastoTotalProduto(781.10, null)).toBeNull();
+    expect(gastoTotalProduto(781.10, Number.NaN)).toBeNull();
+    expect(gastoTotalProduto(-1, 0.141)).toBeNull();
+    expect(gastoTotalProduto(781.10, 0)).toBe(0);
+  });
   it("usa R$ 898.260,62 e 40,70% da linha renomeada para GASTO UTILIZADO RATEIO", () => {
     const planilha = { arquivo: "Gastos.xlsx", abas: [{ nome: "Gastos", linhas: [["TOTAL GASTO", "978,066.59", "44.31%"], ["GASTO UTILIZADO RATEIO", "", "898,260.62", "40.70%"]] }] };
     expect(despesaUtilizadaRateio(planilha)).toBe(898260.62);
