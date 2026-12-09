@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAcesso } from "@/lib/acesso";
 import { usePrototype } from "@/state/prototype";
+import { useAuditor } from "@/state/auditor";
+import { insumosTravados } from "@/lib/pendencias";
 import { cn } from "@/lib/utils";
 import { ImportarDre } from "@/components/ImportarDre";
 import { anoDoArquivo, lerDreGerencial, type MesDre } from "@/lib/importar-dre";
@@ -69,6 +71,7 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyl
 function Fontes() {
   const acesso = useAcesso();
   const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, itensBomExplodidos, listaInsumos, catalogo: produtos, demonstrativo, importarDemonstrativo } = usePrototype();
+  const { pendencias } = useAuditor();
   const [propagando, setPropagando] = useState<string | null>(null);
   const [pedidoDre, setPedidoDre] = useState<PedidoDre | null>(null);
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
@@ -123,11 +126,16 @@ function Fontes() {
           const cadastrados = new Map(listaInsumos.map((i) => [i.codigo.toUpperCase(), i]));
           if (!r.entradas.length) return { ok: false, motivo: "O arquivo não trouxe nenhuma matéria-prima ou insumo." };
           // Item do arquivo sem CMC mantém o custo que já tinha; se for novo, entra sem custo.
+          // Item com pendência aberta no Auditor mantém o custo até alguém conferir o valor do Omie.
+          const travados = insumosTravados(pendencias);
           await propagarInsumos(r.entradas.map((e) => {
             const atual = cadastrados.get(e.codigo.toUpperCase());
-            return { codigo: atual?.codigo ?? e.codigo, descricao: atual?.descricao ?? e.descricao, custoUnitario: e.custoUnitario ?? atual?.custoUnitario ?? null };
+            return { codigo: atual?.codigo ?? e.codigo, descricao: atual?.descricao ?? e.descricao, custoUnitario: (travados.has(e.codigo.toUpperCase()) ? null : e.custoUnitario) ?? atual?.custoUnitario ?? null };
           }), nome);
-          return { ok: true, resumo: resumoCmcTexto(r, posicao.periodos.length) };
+          const mantidos = r.entradas.filter((e) => travados.has(e.codigo.toUpperCase())).length;
+          const nota = mantidos ? ` ${mantidos} ${mantidos === 1 ? "item manteve" : "itens mantiveram"} o custo por pendência aberta no Auditor.` : "";
+          const texto = resumoCmcTexto(r, posicao.periodos.length);
+          return { ok: true, resumo: texto.includes(MARCA_FORA) ? texto.replace(MARCA_FORA, nota + MARCA_FORA) : texto + nota };
         }
         const { entradas, problemas } = await importarInsumosExcel(new File([conteudo], nome));
         const { atualizados, novos } = await propagarInsumos(entradas, nome);

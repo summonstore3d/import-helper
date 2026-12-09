@@ -23,6 +23,7 @@ import {
   type Relatorio,
 } from "@/lib/auditor";
 import { isNum } from "@/lib/format";
+import { alternarPendencia as alternar, DOMINIO_PENDENCIAS, lerPendencias, type Pendencia } from "@/lib/pendencias";
 import { producaoCorrigida } from "@/lib/correcoes";
 import { codigoMargem } from "@/lib/margens";
 import { calcularPreco, cenarioSugerido, parametrosPadrao } from "@/lib/pricing";
@@ -42,6 +43,12 @@ type Ctx = {
   /** Ciclo manual: relê os dados da plataforma, roda todos os critérios e registra a execução. */
   auditarAgora: () => Promise<Execucao | null>;
   auditando: boolean;
+  /** Pontos a conferir anotados na aba Pendências; não entram no relatório. */
+  pendencias: Pendencia[];
+  /** Cada ação devolve a mensagem de erro, ou null quando gravou. */
+  adicionarPendencia: (titulo: string, detalhe: string) => Promise<string | null>;
+  alternarPendencia: (id: string) => Promise<string | null>;
+  excluirPendencia: (id: string) => Promise<string | null>;
 };
 
 const AuditorContext = createContext<Ctx | null>(null);
@@ -62,6 +69,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<Config>(CONFIG_PADRAO);
   const [referencia, setReferencia] = useState<Referencia | null>(null);
   const [historico, setHistorico] = useState<Execucao[]>([]);
+  const [pendencias, setPendencias] = useState<Pendencia[]>([]);
   const [carregado, setCarregado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const assinaturaGravada = useRef<string | null>(null);
@@ -75,6 +83,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     const ultima = lerUltima(estado.get(DOMINIO.ultima));
     assinaturaGravada.current = ultima?.assinatura ?? null;
     setHistorico(ultima?.historico ?? []);
+    setPendencias(lerPendencias(estado.get(DOMINIO_PENDENCIAS)));
     setCarregado(true);
     return true;
   }, []);
@@ -224,7 +233,40 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     registrarAuditoria({ modulo: "Auditor", registro: "Referência", campo: "Aprovação", valorAnterior: referencia?.em ?? "—", valorNovo: nova.em, motivo: "Números atuais aprovados como referência" });
   }, [entrada, usuario, referencia, registrarAuditoria]);
 
-  const value = useMemo<Ctx>(() => ({ relatorio, config, referencia, historico, podeEditar: audita, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando }), [relatorio, config, referencia, historico, audita, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando]);
+  // Relê a lista gravada antes de alterar, para não apagar a pendência de outra sessão.
+  const mudarPendencias = useCallback(async (mudar: (atual: Pendencia[]) => Pendencia[], log: (atual: Pendencia[]) => { registro: string; campo: string; valorAnterior: string; valorNovo: string }) => {
+    if (!audita) return "Só Administrador e Gerente alteram as pendências.";
+    const { data, error } = await supabase.from("system_state").select("payload").eq("domain", DOMINIO_PENDENCIAS).maybeSingle();
+    if (error) return "Não foi possível ler as pendências. Tente novamente.";
+    const atual = lerPendencias(data?.payload);
+    const nova = mudar(atual);
+    const falha = await gravar(DOMINIO_PENDENCIAS, nova);
+    if (falha) return falha;
+    setPendencias(nova);
+    await registrarAuditoria({ modulo: "Auditor", ...log(atual), motivo: "Pendências do Auditor" });
+    return null;
+  }, [audita, registrarAuditoria]);
+
+  const adicionarPendencia = useCallback((titulo: string, detalhe: string) => {
+    const nova: Pendencia = { id: crypto.randomUUID(), titulo: titulo.trim(), detalhe: detalhe.trim(), criadaEm: new Date().toISOString(), criadaPor: usuario };
+    if (!nova.titulo) return Promise.resolve<string | null>("Informe o que precisa ser conferido.");
+    return mudarPendencias((atual) => [nova, ...atual], () => ({ registro: nova.titulo, campo: "Pendência", valorAnterior: "—", valorNovo: "Em aberto" }));
+  }, [mudarPendencias, usuario]);
+
+  const alternarPendencia = useCallback((id: string) => mudarPendencias(
+    (atual) => alternar(atual, id, usuario, new Date().toISOString()),
+    (atual) => {
+      const p = atual.find((x) => x.id === id);
+      return { registro: p?.titulo ?? id, campo: "Pendência", valorAnterior: p?.resolvidaEm ? "Resolvida" : "Em aberto", valorNovo: p?.resolvidaEm ? "Em aberto" : "Resolvida" };
+    },
+  ), [mudarPendencias, usuario]);
+
+  const excluirPendencia = useCallback((id: string) => mudarPendencias(
+    (atual) => atual.filter((p) => p.id !== id),
+    (atual) => ({ registro: atual.find((x) => x.id === id)?.titulo ?? id, campo: "Pendência", valorAnterior: "Registrada", valorNovo: "Excluída" }),
+  ), [mudarPendencias]);
+
+  const value = useMemo<Ctx>(() => ({ relatorio, config, referencia, historico, podeEditar: audita, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando, pendencias, adicionarPendencia, alternarPendencia, excluirPendencia }), [relatorio, config, referencia, historico, audita, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando, pendencias, adicionarPendencia, alternarPendencia, excluirPendencia]);
   return <AuditorContext.Provider value={value}>{children}</AuditorContext.Provider>;
 }
 

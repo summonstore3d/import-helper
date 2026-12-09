@@ -17,6 +17,8 @@ import {
 import { dataHoraBR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useAuditor } from "@/state/auditor";
+import { AuditorPendencias } from "@/components/AuditorPendencias";
+import { aberta } from "@/lib/pendencias";
 
 export const Route = createFileRoute("/auditor")({
   head: () => ({
@@ -40,11 +42,11 @@ const SITUACAO: Record<SituacaoCriterio, { rotulo: string; classe: string }> = {
   "sem-referencia": { rotulo: "Sem referência", classe: "bg-demo text-demo-foreground" },
 };
 const LIMITE = 60;
-type Aba = "relatorio" | "assistente" | "diretrizes" | "categorias";
+type Aba = "relatorio" | "pendencias" | "assistente" | "diretrizes" | "categorias";
 const AuditorAssistente = lazy(() => import("@/components/AuditorAssistente"));
 
 function Auditor() {
-  const { relatorio, config, referencia, historico, podeEditar, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando } = useAuditor();
+  const { relatorio, config, referencia, historico, podeEditar, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando, pendencias } = useAuditor();
   const [aba, setAba] = useState<Aba>("relatorio");
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const [aprovando, setAprovando] = useState(false);
@@ -128,7 +130,7 @@ function Auditor() {
       {erro ? <p className="mt-4 rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive" role="alert">{erro}</p> : null}
 
       <div className="mt-5 flex flex-wrap gap-1 border-b border-border" role="tablist">
-        {([["relatorio", "Relatório"], ["assistente", "Perguntar ao assistente"], ["diretrizes", "Diretrizes e parâmetros"], ["categorias", "Categorias comparadas"]] as [Aba, string][]).map(([id, nome]) => (
+        {([["relatorio", "Relatório"], ["pendencias", `Pendências (${pendencias.filter(aberta).length})`], ["assistente", "Perguntar ao assistente"], ["diretrizes", "Diretrizes e parâmetros"], ["categorias", "Categorias comparadas"]] as [Aba, string][]).map(([id, nome]) => (
           <button
             key={id}
             type="button"
@@ -141,6 +143,8 @@ function Auditor() {
           </button>
         ))}
       </div>
+
+      {aba === "pendencias" ? <AuditorPendencias /> : null}
 
       {aba === "relatorio" ? (
         <>
