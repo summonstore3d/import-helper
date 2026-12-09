@@ -1,62 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
-import { Download, Plus, Truck, Upload } from "lucide-react";
+import { useMemo } from "react";
+import { Truck } from "lucide-react";
 import { isNum, money, pct } from "@/lib/format";
 import { CONTAS_DO_FRETE, despesasPonderadas, ehContaDoFrete, totaisPorMes } from "@/lib/correcoes";
-import { exportarDespesasExcel } from "@/lib/planilha-despesas";
 import { KPI, PageHeader, Panel, RealTag, Td, Th } from "@/components/ui-kit";
 import { usePrototype } from "@/state/prototype";
 import { EditLockBanner } from "@/components/EditLockBanner";
-import { ImportarDre } from "@/components/ImportarDre";
-import { anoDoArquivo, lerDreGerencial, type MesDre } from "@/lib/importar-dre";
-import type { Despesas as Demonstrativo } from "@/data";
-import { SincronizacaoDre, type EstadoSincronizacaoDre } from "@/components/SincronizacaoDre";
-
-const MESES = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
-
-function NovoMesForm({
-  existentes,
-  onAdicionar,
-  onCancelar,
-}: {
-  existentes: string[];
-  onAdicionar: (competencia: string) => void;
-  onCancelar: () => void;
-}) {
-  const hoje = new Date();
-  const [mes, setMes] = useState(MESES[hoje.getMonth()]);
-  const [ano, setAno] = useState(String(hoje.getFullYear()));
-  const competencia = `${mes}/${ano}`;
-  const anoValido = /^\d{4}$/.test(ano);
-  const duplicado = existentes.some((m) => m.trim().toUpperCase() === competencia);
-  return (
-    <form
-      className="mt-4 flex flex-wrap items-end gap-3 rounded-md border border-border bg-card px-4 py-3 shadow-panel"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (anoValido && !duplicado) onAdicionar(competencia);
-      }}
-    >
-      <label className="space-y-1 text-xs font-semibold">
-        <span className="block">Mês</span>
-        <select value={mes} onChange={(e) => setMes(e.target.value)} className="h-8 rounded-sm border border-input bg-background px-2 text-sm">
-          {MESES.map((m) => <option key={m} value={m}>{m}</option>)}
-        </select>
-      </label>
-      <label className="space-y-1 text-xs font-semibold">
-        <span className="block">Ano</span>
-        <input value={ano} onChange={(e) => setAno(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" className="h-8 w-20 rounded-sm border border-input bg-background px-2 text-sm" />
-      </label>
-      <button type="submit" disabled={!anoValido || duplicado} className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-40">
-        <Plus className="size-4" /> Adicionar {competencia}
-      </button>
-      <button type="button" onClick={onCancelar} className="h-8 rounded-sm px-3 text-sm font-semibold text-muted-foreground">Cancelar</button>
-      {duplicado ? <p className="w-full text-xs font-semibold text-destructive">A competência {competencia} já existe no demonstrativo.</p> : null}
-      {!anoValido ? <p className="w-full text-xs font-semibold text-destructive">Informe o ano com 4 dígitos.</p> : null}
-    </form>
-  );
-}
-
 export const Route = createFileRoute("/despesas")({
   head: () => ({
     meta: [
@@ -81,48 +30,13 @@ export const Route = createFileRoute("/despesas")({
 function Despesas() {
   const {
     demonstrativo,
-    importarDemonstrativo,
     metodoDespesas,
     definirMetodoDespesas,
     despesasPercentual,
-    adicionarMesDespesas,
     atualizarDespesa,
     autenticado,
     sincronizando,
   } = usePrototype();
-  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
-  const [novoMes, setNovoMes] = useState("");
-  const dreRef = useRef<HTMLInputElement>(null);
-  const [dre, setDre] = useState<{ arquivo: string; meses: MesDre[]; ano: number } | null>(null);
-  const [sincronizacaoDre, setSincronizacaoDre] = useState<EstadoSincronizacaoDre | null>(null);
-  const importacaoPendente = useRef<{ novo: Demonstrativo; arquivo: string; resumo: string } | null>(null);
-
-  async function sincronizarImportacao() {
-    const pendente = importacaoPendente.current;
-    if (!pendente) return;
-    setSincronizacaoDre({ estado: "salvando", arquivo: pendente.arquivo });
-    try {
-      const confirmado = await importarDemonstrativo(pendente.novo, pendente.arquivo);
-      const taxas = despesasPonderadas(confirmado);
-      const taxa = metodoDespesas === "media" ? taxas.mediaSimples : taxas.mediaFiltrada;
-      setSincronizacaoDre({ estado: "salvo", arquivo: pendente.arquivo, taxa: pct(taxa, 4) });
-      setAviso({ tipo: "ok", texto: `Despesas sincronizadas. ${pendente.resumo}` });
-      importacaoPendente.current = null;
-    } catch (erro) {
-      setSincronizacaoDre({ estado: "erro", arquivo: pendente.arquivo, mensagem: erro instanceof Error ? erro.message : "Não foi possível sincronizar as despesas." });
-    }
-  }
-
-  async function lerDre(arquivo: File) {
-    try {
-      const meses = await lerDreGerencial(arquivo);
-      setDre({ arquivo: arquivo.name, meses, ano: anoDoArquivo(arquivo.name) ?? new Date().getFullYear() });
-      setAviso(null);
-    } catch (e) {
-      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Não foi possível ler o DRE." });
-    }
-  }
-
   const vigentes = useMemo(() => despesasPonderadas(demonstrativo), [demonstrativo]);
   const totais = useMemo(() => totaisPorMes(demonstrativo), [demonstrativo]);
   const faturamentoPorMes = useMemo(
@@ -142,108 +56,17 @@ function Despesas() {
   const mesesComDado = demonstrativo.linhas[0]?.valores.filter((v) => isNum(v.valor)).length ?? 0;
 
 
-  function exportarExcel() {
-    exportarDespesasExcel(demonstrativo);
-    setAviso({
-      tipo: "ok",
-      texto:
-        "Planilha Excel exportada com uma coluna por mês, no padrão de formatação da empresa. Guarde como backup ou envie para conferência.",
-    });
-  }
-
-
   return (
     <>
       <PageHeader
-        titulo="Despesas Operacionais" fonte="DRE importado pela planilha mensal (sempre a aba terminada em Geral), mais os meses e valores digitados aqui."
+        titulo="Despesas Operacionais" fonte="DRE propagado em Bases/Fontes (aba terminada em Geral), mais os valores editados no demonstrativo."
         aba="Despesas"
         descricao="O demonstrativo mensal alimenta o percentual de despesas usado na precificação. No sistema, este número deixa de ser digitado e passa a ser calculado a partir do resultado contábil."
-        acoes={
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={!autenticado}
-              title={autenticado ? "Adicionar mês" : "Entre na sua conta para editar"}
-              onClick={() => setNovoMes(novoMes ? "" : "aberto")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border px-3 text-sm font-semibold disabled:opacity-40"
-            >
-              <Plus className="size-4" /> Novo mês
-            </button>
-            <button
-              type="button"
-              disabled={!autenticado}
-              title={autenticado ? "Importar o DRE Gerencial do mês" : "Entre na sua conta para editar"}
-              onClick={() => dreRef.current?.click()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-40"
-            >
-              <Upload className="size-4" /> Importar DRE mensal
-            </button>
-            <input
-              ref={dreRef}
-              type="file"
-              accept=".xlsx,.xlsm,.xls"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void lerDre(f);
-                e.target.value = "";
-              }}
-            />
-            <button
-              type="button"
-              onClick={exportarExcel}
-              className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border px-3 text-sm font-semibold"
-            >
-              <Download className="size-4" /> Exportar Excel
-            </button>
-          </div>
-        }
       />
       <EditLockBanner />
-      <SincronizacaoDre estado={sincronizacaoDre} onFechar={() => setSincronizacaoDre(null)} onTentarNovamente={() => { void sincronizarImportacao(); }} />
-
-      {autenticado && dre ? (
-        <ImportarDre
-          key={dre.arquivo + dre.ano}
-          arquivo={dre.arquivo}
-          meses={dre.meses}
-          anoInicial={dre.ano}
-          base={demonstrativo}
-          onCancelar={() => setDre(null)}
-          onConfirmar={(novo, resumo) => {
-            importacaoPendente.current = { novo, arquivo: dre.arquivo, resumo };
-            setDre(null);
-            void sincronizarImportacao();
-          }}
-        />
-      ) : null}
-
-      {autenticado && novoMes ? (
-        <NovoMesForm
-          existentes={demonstrativo.meses}
-          onCancelar={() => setNovoMes("")}
-          onAdicionar={(competencia) => {
-            adicionarMesDespesas(competencia);
-            setNovoMes("");
-            setAviso({ tipo: "ok", texto: `Mês ${competencia} adicionado ao final do demonstrativo, com valores vazios para preenchimento.` });
-          }}
-        />
-      ) : null}
-
-      {aviso && (
-        <p
-          className={`mt-4 rounded-md border px-3 py-2 text-sm ${
-            aviso.tipo === "ok"
-              ? "border-border bg-secondary/40"
-              : "border-destructive bg-destructive/10 text-destructive"
-          }`}
-        >
-          {aviso.texto}
-        </p>
-      )}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <KPI rotulo="Meses no demonstrativo" fonte="Meses cadastrados pela importação do DRE ou pelo botão Novo mês." valor={String(demonstrativo.meses.length)} detalhe={`${mesesComDado} meses fechados`} />
+        <KPI rotulo="Meses no demonstrativo" fonte="Meses do DRE propagado em Bases/Fontes." valor={String(demonstrativo.meses.length)} detalhe={`${mesesComDado} meses fechados`} />
         <KPI rotulo="Linhas de conta" fonte="Contas do DRE presentes no demonstrativo." valor={String(demonstrativo.linhas.length)} />
         <KPI
           rotulo="% de despesas aplicado no preço" fonte="Despesas do demonstrativo sobre o faturamento, sem as contas já incluídas no frete e sem a MOI logística."

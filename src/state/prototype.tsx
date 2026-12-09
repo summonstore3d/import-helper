@@ -96,7 +96,6 @@ type Ctx = {
   salvarMargemProduto: (produto: string, margem: number) => Promise<void>;
   demonstrativo: Despesas;
   importarDemonstrativo: (novo: Despesas, arquivo: string) => Promise<Despesas>;
-  adicionarMesDespesas: (competencia: string) => void;
   atualizarDespesa: (linha: number, mes: number, valor: number | null) => void;
   metodoDespesas: MetodoDespesas;
   definirMetodoDespesas: (m: MetodoDespesas) => void;
@@ -484,20 +483,6 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, registrarAuditoria]);
 
-  const adicionarMesDespesas = useCallback((competencia: string) => {
-    const mes = competencia.trim().toUpperCase();
-    if (!mes || demonstrativo.meses.includes(mes)) return;
-    const novo: Despesas = {
-      ...demonstrativo,
-      meses: [...demonstrativo.meses, mes],
-      linhas: demonstrativo.linhas.map((l) => ({ ...l, valores: [...l.valores, { valor: null, percentual: null }] })),
-      rodape: demonstrativo.rodape.map((r) => ({ ...r, valores: [...r.valores, null] })),
-    };
-    setDemonstrativo(novo);
-    void persistir("expenses", novo);
-    registrarAuditoria({ modulo: "Despesas", registro: mes, campo: "Nova competência", valorAnterior: "—", valorNovo: "Mês vazio", motivo: "Inclusão manual" });
-  }, [demonstrativo, persistir, registrarAuditoria]);
-
   const atualizarDespesa = useCallback((linha: number, mes: number, valor: number | null) => {
     const novo = structuredClone(demonstrativo);
     const alvo = novo.linhas[linha]?.valores[mes];
@@ -884,14 +869,14 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const value = useMemo<Ctx>(() => ({
-    tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa,
+    tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, atualizarDespesa,
     metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas,
     listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom,
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
     autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, replicarMargemFamilia, replicarDescontoFamilia, linhasBom, catalogo,
-  }), [replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, catalogo]);
+  }), [replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, catalogo]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }
