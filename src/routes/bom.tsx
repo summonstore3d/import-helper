@@ -235,7 +235,7 @@ function Bom() {
                   <Th fonte="Produto de onde o material foi herdado; Direto indica lançamento na própria estrutura.">Origem</Th>
                   <Th align="right" fonte="Quantidade do material multiplicada pela quantidade de cada produto-componente.">Quantidade</Th>
                   <Th>Unidade</Th>
-                  <Th align="right" fonte="Custo vigente do material na aba Insumos.">Custo unitário</Th>
+                  <Th align="right" fonte="CMC Omie vigente do material na aba Matéria-prima e Insumos.">CMC OMIE</Th>
                   <Th align="right" fonte="Quantidade explodida × custo unitário vigente.">Custo total</Th>
                 </tr>
               </thead>
@@ -303,7 +303,7 @@ function Bom() {
                   <Th>Tipo</Th>
                   <Th align="right" fonte="Quantidade cadastrada na estrutura (planilha ou edição no sistema). Nas tampas novas, o concreto é calculado pelas dimensões × traço.">Quantidade</Th>
                   <Th>Unidade</Th>
-                  <Th align="right" fonte="Custo do insumo na aba Insumos.">Custo unitário</Th>
+                  <Th align="right" fonte="CMC Omie do insumo na aba Matéria-prima e Insumos.">CMC OMIE</Th>
                   <Th align="right" fonte="Quantidade × custo unitário.">Custo total</Th>
                    <Th align="center">Ações</Th>
                 </tr>
