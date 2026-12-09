@@ -17,7 +17,7 @@ describe("premissas de precificação", () => {
 
   it("ignora valores inválidos gravados", () => {
     const p = lerPremissas({ perdaMp: 2, inadimplencia: "x", familias: { TUBO: { margem: 0.3, comissao: -1 }, ANEL: { margem: 5 } } });
-    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
+    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
   });
 
   it("comissão vem da família do produto e a inadimplência é a mesma para todos", () => {
@@ -108,5 +108,21 @@ describe("capacidade fabril", () => {
 
   it("registra a alteração da capacidade fabril", () => {
     expect(alteracoesDesc(lerDesc({}), lerDesc({ capacidadeM3: 1800 }))).toEqual([{ registro: "Premissas fabris", campo: "Capacidade fabril (m³ por mês)", valorAnterior: "0 m³", valorNovo: "1800 m³" }]);
+  });
+});
+
+describe("fator de água/cimento e densidade do concreto adensado", () => {
+  it("começam em zero, leem o valor gravado e ignoram valor negativo", () => {
+    expect(lerDesc({}).fatorAguaCimento).toBe(0);
+    expect(lerDesc({}).densidadeConcreto).toBe(0);
+    expect(lerDesc({ fatorAguaCimento: 0.45, densidadeConcreto: 2400 })).toMatchObject({ fatorAguaCimento: 0.45, densidadeConcreto: 2400 });
+    expect(lerDesc({ fatorAguaCimento: -1, densidadeConcreto: -2400 })).toMatchObject({ fatorAguaCimento: 0, densidadeConcreto: 0 });
+  });
+
+  it("registra a alteração de cada uma", () => {
+    expect(alteracoesDesc(lerDesc({}), lerDesc({ fatorAguaCimento: 0.45, densidadeConcreto: 2400 }))).toEqual([
+      { registro: "Premissas fabris", campo: "Fator de água/cimento", valorAnterior: "0", valorNovo: "0.45" },
+      { registro: "Premissas fabris", campo: "Densidade do concreto adensado (kg/m³)", valorAnterior: "0 kg/m³", valorNovo: "2400 kg/m³" },
+    ]);
   });
 });

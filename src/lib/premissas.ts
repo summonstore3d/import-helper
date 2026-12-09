@@ -26,6 +26,10 @@ export type Premissas = {
   naoQualidade: number;
   /** Capacidade fabril em m³ por mês; informativa, não entra no cálculo do preço. */
   capacidadeM3: number;
+  /** Fator água/cimento do concreto (kg de água por kg de cimento); informativo, não entra no preço. */
+  fatorAguaCimento: number;
+  /** Densidade do concreto adensado em kg/m³; informativa, não entra no preço. */
+  densidadeConcreto: number;
   /** Inadimplência única, para todos os produtos. */
   inadimplencia: number;
   familias: Record<string, PremissaFamilia>;
@@ -36,11 +40,11 @@ export const DOMINIO_PREMISSAS = "assumptions";
 export const percentualValido = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 1;
 
-/** Capacidade em m³: zero (não informada) ou qualquer volume positivo. */
+/** Grandeza fabril de referência (capacidade, fator água/cimento, densidade): zero (não informada) ou qualquer valor positivo. */
 export const capacidadeValida = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 export function premissasPadrao(): Premissas {
-  return { perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, inadimplencia: parametros.inadimplencia, familias: {} };
+  return { perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, inadimplencia: parametros.inadimplencia, familias: {} };
 }
 
 /** Lê o que está gravado; qualquer campo ausente ou inválido cai no padrão. */
@@ -66,6 +70,8 @@ export function lerPremissas(payload: unknown): Premissas {
     perdaMp: percentualValido(p["perdaMp"]) ? p["perdaMp"] : padrao.perdaMp,
     naoQualidade: percentualValido(p["naoQualidade"]) ? p["naoQualidade"] : padrao.naoQualidade,
     capacidadeM3: capacidadeValida(p["capacidadeM3"]) ? p["capacidadeM3"] : padrao.capacidadeM3,
+    fatorAguaCimento: capacidadeValida(p["fatorAguaCimento"]) ? p["fatorAguaCimento"] : padrao.fatorAguaCimento,
+    densidadeConcreto: capacidadeValida(p["densidadeConcreto"]) ? p["densidadeConcreto"] : padrao.densidadeConcreto,
     inadimplencia: percentualValido(p["inadimplencia"]) ? p["inadimplencia"] : padrao.inadimplencia,
     familias,
   };
@@ -97,6 +103,8 @@ export function alteracoesPremissas(antes: Premissas, depois: Premissas) {
   comparar("Premissas fabris", "Perda de matéria-prima e insumos", antes.perdaMp, depois.perdaMp);
   comparar("Premissas fabris", "Custo da não qualidade", antes.naoQualidade, depois.naoQualidade);
   if (Math.abs(antes.capacidadeM3 - depois.capacidadeM3) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Capacidade fabril (m³ por mês)", valorAnterior: `${antes.capacidadeM3} m³`, valorNovo: `${depois.capacidadeM3} m³` });
+  if (Math.abs(antes.fatorAguaCimento - depois.fatorAguaCimento) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Fator de água/cimento", valorAnterior: String(antes.fatorAguaCimento), valorNovo: String(depois.fatorAguaCimento) });
+  if (Math.abs(antes.densidadeConcreto - depois.densidadeConcreto) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Densidade do concreto adensado (kg/m³)", valorAnterior: `${antes.densidadeConcreto} kg/m³`, valorNovo: `${depois.densidadeConcreto} kg/m³` });
   comparar("Premissas comerciais", "Inadimplência", antes.inadimplencia, depois.inadimplencia);
   const nomes = [...new Set([...Object.keys(antes.familias), ...Object.keys(depois.familias)])].sort();
   for (const nome of nomes) {

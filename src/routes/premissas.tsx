@@ -28,7 +28,7 @@ export const Route = createFileRoute("/premissas")({
 });
 
 /** Rascunho em percentuais digitados (ex.: "25"), convertido em fração só ao salvar. */
-type Rascunho = { perdaMp: string; naoQualidade: string; capacidadeM3: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string; desconto: string }> };
+type Rascunho = { perdaMp: string; naoQualidade: string; capacidadeM3: string; fatorAguaCimento: string; densidadeConcreto: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string; desconto: string }> };
 
 const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
 const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
@@ -84,6 +84,8 @@ function PremissasPrecificacao() {
     perdaMp: emTexto(premissas.perdaMp),
     naoQualidade: emTexto(premissas.naoQualidade),
     capacidadeM3: String(premissas.capacidadeM3),
+    fatorAguaCimento: String(premissas.fatorAguaCimento),
+    densidadeConcreto: String(premissas.densidadeConcreto),
     inadimplencia: emTexto(premissas.inadimplencia),
     familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)), tipoVenda: tipoVendaDaFamilia(premissas, f.nome) ?? f.tipoDosProdutos ?? "", desconto: emTexto(f.desconto) }])),
   });
@@ -99,6 +101,8 @@ function PremissasPrecificacao() {
     perdaMp: emFracao(rascunho.perdaMp),
     naoQualidade: emFracao(rascunho.naoQualidade),
     capacidadeM3: rascunho.capacidadeM3.trim() === "" ? Number.NaN : Number(rascunho.capacidadeM3.replace(",", ".")),
+    fatorAguaCimento: rascunho.fatorAguaCimento.trim() === "" ? Number.NaN : Number(rascunho.fatorAguaCimento.replace(",", ".")),
+    densidadeConcreto: rascunho.densidadeConcreto.trim() === "" ? Number.NaN : Number(rascunho.densidadeConcreto.replace(",", ".")),
     inadimplencia: emFracao(rascunho.inadimplencia),
     familias: Object.fromEntries(Object.entries(rascunho.familias).map(([nome, f]) => {
       // Só grava o tipo de venda que alguém escolheu; o que apenas repete o cadastro dos produtos não vira premissa.
@@ -109,7 +113,7 @@ function PremissasPrecificacao() {
       return [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao), ...(gravar ? { tipoVenda: f.tipoVenda as Cenario } : {}), ...(gravarDesconto ? { desconto } : {}) }];
     })),
   };
-  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3)
+  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto)
     && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao) && (f.desconto === undefined || tetoValido(f.desconto)));
   const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
   const bloqueado = sincronizando || salvando;
@@ -204,7 +208,7 @@ function PremissasPrecificacao() {
       </div>
 
       <fieldset disabled={bloqueado} className="min-w-0 space-y-4">
-        <Panel titulo="Premissas fabris" subtitulo="Valem para todos os produtos" fonte="Percentuais informados nesta aba: a perda multiplica o custo de matéria-prima e insumos da estrutura; a não qualidade multiplica o custo de fabricação (materiais + produção); a capacidade fabril é só referência.">
+        <Panel titulo="Premissas fabris" subtitulo="Valem para todos os produtos" fonte="Percentuais informados nesta aba: a perda multiplica o custo de matéria-prima e insumos da estrutura; a não qualidade multiplica o custo de fabricação (materiais + produção); a capacidade fabril, o fator de água/cimento e a densidade do concreto são só referência.">
           <label htmlFor="perda-mp" className="flex flex-wrap items-center justify-between gap-3">
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-foreground">Perda de matéria-prima e insumos</span>
@@ -219,28 +223,9 @@ function PremissasPrecificacao() {
             </span>
             <CampoPct id="nao-qualidade" rotulo="Custo da não qualidade (%)" valor={rascunho.naoQualidade} aoMudar={(v) => mudar({ naoQualidade: v })} desabilitado={bloqueado} />
           </label>
-          <label htmlFor="capacidade-m3" className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-foreground">Capacidade fabril em m³</span>
-              <span className="block text-xs text-muted-foreground">Volume que a fábrica consegue produzir por mês. Fica registrada como referência e não altera o preço.</span>
-            </span>
-            <span className="relative inline-block w-36">
-              <input
-                id="capacidade-m3"
-                aria-label="Capacidade fabril (m³ por mês)"
-                aria-invalid={!capacidadeValida(novas.capacidadeM3)}
-                type="number"
-                min="0"
-                step="1"
-                inputMode="decimal"
-                value={rascunho.capacidadeM3}
-                disabled={bloqueado}
-                onChange={(e) => mudar({ capacidadeM3: e.target.value })}
-                className={`h-9 w-full rounded-sm border bg-green-soft px-2.5 pr-16 text-right text-sm font-bold text-accent-foreground tabular-nums outline-none focus:ring-2 focus:ring-ring ${capacidadeValida(novas.capacidadeM3) ? "border-input" : "border-destructive"}`}
-              />
-              <span className="pointer-events-none absolute top-2 right-2.5 text-xs font-bold text-accent-foreground">m³/mês</span>
-            </span>
-          </label>
+          <CampoReferencia id="capacidade-m3" titulo="Capacidade fabril em m³" descricao="Volume que a fábrica consegue produzir por mês. Fica registrada como referência e não altera o preço." rotulo="Capacidade fabril (m³ por mês)" unidade="m³/mês" passo="1" valor={rascunho.capacidadeM3} valido={capacidadeValida(novas.capacidadeM3)} aoMudar={(v) => mudar({ capacidadeM3: v })} desabilitado={bloqueado} />
+          <CampoReferencia id="fator-agua-cimento" titulo="Fator de água/cimento" descricao="Quilos de água para cada quilo de cimento no concreto (por exemplo, 0,45). Fica registrado como referência e não altera o preço." rotulo="Fator de água/cimento" unidade="a/c" passo="0.01" valor={rascunho.fatorAguaCimento} valido={capacidadeValida(novas.fatorAguaCimento)} aoMudar={(v) => mudar({ fatorAguaCimento: v })} desabilitado={bloqueado} />
+          <CampoReferencia id="densidade-concreto" titulo="Densidade do concreto adensado" descricao="Peso de um metro cúbico de concreto depois de adensado (por exemplo, 2400). Fica registrada como referência e não altera o preço." rotulo="Densidade do concreto adensado (kg/m³)" unidade="kg/m³" passo="1" valor={rascunho.densidadeConcreto} valido={capacidadeValida(novas.densidadeConcreto)} aoMudar={(v) => mudar({ densidadeConcreto: v })} desabilitado={bloqueado} />
         </Panel>
 
         <Panel titulo="Premissas comerciais" subtitulo="Inadimplência única; margem, desconto, comissão e tipo de venda por família" fonte="Percentuais informados nesta aba; a família de cada produto é a mesma da aba Produtos." bodyClassName="p-0">
@@ -333,5 +318,32 @@ function PremissasPrecificacao() {
         </Panel>
       </fieldset>
     </>
+  );
+}
+
+function CampoReferencia({ id, titulo, descricao, rotulo, unidade, passo, valor, valido, aoMudar, desabilitado }: { id: string; titulo: string; descricao: string; rotulo: string; unidade: string; passo: string; valor: string; valido: boolean; aoMudar: (v: string) => void; desabilitado: boolean }) {
+  return (
+    <label htmlFor={id} className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-foreground">{titulo}</span>
+        <span className="block text-xs text-muted-foreground">{descricao}</span>
+      </span>
+      <span className="relative inline-block w-36">
+        <input
+          id={id}
+          aria-label={rotulo}
+          aria-invalid={!valido}
+          type="number"
+          min="0"
+          step={passo}
+          inputMode="decimal"
+          value={valor}
+          disabled={desabilitado}
+          onChange={(e) => aoMudar(e.target.value)}
+          className={`h-9 w-full rounded-sm border bg-green-soft px-2.5 pr-16 text-right text-sm font-bold text-accent-foreground tabular-nums outline-none focus:ring-2 focus:ring-ring ${valido ? "border-input" : "border-destructive"}`}
+        />
+        <span className="pointer-events-none absolute top-2 right-2.5 text-xs font-bold text-accent-foreground">{unidade}</span>
+      </span>
+    </label>
   );
 }

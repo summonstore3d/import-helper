@@ -629,7 +629,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [gravarConferido, registrarAuditoria]);
 
   const salvarPremissas = useCallback(async (novas: Premissas) => {
-    const validas = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3)
+    const validas = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto)
       && Object.values(novas.familias).every((f) => (f.margem === undefined || percentualValido(f.margem)) && (f.comissao === undefined || percentualValido(f.comissao)) && (f.tipoVenda === undefined || tipoVendaValido(f.tipoVenda)));
     if (!validas) throw new Error("Informe percentuais entre 0% e menos de 100%.");
     const alteracoes = alteracoesPremissas(premissas, novas);
