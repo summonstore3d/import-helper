@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { custoM3Calculado, despesaUtilizadaRateio } from "./custo-m3";
+import { custoM3Calculado, despesaUtilizadaRateio, percentualGastoMedioTotal } from "./custo-m3";
 
 describe("custo do m³ nas premissas fabris", () => {
+  it("usa os 40,70% da mesma linha do gasto médio total, não o valor monetário ou outra taxa", () => {
+    for (const percentual of ["40.70%", "40,70% "]) {
+      expect(percentualGastoMedioTotal({ arquivo: "Despesas.xlsx", abas: [{ nome: "Despesas", linhas: [["Média filtrada", "20.0335%"], ["Gasto médio total", "898,260.62", percentual]] }] })).toBeCloseTo(0.407, 8);
+    }
+  });
+  it("não usa o percentual de outra linha quando o gasto médio total está ausente", () => {
+    expect(percentualGastoMedioTotal({ arquivo: "Despesas.xlsx", abas: [{ nome: "Despesas", linhas: [["Outra taxa", "20.03%"], ["Gasto médio total", "898,260.62"]] }] })).toBeNull();
+    expect(percentualGastoMedioTotal(null)).toBeNull();
+  });
+  it("lê 40,70% na linha DESPESA UTILIZADA RATEIO da planilha vigente e prioriza gasto médio total se houver", () => {
+    const linhas = [["DESPESA UTILIZADA RATEIO", "898,260.62", "40.70%"]];
+    expect(percentualGastoMedioTotal({ arquivo: "Despesas.xlsx", abas: [{ nome: "Despesas", linhas }] })).toBeCloseTo(0.407, 8);
+    expect(percentualGastoMedioTotal({ arquivo: "Despesas.xlsx", abas: [{ nome: "Despesas", linhas: [...linhas, ["Gasto médio total", "900,000.00", "41.00%"]] }] })).toBeCloseTo(0.41, 8);
+  });
   it("divide a despesa utilizada no rateio pela capacidade fabril mensal", () => {
     expect(custoM3Calculado(898260.62, 1000)).toBeCloseTo(898.26062, 8);
     expect(custoM3Calculado(898260.62, 2000)).toBeCloseTo(449.13031, 8);

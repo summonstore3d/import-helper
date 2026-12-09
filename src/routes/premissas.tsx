@@ -6,7 +6,7 @@ import { categoriaDoProduto } from "@/data";
 import { capacidadeValida, comissaoDaFamilia, descontoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
 import { cenarioSugerido, type Cenario } from "@/lib/pricing";
 import { money, pct, qtd } from "@/lib/format";
-import { custoM3Calculado, despesaUtilizadaRateio } from "@/lib/custo-m3";
+import { custoM3Calculado, despesaUtilizadaRateio, percentualGastoMedioTotal } from "@/lib/custo-m3";
 import { TETO_MAXIMO, tetoMaisFrequente, tetoValido } from "@/lib/descontos";
 import { usePrototype } from "@/state/prototype";
 import { Fonte } from "@/components/Fonte";
@@ -58,7 +58,7 @@ function CampoPct({ rotulo, valor, aoMudar, desabilitado, id, teto, centro }: { 
 }
 
 function PremissasPrecificacao() {
-  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, planilhaDespesas, comparativoDespesas } = usePrototype();
+  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, planilhaDespesas } = usePrototype();
 
   const familias = useMemo(() => {
     const mapa = new Map<string, { produtos: number; comMargemPropria: number; tipos: Map<Cenario, number>; tetos: number[] }>();
@@ -119,6 +119,7 @@ function PremissasPrecificacao() {
   const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
   const bloqueado = sincronizando || salvando;
   const despesaRateio = despesaUtilizadaRateio(planilhaDespesas);
+  const gastoMedioTotal = percentualGastoMedioTotal(planilhaDespesas);
   const custoM3 = custoM3Calculado(despesaRateio, novas.capacidadeM3);
 
   async function salvar() {
@@ -228,8 +229,8 @@ function PremissasPrecificacao() {
           </label>
           <CampoReferencia id="capacidade-m3" titulo="Capacidade fabril em m³" descricao="Volume que a fábrica consegue produzir por mês." rotulo="Capacidade fabril (m³ por mês)" unidade="m³/mês" passo="1" valor={rascunho.capacidadeM3} valido={capacidadeValida(novas.capacidadeM3)} aoMudar={(v) => mudar({ capacidadeM3: v })} desabilitado={bloqueado} />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Gasto Total médio 4 Sigma<Fonte texto="Aba Despesas: média aritmética dos percentuais mensais dentro de média ±2 desvios-padrão populacionais (intervalo total de 4 sigma), sem contas já incluídas no frete." /></span>
-            <output aria-label="Despesa média 4 Sigma" className="text-right text-sm font-bold tabular-nums text-foreground">{comparativoDespesas.mesesConsiderados > 0 ? pct(comparativoDespesas.mediaFiltrada, 4) : "Sem meses válidos"}</output>
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Gasto Total médio 4 Sigma<Fonte texto="Percentual da linha Gasto médio total na Planilha de origem da aba Despesas (DESPESA UTILIZADA RATEIO na planilha vigente), propagada em Bases/Fontes. Não é a taxa do demonstrativo." /></span>
+            <output aria-label="Gasto Total médio 4 Sigma" className="text-right text-sm font-bold tabular-nums text-foreground">{gastoMedioTotal !== null ? pct(gastoMedioTotal, 2) : "Percentual não encontrado na planilha"}</output>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <span className="min-w-0">

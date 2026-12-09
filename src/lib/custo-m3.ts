@@ -33,3 +33,28 @@ export function custoM3Calculado(despesa: number | null, capacidadeM3: number): 
   if (despesa === null || !Number.isFinite(despesa) || despesa < 0 || !Number.isFinite(capacidadeM3) || capacidadeM3 <= 0) return null;
   return despesa / capacidadeM3;
 }
+
+/** Percentual explícito do gasto médio total, sem recalcular a taxa do DRE. */
+export function percentualGastoMedioTotal(planilha: PlanilhaDespesas | null | undefined): number | null {
+  let percentualRateio: number | null = null;
+  for (const aba of planilha?.abas ?? []) {
+    for (const linha of aba.linhas) {
+      let linhaRateio = false;
+      const coluna = linha.findIndex((celula) => {
+        const rotulo = celula.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+        if (rotulo === "DESPESA UTILIZADA RATEIO") { linhaRateio = true; return true; }
+        return /^(GASTO MEDIO TOTAL|GASTO TOTAL MEDIO)(?: 4 SIGMA)?$/.test(rotulo);
+      });
+      if (coluna < 0) continue;
+      for (const celula of linha.slice(coluna + 1)) {
+        const texto = celula.replace(/\s/g, "");
+        if (!/^\d+(?:[.,]\d+)?%$/.test(texto)) continue;
+        const valor = Number(texto.replace("%", "").replace(",", ".")) / 100;
+        if (!Number.isFinite(valor)) continue;
+        if (!linhaRateio) return valor;
+        percentualRateio ??= valor;
+      }
+    }
+  }
+  return percentualRateio;
+}
