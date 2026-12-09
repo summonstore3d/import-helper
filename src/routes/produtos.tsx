@@ -29,7 +29,8 @@ export const Route = createFileRoute("/produtos")({
   component: Produtos,
 });
 
-const PAGINA = 25;
+const PAGINA = 50;
+const TIPO_CURTO: Record<string, string> = { "Venda Normal": "Venda normal", "Venda com Base Reduzida": "Base reduzida", "Venda com Material Via Tonial": "Simples Nacional" };
 
 function Produtos() {
   const [busca, setBusca] = useState("");
@@ -112,17 +113,27 @@ function Produtos() {
         }
         bodyClassName="p-0"
       >
-        <div className="max-h-[62vh] overflow-auto">
-          <table className="w-full">
+        <div className="max-h-[62vh] overflow-x-hidden overflow-y-auto">
+          <table className="w-full table-fixed">
+            <colgroup>
+              <col className="w-[5.25rem]" />
+              <col />
+              <col className="w-[7.5rem]" />
+              <col className="w-[5.75rem]" />
+              <col className="w-[7rem]" />
+              <col className="w-[7.75rem]" />
+              <col className="w-[7rem]" />
+              <col className="w-[9.5rem]" />
+            </colgroup>
             <thead>
               <tr>
                 <Th fonte="Cadastro de produtos (planilha, aba Lista de Produtos).">Código</Th>
                 <Th fonte="Cadastro de produtos (planilha, aba Lista de Produtos).">Descrição</Th>
                 <Th fonte="Identificada pela descrição do produto.">Família</Th>
-                <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Componentes</Th>
+                <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Comp.</Th>
                 <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × custo unitário da aba Insumos.">Custo MP</Th>
-                <Th align="right" fonte="Horas do roteiro × custo por hora do setor, da aba Centro de Custos.">Custo produção</Th>
-                <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação; comissão, inadimplência e perda vêm da aba Premissas Precificação.">Preço ({"cenário sugerido"})</Th>
+                <Th align="right" fonte="Horas do roteiro × custo por hora do setor, da aba Centro de Custos.">Custo prod.</Th>
+                <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação; comissão, inadimplência e perda vêm da aba Premissas Precificação.">Preço</Th>
                 <Th fonte='Coluna "TipoDeVenda" da planilha do quadro Margens e descontos, em Bases/Fontes; produto sem tipo na planilha recebe o tipo mais frequente da família. Um tipo definido para a família em Premissas Precificação prevalece.'>Tipo de venda</Th>
               </tr>
             </thead>
@@ -130,15 +141,15 @@ function Produtos() {
               {page.map((l) => (
                 <tr key={l.full} className="odd:bg-secondary/30">
                   <Td className="font-semibold">{l.codigo}</Td>
-                  <Td className="max-w-[22rem] truncate">{l.descricao}</Td>
-                  <Td className="text-xs">{l.categoria}</Td>
+                  <Td className="truncate"><span title={l.descricao}>{l.descricao}</span></Td>
+                  <Td className="truncate text-xs">{l.categoria}</Td>
                   <Td align="right">{l.componentes ? qtd(l.componentes) : "—"}</Td>
                   <Td align="right">{l.custoMP === null ? "—" : money(l.custoMP)}</Td>
                   <Td align="right">{l.producao === null ? "—" : money(l.producao)}</Td>
                   <Td align="right" className="font-semibold">
                     {l.preco === null ? "—" : money(l.preco)}
                   </Td>
-                  <Td className="text-xs whitespace-nowrap">{nomeTipoVenda(l.cenario)}</Td>
+                  <Td className="truncate text-xs"><span title={nomeTipoVenda(l.cenario)}>{TIPO_CURTO[l.cenario] ?? nomeTipoVenda(l.cenario)}</span></Td>
                 </tr>
               ))}
               {page.length === 0 ? (
