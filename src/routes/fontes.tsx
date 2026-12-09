@@ -234,7 +234,11 @@ function Fontes() {
         motivo: "Arquivo de fonte enviado",
       });
       await carregar();
-      await propagar({ id: reg.data.id, categoria, nome_arquivo: arquivo.name }, arquivo);
+      if (categoria !== "margens_descontos") {
+        await propagar({ id: reg.data.id, categoria, nome_arquivo: arquivo.name }, arquivo);
+      } else {
+        toast.success(`"${arquivo.name}" guardado em Margens e descontos.`);
+      }
     }
     setEnviando(null);
     if (enviados > 0) {
@@ -411,7 +415,7 @@ function BaseCard({
     <Panel
       titulo={nome}
       subtitulo={descricao}
-      fonte={`Arquivos de origem da base ${nome}, enviados nesta aba. "Propagada" indica que o arquivo atualizou os dados da aba ${nome}.`}
+      fonte={id === "margens_descontos" ? "Planilhas de margens e tetos de desconto enviadas nesta aba; o envio apenas guarda o arquivo, sem alterar os valores dos produtos." : `Arquivos de origem da base ${nome}, enviados nesta aba. "Propagada" indica que o arquivo atualizou os dados da aba ${nome}.`}
       acoes={
         <Button size="sm" disabled={bloqueado} onClick={() => input.current?.click()}>
           {enviando ? <Loader2 className="animate-spin" /> : <Upload />}
@@ -447,7 +451,7 @@ function BaseCard({
           sobre ? "border-primary bg-primary/5 text-foreground" : "border-border",
         )}
       >
-        Arraste arquivos para cá ou use "Upload arquivo" · até 50 MB cada · o envio atualiza a aba desta base
+        Arraste arquivos para cá ou use "Upload arquivo" · até 50 MB cada · {id === "margens_descontos" ? "somente arquivamento" : "o envio atualiza a aba desta base"}
       </div>
 
       {carregando ? (
@@ -496,7 +500,7 @@ function BaseCard({
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                {i === 0 && !a.propagado_em && /\.(xlsx|xlsm|xls)$/i.test(a.nome_arquivo) ? (
+                {id !== "margens_descontos" && i === 0 && !a.propagado_em && /\.(xlsx|xlsm|xls)$/i.test(a.nome_arquivo) ? (
                   <Button size="sm" variant="outline" disabled={bloqueado} onClick={() => onPropagar(a)}>
                     <RefreshCw /> Propagar
                   </Button>

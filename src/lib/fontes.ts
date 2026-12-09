@@ -13,6 +13,7 @@ export const CATEGORIAS_FONTE = [
   { id: "logistica", nome: "Logística", descricao: "Frota, fretes e custos de entrega." },
   { id: "salarios", nome: "Salários", descricao: "Folha de mão de obra direta e indireta." },
   { id: "impostos", nome: "Impostos", descricao: "Alíquotas e regras por tipo de venda." },
+  { id: "margens_descontos", nome: "Margens e descontos", descricao: "Planilhas de margens e tetos de desconto por produto." },
 ] as const;
 
 export type CategoriaFonte = (typeof CATEGORIAS_FONTE)[number]["id"];

@@ -78,6 +78,13 @@
       "when": 1796760084762,
       "tag": "0010_proteger_catalogo_produtos",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796819952423,
+      "tag": "0011_fontes_margens_descontos",
+      "breakpoints": true
     }
   ]
 }

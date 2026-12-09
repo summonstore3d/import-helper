@@ -4,7 +4,7 @@ import { BASES_FONTE, CATEGORIAS_FONTE, TAMANHO_MAXIMO_FONTE, caminhoFonte, nome
 describe("Bases/Fontes", () => {
   it("tem as bases pedidas", () => {
     expect(CATEGORIAS_FONTE.map((c) => c.id)).toEqual([
-      "produtos", "estruturas", "insumos", "despesas", "logistica", "salarios", "impostos",
+      "produtos", "estruturas", "insumos", "despesas", "logistica", "salarios", "impostos", "margens_descontos",
     ]);
   });
 
@@ -17,7 +17,7 @@ describe("Bases/Fontes", () => {
   });
 
   it("agrupa produtos e estruturas sem perder os IDs do histórico", () => {
-    expect(BASES_FONTE).toHaveLength(6);
+    expect(BASES_FONTE).toHaveLength(7);
     expect(BASES_FONTE.find((b) => b.id === "produtos")?.categorias).toEqual(["produtos", "estruturas"]);
     expect(BASES_FONTE.find((b) => b.id === "insumos")?.nome).toBe("Matéria-prima e Insumos");
     expect(BASES_FONTE.flatMap((b) => b.categorias)).toEqual(CATEGORIAS_FONTE.map((c) => c.id));
@@ -27,5 +27,9 @@ describe("Bases/Fontes", () => {
     expect(validarFonte({ name: "a.xlsx", size: 0 })).toMatch(/vazio/);
     expect(validarFonte({ name: "a.xlsx", size: TAMANHO_MAXIMO_FONTE + 1 })).toMatch(/50 MB/);
     expect(validarFonte({ name: "a.xlsx", size: TAMANHO_MAXIMO_FONTE })).toBeNull();
+  });
+
+  it("guarda a base de margens e descontos em um caminho independente", () => {
+    expect(caminhoFonte("margens_descontos", "Margens.xlsx", "id-3")).toBe("margens_descontos/id-3-Margens.xlsx");
   });
 });
