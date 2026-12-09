@@ -228,7 +228,7 @@ function PremissasPrecificacao() {
           </label>
           <CampoReferencia id="capacidade-m3" titulo="Capacidade fabril em m³" descricao="Volume que a fábrica consegue produzir por mês." rotulo="Capacidade fabril (m³ por mês)" unidade="m³/mês" passo="1" valor={rascunho.capacidadeM3} valido={capacidadeValida(novas.capacidadeM3)} aoMudar={(v) => mudar({ capacidadeM3: v })} desabilitado={bloqueado} />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Despesa média 4 Sigma <Fonte texto="Aba Despesas: média aritmética dos percentuais mensais dentro de média ±2 desvios-padrão populacionais (intervalo total de 4 sigma), sem contas já incluídas no frete." /></span>
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Gasto Total médio 4 Sigma<Fonte texto="Aba Despesas: média aritmética dos percentuais mensais dentro de média ±2 desvios-padrão populacionais (intervalo total de 4 sigma), sem contas já incluídas no frete." /></span>
             <output aria-label="Despesa média 4 Sigma" className="text-right text-sm font-bold tabular-nums text-foreground">{comparativoDespesas.mesesConsiderados > 0 ? pct(comparativoDespesas.mediaFiltrada, 4) : "Sem meses válidos"}</output>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
