@@ -33,7 +33,7 @@ import { usePrototype } from "@/state/prototype";
 import { useAcesso } from "@/lib/acesso";
 import { mostraDetalhesPrecificacao } from "@/lib/visao-precificacao";
 import { exportarPrecificacaoExcel, type LinhaMemoriaExport } from "@/lib/planilha-precificacao";
-import { despesasVigentes, simplesEfetivo } from "@/lib/correcoes";
+import { simplesEfetivo } from "@/lib/correcoes";
 import { DemoTag, EmptyNote, PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
 
@@ -179,7 +179,7 @@ function Precificacao() {
     ["ponderado", "media"] as const
   ).map((m) => {
     const taxa =
-      m === "media" ? comparativoDespesas.mediaSimples : comparativoDespesas.ponderada;
+      m === "media" ? comparativoDespesas.mediaSimples : comparativoDespesas.mediaFiltrada;
     return {
       metodo: m,
       taxa,
@@ -246,8 +246,8 @@ function Precificacao() {
       rotulo: "3. Despesas operacionais",
       base:
         metodoDespesas === "media"
-          ? `Média das despesas ajustadas de ${despesasVigentes.meses} meses`
-          : `Taxa ponderada ajustada: soma das despesas sem frete ÷ soma das receitas de ${despesasVigentes.meses} meses`,
+          ? `Média das despesas ajustadas de ${comparativoDespesas.meses} meses`
+          : `Média filtrada ±2σ: ${comparativoDespesas.mesesConsiderados} meses considerados; ${comparativoDespesas.mesesExcluidos} excluídos, sem contas de frete`,
       valor: pct(r.despesas, 4),
     },
     {
@@ -551,7 +551,7 @@ function Precificacao() {
               {[
                 { label: "Matéria-prima", value: money(r.custoMP), detail: perdaMp > 0 ? `${qtd(itens.length)} componentes + perda ${pct(perdaMp, 2)}` : `${qtd(itens.length)} componentes`, Icon: Boxes, fonte: "Estrutura do produto (aba Estruturas / BOM) × custo unitário de cada insumo (aba Matéria-prima e Insumos), mais a perda definida em Premissas Precificação." },
                 { label: "Custo de produção", value: r.custoProducao === null ? "Bloqueado" : money(r.custoProducao), detail: "Roteiro e centros de custos", Icon: Factory, fonte: "Horas do roteiro × custo por hora do setor, mais central, armação e pintura (aba Centro de Custos)." },
-                { label: "Despesas", value: pct(r.despesas, 2), detail: metodoDespesas === "media" ? "Média ajustada" : "Taxa ponderada ajustada", Icon: WalletCards, fonte: "Taxa calculada na aba Despesas a partir do DRE, sem as contas já incluídas no frete." },
+                { label: "Despesas", value: pct(r.despesas, 2), detail: metodoDespesas === "media" ? "Média ajustada" : "Média filtrada ±2σ", Icon: WalletCards, fonte: "Percentuais mensais do DRE na aba Despesas, sem frete; no método filtrado, média apenas dos meses dentro de média ±2 desvios-padrão populacionais." },
                 { label: "Impostos", value: pct(r.impostos, 2), detail: cenario, Icon: BriefcaseBusiness, fonte: "Alíquota do tipo de venda da família (aba Premissas Precificação) ou, sem ele, do registrado para o produto, conforme a aba Impostos; com Material via Tonial ligado, usa a alíquota da Tonial." },
               ].map(({ label, value, detail, Icon, fonte }) => (
                 <article key={label} className="rounded-md border border-border bg-secondary/40 px-3 py-2.5">
@@ -641,7 +641,7 @@ function Precificacao() {
             <div className="grid gap-4 border-t border-border py-4 lg:grid-cols-2">
               <div className="space-y-2">
                 <p className="text-sm font-bold">Critério das despesas</p>
-                {precoPorMetodo.map((op) => <label key={op.metodo} className={`flex cursor-pointer flex-col rounded-sm border px-3 py-2 text-sm ${metodoDespesas === op.metodo ? "border-green bg-green-soft" : "border-border"}`}><span className="font-semibold"><input type="radio" name="metodo-despesas-preco" checked={metodoDespesas === op.metodo} onChange={() => { definirMetodoDespesas(op.metodo); setSalvo(null); }} className="mr-2" />{op.metodo === "media" ? "Média simples" : "Taxa ponderada"}</span><span className="pl-6 text-xs text-muted-foreground">Despesas {pct(op.taxa, 4)} · preço {money(op.preco)}</span></label>)}
+                {precoPorMetodo.map((op) => <label key={op.metodo} className={`flex cursor-pointer flex-col rounded-sm border px-3 py-2 text-sm ${metodoDespesas === op.metodo ? "border-green bg-green-soft" : "border-border"}`}><span className="font-semibold"><input type="radio" name="metodo-despesas-preco" checked={metodoDespesas === op.metodo} onChange={() => { definirMetodoDespesas(op.metodo); setSalvo(null); }} className="mr-2" />{op.metodo === "media" ? "Média simples" : "Média filtrada ±2σ"}</span><span className="pl-6 text-xs text-muted-foreground">Despesas {pct(op.taxa, 4)} · preço {money(op.preco)}</span></label>)}
                 <p className="text-xs text-muted-foreground">Diferença no preço: {diferencaMetodos === null ? "—" : money(Math.abs(diferencaMetodos))}</p>
               </div>
               <label className="block text-sm">

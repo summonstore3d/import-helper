@@ -104,7 +104,7 @@ function Despesas() {
     try {
       const confirmado = await importarDemonstrativo(pendente.novo, pendente.arquivo);
       const taxas = despesasPonderadas(confirmado);
-      const taxa = metodoDespesas === "media" ? taxas.mediaSimples : taxas.ponderada;
+      const taxa = metodoDespesas === "media" ? taxas.mediaSimples : taxas.mediaFiltrada;
       setSincronizacaoDre({ estado: "salvo", arquivo: pendente.arquivo, taxa: pct(taxa, 4) });
       setAviso({ tipo: "ok", texto: `Despesas sincronizadas. ${pendente.resumo}` });
       importacaoPendente.current = null;
@@ -251,9 +251,7 @@ function Despesas() {
           detalhe={
             metodoDespesas === "media"
               ? "Média simples das razões mensais (método da planilha)"
-              : `Taxa ponderada: ${money(vigentes.somaDespesas)} de despesa sobre ${money(
-                  vigentes.somaReceita,
-                )} de receita em ${vigentes.meses} meses`
+              : `Média filtrada (±2σ): ${vigentes.mesesConsiderados} meses considerados e ${vigentes.mesesExcluidos} fora do intervalo`
           }
           destaque
         />
@@ -269,10 +267,10 @@ function Despesas() {
             [
               {
                 id: "ponderado" as const,
-                titulo: "Taxa ponderada (recomendada)",
-                formula: "Σ despesas ÷ Σ receitas dos meses fechados",
-                valor: vigentes.ponderada,
-                nota: "Meses de faturamento maior pesam mais no resultado.",
+                titulo: "Média filtrada ±2σ (recomendada)",
+                formula: "Média dos percentuais mensais entre média − 2σ e média + 2σ",
+                valor: vigentes.mediaFiltrada,
+                nota: `${vigentes.mesesConsiderados} meses considerados · ${vigentes.mesesExcluidos} excluídos · intervalo ${pct(vigentes.limiteInferior, 4)} a ${pct(vigentes.limiteSuperior, 4)} · desvio-padrão populacional ${pct(vigentes.desvioPadrao, 4)}`,
               },
               {
                 id: "media" as const,
@@ -310,6 +308,7 @@ function Despesas() {
           Diferença entre os dois métodos: <strong>{pct(vigentes.diferenca, 4)}</strong>. O método
           escolhido aqui passa a alimentar a tela de Precificação.
         </p>
+        {vigentes.mesesExcluidos > 0 ? <p className="mt-2 text-sm text-muted-foreground">Fora do cálculo: {demonstrativo.meses.flatMap((mes, i) => vigentes.taxasPorMes[i] != null && !vigentes.mesesIncluidos[i] ? [`${mes} (${pct(vigentes.taxasPorMes[i], 4)})`] : []).join("; ")}. Os dados permanecem no demonstrativo.</p> : null}
       </Panel>
 
       <Panel

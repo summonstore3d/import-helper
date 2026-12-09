@@ -359,7 +359,7 @@ export function itensSobrescritos() {
  * 4. Despesas operacionais
  *
  * Planilha:  média simples de dez razões mensais (Despesas!E107).
- * Sistema :  taxa agregada ponderada = Σ despesas ÷ Σ receita dos meses fechados.
+ * Sistema : média das razões mensais dentro de média ± 2 desvios-padrão populacionais.
  * ------------------------------------------------------------------ */
 
 function rodapePor(nome: string, fonte: typeof despesas = despesas): (number | null)[] {
@@ -445,6 +445,16 @@ export function despesasPonderadas(fonte: typeof despesas = despesas) {
   const mediaSimples = taxasMensais.length
     ? taxasMensais.reduce((total, taxa) => total + taxa, 0) / taxasMensais.length
     : fonte.mediaDespesas;
+  const desvioPadrao = taxasMensais.length
+    ? Math.sqrt(taxasMensais.reduce((total, taxa) => total + (taxa - mediaSimples) ** 2, 0) / taxasMensais.length)
+    : 0;
+  const limiteInferior = mediaSimples - 2 * desvioPadrao;
+  const limiteSuperior = mediaSimples + 2 * desvioPadrao;
+  const mesesIncluidos = taxasPorMes.map((taxa) => taxa !== null && taxa >= limiteInferior && taxa <= limiteSuperior);
+  const taxasFiltradas = taxasPorMes.filter((taxa, i): taxa is number => taxa !== null && mesesIncluidos[i] === true);
+  const mediaFiltrada = taxasFiltradas.length
+    ? taxasFiltradas.reduce((total, taxa) => total + taxa, 0) / taxasFiltradas.length
+    : mediaSimples;
   return {
     somaDespesas,
     somaReceita,
@@ -452,7 +462,14 @@ export function despesasPonderadas(fonte: typeof despesas = despesas) {
     ponderada,
     mediaSimples,
     taxasPorMes,
-    diferenca: ponderada === null ? null : ponderada - mediaSimples,
+    mediaFiltrada,
+    desvioPadrao,
+    limiteInferior,
+    limiteSuperior,
+    mesesIncluidos,
+    mesesConsiderados: taxasFiltradas.length,
+    mesesExcluidos: meses - taxasFiltradas.length,
+    diferenca: mediaFiltrada - mediaSimples,
   };
 }
 

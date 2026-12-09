@@ -512,7 +512,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [demonstrativo, persistir, registrarAuditoria]);
 
   const comparativoDespesas = useMemo(() => despesasPonderadas(demonstrativo), [demonstrativo]);
-  const despesasPercentual = metodoDespesas === "media" ? comparativoDespesas.mediaSimples : (comparativoDespesas.ponderada ?? comparativoDespesas.mediaSimples);
+  const despesasPercentual = metodoDespesas === "media" ? comparativoDespesas.mediaSimples : comparativoDespesas.mediaFiltrada;
 
   const definirMetodoDespesas = useCallback((m: MetodoDespesas) => {
     const anterior = metodoDespesas;

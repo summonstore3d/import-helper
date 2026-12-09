@@ -167,7 +167,7 @@ function Dashboard() {
               },
               {
                 t: "3. Despesas operacionais",
-                d: `${metodoDespesas === "ponderado" ? "Taxa ponderada" : "Média simples"} dos ${mesesDespesas} meses com faturamento, sem as despesas de frota (já incluídas no frete)`,
+                d: `${metodoDespesas === "ponderado" ? `Média filtrada ±2σ de ${comparativoDespesas.mesesConsiderados} meses` : `Média simples dos ${mesesDespesas} meses`} com faturamento, sem as despesas de frota (já incluídas no frete)`,
                 v: pct(despesasPercentual, 4),
               },
               {
