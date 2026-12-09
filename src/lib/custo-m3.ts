@@ -18,7 +18,7 @@ function valorMonetario(texto: string): number | null {
 export function despesaUtilizadaRateio(planilha: PlanilhaDespesas | null | undefined): number | null {
   for (const aba of planilha?.abas ?? []) {
     for (const linha of aba.linhas) {
-      const coluna = linha.findIndex((celula) => celula.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim() === "DESPESA UTILIZADA RATEIO");
+      const coluna = linha.findIndex((celula) => /^(?:GASTO UTILIZADO|DESPESA UTILIZADA) RATEIO$/.test(celula.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim()));
       if (coluna < 0) continue;
       for (const celula of linha.slice(coluna + 1)) {
         const valor = valorMonetario(celula);
@@ -42,7 +42,7 @@ export function percentualGastoMedioTotal(planilha: PlanilhaDespesas | null | un
       let linhaRateio = false;
       const coluna = linha.findIndex((celula) => {
         const rotulo = celula.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
-        if (rotulo === "DESPESA UTILIZADA RATEIO") { linhaRateio = true; return true; }
+        if (/^(?:GASTO UTILIZADO|DESPESA UTILIZADA) RATEIO$/.test(rotulo)) { linhaRateio = true; return true; }
         return /^(GASTO MEDIO TOTAL|GASTO TOTAL MEDIO)(?: 4 SIGMA)?$/.test(rotulo);
       });
       if (coluna < 0) continue;

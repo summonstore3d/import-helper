@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { custoM3Calculado, despesaUtilizadaRateio, percentualGastoMedioTotal } from "./custo-m3";
 
 describe("custo do m³ nas premissas fabris", () => {
+  it("usa R$ 898.260,62 e 40,70% da linha renomeada para GASTO UTILIZADO RATEIO", () => {
+    const planilha = { arquivo: "Gastos.xlsx", abas: [{ nome: "Gastos", linhas: [["TOTAL GASTO", "978,066.59", "44.31%"], ["GASTO UTILIZADO RATEIO", "", "898,260.62", "40.70%"]] }] };
+    expect(despesaUtilizadaRateio(planilha)).toBe(898260.62);
+    expect(percentualGastoMedioTotal(planilha)).toBeCloseTo(0.407, 8);
+    expect(custoM3Calculado(despesaUtilizadaRateio(planilha), 1150)).toBeCloseTo(781.0961913, 6);
+  });
   it("usa os 40,70% da mesma linha do gasto médio total, não o valor monetário ou outra taxa", () => {
     for (const percentual of ["40.70%", "40,70% "]) {
       expect(percentualGastoMedioTotal({ arquivo: "Despesas.xlsx", abas: [{ nome: "Despesas", linhas: [["Média filtrada", "20.0335%"], ["Gasto médio total", "898,260.62", percentual]] }] })).toBeCloseTo(0.407, 8);
