@@ -142,9 +142,9 @@ type Ctx = {
   propagarInsumos: (entradas: InsumoEntrada[], arquivo: string) => Promise<{ atualizados: number; novos: number }>;
   /** Margens e tetos de desconto vindos de Bases/Fontes: grava só o que muda, confere e registra cada alteração nos logs. */
   /** Grava a margem da família como margem de todos os produtos dela; devolve quantos mudaram. */
-  replicarMargemFamilia: (familia: string) => Promise<number>;
+  replicarMargemFamilia: (familia: string, valor?: number) => Promise<number>;
   /** Grava o desconto da família como teto de cada produto dela que está diferente; devolve quantos mudaram. */
-  replicarDescontoFamilia: (familia: string) => Promise<number>;
+  replicarDescontoFamilia: (familia: string, valor?: number) => Promise<number>;
   propagarMargensDescontos: (linhas: LinhaMargemDesconto[], arquivo: string) => Promise<ResumoMargensDescontos>;
   /** Linhas diretas em vigor, sem custo: base para montar uma propagação. */
   linhasBom: (produto: string) => ItemAdicionado[];
@@ -668,13 +668,13 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     registrarAuditoria({ modulo: "Insumos", registro: arquivo, campo: "Propagação de Bases/Fontes", valorAnterior: "Base anterior", valorNovo: `${atualizados} atualizados; ${novos} novos`, motivo: "Arquivo enviado em Bases/Fontes" });
     return { atualizados, novos };
   }, [listaInsumos, gravarConferido, registrarAuditoria]);
-  const replicarMargemFamilia = useCallback(async (familia: string) => {
+  const replicarMargemFamilia = useCallback(async (familia: string, valor?: number) => {
     if (!loaded.current || !userId) throw new Error("Entre na sua conta e aguarde o carregamento dos dados.");
     const nomes = new Map(catalogo.map((p) => [p.codigo, p.full]));
     const mudancas = margensParaReplicar({
       produtos: catalogo.map((p) => ({ codigo: p.codigo, familia: categoriaDoProduto(p.full) })),
       familia,
-      margemFamilia: margemDaFamilia(premissas, familia),
+      margemFamilia: valor ?? margemDaFamilia(premissas, familia),
       margemAtual: (codigo) => margemProduto(nomes.get(codigo) ?? codigo),
     });
     if (!mudancas.length) return 0;
@@ -710,7 +710,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       dominios.forEach((d) => dominiosEmGravacao.current.delete(d));
     }
   }, [userId, usuario, catalogo, premissas, margemProduto]);
-  const replicarDescontoFamilia = useCallback(async (familia: string) => {
+  const replicarDescontoFamilia = useCallback(async (familia: string, valor?: number) => {
     if (!loaded.current || !userId) throw new Error("Entre na sua conta e aguarde o carregamento dos dados.");
     const nomes = new Map(catalogo.map((p) => [p.codigo, p.full]));
     const produtosFamilia = catalogo.map((p) => ({ codigo: p.codigo, familia: categoriaDoProduto(p.full) }));
@@ -718,7 +718,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const mudancas = tetosParaReplicar({
       produtos: produtosFamilia,
       familia,
-      tetoFamilia: descontoDaFamilia(premissas, familia) ?? tetoMaisFrequente(produtosFamilia.filter((p) => p.familia === familia).map((p) => tetoAtual(p.codigo))),
+      tetoFamilia: valor ?? descontoDaFamilia(premissas, familia) ?? tetoMaisFrequente(produtosFamilia.filter((p) => p.familia === familia).map((p) => tetoAtual(p.codigo))),
       tetoAtual,
     });
     if (!mudancas.length) return 0;

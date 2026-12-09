@@ -95,6 +95,23 @@ export function premissasDoProduto(p: Premissas, produto: string) {
   };
 }
 
+/**
+ * Famílias cuja margem ou desconto mudou entre duas gravações: só elas têm o valor
+ * replicado para os produtos ao salvar as premissas; as demais mantêm os valores individuais.
+ */
+export function familiasAlteradas(antes: Premissas, depois: Premissas) {
+  const margem: { familia: string; valor: number }[] = [];
+  const desconto: { familia: string; valor: number }[] = [];
+  for (const familia of Object.keys(depois.familias).sort()) {
+    const m = margemDaFamilia(depois, familia);
+    if (Math.abs(m - margemDaFamilia(antes, familia)) > 1e-9) margem.push({ familia, valor: m });
+    const d = descontoDaFamilia(depois, familia);
+    const anterior = descontoDaFamilia(antes, familia);
+    if (d !== undefined && (anterior === undefined || Math.abs(d - anterior) > 1e-9)) desconto.push({ familia, valor: d });
+  }
+  return { margem, desconto };
+}
+
 const texto = (v: number) => `${Number((v * 100).toFixed(4))}%`;
 
 /** Uma linha de log por premissa alterada. */

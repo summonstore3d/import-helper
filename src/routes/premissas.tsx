@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { CopyCheck, LoaderCircle, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { categoriaDoProduto } from "@/data";
-import { capacidadeValida, comissaoDaFamilia, descontoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
+import { capacidadeValida, comissaoDaFamilia, descontoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas, familiasAlteradas } from "@/lib/premissas";
 import { cenarioSugerido, type Cenario } from "@/lib/pricing";
 import { money, pct, qtd } from "@/lib/format";
 import { custoM3Calculado, despesaUtilizadaRateio, percentualGastoMedioTotal } from "@/lib/custo-m3";
@@ -128,9 +128,17 @@ function PremissasPrecificacao() {
     setSalvando(true);
     try {
       // Mantém as famílias gravadas que hoje não têm produto no catálogo.
-      const total = await salvarPremissas({ ...novas, familias: { ...premissas.familias, ...novas.familias } });
+      const gravar = { ...novas, familias: { ...premissas.familias, ...novas.familias } };
+      const alteradas = familiasAlteradas(premissas, gravar);
+      const total = await salvarPremissas(gravar);
       setEditado(null);
-      toast.success(total ? `Premissas salvas — ${total} ${total === 1 ? "alteração registrada" : "alterações registradas"} em Logs e Controle.` : "Nenhuma alteração para salvar.");
+      // Só as famílias alteradas neste salvamento levam margem e desconto aos produtos.
+      let produtos = 0;
+      for (const f of alteradas.margem) produtos += await replicarMargemFamilia(f.familia, f.valor);
+      for (const f of alteradas.desconto) produtos += await replicarDescontoFamilia(f.familia, f.valor);
+      const propagadas = new Set([...alteradas.margem, ...alteradas.desconto].map((f) => f.familia)).size;
+      const propagacao = propagadas ? ` Margem e desconto propagados para ${produtos} ${produtos === 1 ? "produto" : "produtos"} de ${propagadas} ${propagadas === 1 ? "família alterada" : "famílias alteradas"}.` : "";
+      toast.success(total ? `Premissas salvas — ${total} ${total === 1 ? "alteração registrada" : "alterações registradas"} em Logs e Controle.${propagacao}` : "Nenhuma alteração para salvar.");
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar as premissas.");
     } finally {

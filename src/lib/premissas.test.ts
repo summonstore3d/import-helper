@@ -126,3 +126,13 @@ describe("fator de água/cimento e densidade do concreto adensado", () => {
     ]);
   });
 });
+
+describe("propagação ao salvar premissas", () => {
+  it("replica margem e desconto só das famílias alteradas no salvamento", async () => {
+    const { familiasAlteradas, lerPremissas: ler } = await import("./premissas");
+    const antes = ler({ familias: { TUBO: { margem: 0.25, desconto: 0.05 }, ANEL: { margem: 0.25 }, TAMPA: { margem: 0.3, desconto: 0.1 } } });
+    const depois = ler({ perdaMp: 0.02, familias: { TUBO: { margem: 0.28, desconto: 0.05 }, ANEL: { margem: 0.25, desconto: 0.08 }, TAMPA: { margem: 0.3, desconto: 0.1 } } });
+    expect(familiasAlteradas(antes, depois)).toEqual({ margem: [{ familia: "TUBO", valor: 0.28 }], desconto: [{ familia: "ANEL", valor: 0.08 }] });
+    expect(familiasAlteradas(antes, antes)).toEqual({ margem: [], desconto: [] });
+  });
+});
