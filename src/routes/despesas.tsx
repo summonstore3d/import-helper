@@ -8,6 +8,7 @@ import { usePrototype } from "@/state/prototype";
 import { Button } from "@/components/ui/button";
 import { EditLockBanner } from "@/components/EditLockBanner";
 import { despesaUtilizadaRateio, percentualGastoMedioTotal } from "@/lib/custo-m3";
+import { mesesAnaliseDespesas } from "@/lib/despesas-planilha";
 export const Route = createFileRoute("/despesas")({
   head: () => ({
     meta: [
@@ -44,6 +45,7 @@ function Despesas() {
   const origem = planilhaDespesas?.abas[abaOrigem] ?? planilhaDespesas?.abas[0];
   const percentualGastoRateio = percentualGastoMedioTotal(planilhaDespesas);
   const gastoRateio = despesaUtilizadaRateio(planilhaDespesas);
+  const mesesAnalise = mesesAnaliseDespesas(planilhaDespesas);
   const origemRateio = planilhaDespesas?.abas.flatMap((aba) => aba.linhas.flatMap((linha, i) => {
     const rotulo = linha.find((celula) => /^(?:GASTO UTILIZADO|DESPESA UTILIZADA) RATEIO$/.test(celula.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim()));
     return rotulo ? [{ aba: aba.nome, linha: i + 1, rotulo }] : [];
@@ -64,7 +66,6 @@ function Despesas() {
       ),
     [demonstrativo],
   );
-  const mesesComDado = demonstrativo.linhas[0]?.valores.filter((v) => isNum(v.valor)).length ?? 0;
 
 
   return (
@@ -77,7 +78,7 @@ function Despesas() {
       <EditLockBanner />
 
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <KPI rotulo="Meses no demonstrativo" fonte="Meses do DRE propagado em Bases/Fontes." valor={String(demonstrativo.meses.length)} detalhe={`${mesesComDado} meses fechados`} />
+        <KPI rotulo="Meses utilizados na análise" fonte="Colunas mensais com dados na aba da planilha propagada que contém Gasto utilizado rateio. Não usa o demonstrativo antigo nem conta colunas de média e percentual." valor={mesesAnalise.length > 0 ? String(mesesAnalise.length) : "—"} detalhe={mesesAnalise.length > 0 ? mesesAnalise.join(" · ") : "Meses não encontrados na planilha propagada"} />
         <KPI rotulo="Linhas de conta" fonte="Contas do DRE presentes no demonstrativo." valor={String(demonstrativo.linhas.length)} />
         <div>
           <KPI
