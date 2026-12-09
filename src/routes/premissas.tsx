@@ -3,9 +3,10 @@ import { useMemo, useState } from "react";
 import { CopyCheck, LoaderCircle, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { categoriaDoProduto } from "@/data";
-import { comissaoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
+import { comissaoDaFamilia, descontoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
 import { cenarioSugerido, type Cenario } from "@/lib/pricing";
 import { pct, qtd } from "@/lib/format";
+import { TETO_MAXIMO, tetoMaisFrequente, tetoValido } from "@/lib/descontos";
 import { usePrototype } from "@/state/prototype";
 import { Fonte } from "@/components/Fonte";
 import { KPI, PageHeader, Panel, Td, Th } from "@/components/ui-kit";
@@ -27,22 +28,22 @@ export const Route = createFileRoute("/premissas")({
 });
 
 /** Rascunho em percentuais digitados (ex.: "25"), convertido em fração só ao salvar. */
-type Rascunho = { perdaMp: string; naoQualidade: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string }> };
+type Rascunho = { perdaMp: string; naoQualidade: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string; desconto: string }> };
 
 const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
 const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
 
-function CampoPct({ rotulo, valor, aoMudar, desabilitado, id }: { rotulo: string; valor: string; aoMudar: (v: string) => void; desabilitado: boolean; id?: string }) {
-  const invalido = !percentualValido(emFracao(valor));
+function CampoPct({ rotulo, valor, aoMudar, desabilitado, id, teto }: { rotulo: string; valor: string; aoMudar: (v: string) => void; desabilitado: boolean; id?: string; teto?: boolean }) {
+  const invalido = teto ? !tetoValido(emFracao(valor)) : !percentualValido(emFracao(valor));
   return (
-    <span className="relative inline-block w-28">
+    <span className="relative inline-block w-24">
       <input
         id={id}
         aria-label={rotulo}
         aria-invalid={invalido}
         type="number"
         min="0"
-        max="99.99"
+        max={teto ? TETO_MAXIMO * 100 : 99.99}
         step="0.01"
         inputMode="decimal"
         value={valor}
@@ -56,13 +57,14 @@ function CampoPct({ rotulo, valor, aoMudar, desabilitado, id }: { rotulo: string
 }
 
 function PremissasPrecificacao() {
-  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases, replicarMargemFamilia } = usePrototype();
+  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto } = usePrototype();
 
   const familias = useMemo(() => {
-    const mapa = new Map<string, { produtos: number; comMargemPropria: number; tipos: Map<Cenario, number> }>();
+    const mapa = new Map<string, { produtos: number; comMargemPropria: number; tipos: Map<Cenario, number>; tetos: number[] }>();
     for (const p of catalogo) {
       const nome = categoriaDoProduto(p.full);
-      const f = mapa.get(nome) ?? { produtos: 0, comMargemPropria: 0, tipos: new Map<Cenario, number>() };
+      const f = mapa.get(nome) ?? { produtos: 0, comMargemPropria: 0, tipos: new Map<Cenario, number>(), tetos: [] as number[] };
+      f.tetos.push(tetoDescontoProduto(p.full));
       const tipo = cenarioSugerido(p.full);
       f.tipos.set(tipo, (f.tipos.get(tipo) ?? 0) + 1);
       f.produtos += 1;
@@ -70,22 +72,27 @@ function PremissasPrecificacao() {
       mapa.set(nome, f);
     }
     // Tipo em vigor sem premissa gravada: o registrado nos produtos, quando todos têm o mesmo.
-    return [...mapa.entries()].map(([nome, f]) => ({ nome, ...f, tipoDosProdutos: f.tipos.size === 1 ? [...f.tipos.keys()][0] : undefined })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [catalogo, margemProduto, premissas, bases]);
+    // Desconto em vigor sem premissa gravada: o teto mais frequente dos produtos (vindos de Bases/Fontes, quadro Margens e descontos).
+    return [...mapa.entries()].map(([nome, f]) => {
+      const descontoDosProdutos = tetoMaisFrequente(f.tetos);
+      const desconto = descontoDaFamilia(premissas, nome) ?? descontoDosProdutos;
+      return { nome, ...f, tipoDosProdutos: f.tipos.size === 1 ? [...f.tipos.keys()][0] : undefined, descontoDosProdutos, desconto, comDescontoProprio: f.tetos.filter((t) => Math.abs(t - desconto) > 1e-9).length };
+    }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [catalogo, margemProduto, premissas, bases, tetoDescontoProduto]);
 
   const doSalvo = (): Rascunho => ({
     perdaMp: emTexto(premissas.perdaMp),
     naoQualidade: emTexto(premissas.naoQualidade),
     inadimplencia: emTexto(premissas.inadimplencia),
-    familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)), tipoVenda: tipoVendaDaFamilia(premissas, f.nome) ?? f.tipoDosProdutos ?? "" }])),
+    familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)), tipoVenda: tipoVendaDaFamilia(premissas, f.nome) ?? f.tipoDosProdutos ?? "", desconto: emTexto(f.desconto) }])),
   });
   const [editado, setEditado] = useState<Rascunho | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const [replicar, setReplicar] = useState<string | null>(null);
+  const [replicar, setReplicar] = useState<{ familia: string; campo: "margem" | "desconto" } | null>(null);
   const rascunho = editado ?? doSalvo();
   const mudar = (parte: Partial<Rascunho>) => setEditado({ ...rascunho, ...parte });
-  const mudarFamilia = (nome: string, campo: "margem" | "comissao" | "tipoVenda", valor: string) =>
-    mudar({ familias: { ...rascunho.familias, [nome]: { margem: rascunho.familias[nome]?.margem ?? "", comissao: rascunho.familias[nome]?.comissao ?? "", tipoVenda: rascunho.familias[nome]?.tipoVenda ?? "", [campo]: valor } } });
+  const mudarFamilia = (nome: string, campo: "margem" | "comissao" | "tipoVenda" | "desconto", valor: string) =>
+    mudar({ familias: { ...rascunho.familias, [nome]: { margem: rascunho.familias[nome]?.margem ?? "", comissao: rascunho.familias[nome]?.comissao ?? "", tipoVenda: rascunho.familias[nome]?.tipoVenda ?? "", desconto: rascunho.familias[nome]?.desconto ?? "", [campo]: valor } } });
 
   const novas: Premissas = {
     perdaMp: emFracao(rascunho.perdaMp),
@@ -94,11 +101,14 @@ function PremissasPrecificacao() {
     familias: Object.fromEntries(Object.entries(rascunho.familias).map(([nome, f]) => {
       // Só grava o tipo de venda que alguém escolheu; o que apenas repete o cadastro dos produtos não vira premissa.
       const gravar = tipoVendaValido(f.tipoVenda) && (tipoVendaDaFamilia(premissas, nome) !== undefined || f.tipoVenda !== familias.find((x) => x.nome === nome)?.tipoDosProdutos);
-      return [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao), ...(gravar ? { tipoVenda: f.tipoVenda as Cenario } : {}) }];
+      // O desconto que apenas repete o teto mais frequente dos produtos também não vira premissa.
+      const desconto = emFracao(f.desconto);
+      const gravarDesconto = descontoDaFamilia(premissas, nome) !== undefined || Math.abs(desconto - (familias.find((x) => x.nome === nome)?.descontoDosProdutos ?? Number.NaN)) > 1e-9 || Number.isNaN(desconto);
+      return [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao), ...(gravar ? { tipoVenda: f.tipoVenda as Cenario } : {}), ...(gravarDesconto ? { desconto } : {}) }];
     })),
   };
   const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia)
-    && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao));
+    && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao) && (f.desconto === undefined || tetoValido(f.desconto)));
   const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
   const bloqueado = sincronizando || salvando;
 
@@ -116,17 +126,23 @@ function PremissasPrecificacao() {
     }
   }
 
-  const familiaReplicar = familias.find((f) => f.nome === replicar);
+  const familiaReplicar = familias.find((f) => f.nome === replicar?.familia);
+  const replicandoDesconto = replicar?.campo === "desconto";
   async function confirmarReplicar() {
     if (!replicar) return;
-    const familia = replicar;
+    const { familia, campo } = replicar;
     setReplicar(null);
     setSalvando(true);
     try {
-      const total = await replicarMargemFamilia(familia);
-      toast.success(total ? `Margem da família ${familia} replicada para ${total} ${total === 1 ? "produto" : "produtos"}, com registro em Logs e Controle.` : `Todos os produtos da família ${familia} já estavam com a margem da família.`);
+      if (campo === "desconto") {
+        const total = await replicarDescontoFamilia(familia);
+        toast.success(total ? `Desconto da família ${familia} replicado para ${total} ${total === 1 ? "produto" : "produtos"}, com registro em Logs e Controle.` : `Todos os produtos da família ${familia} já estavam com o desconto da família.`);
+      } else {
+        const total = await replicarMargemFamilia(familia);
+        toast.success(total ? `Margem da família ${familia} replicada para ${total} ${total === 1 ? "produto" : "produtos"}, com registro em Logs e Controle.` : `Todos os produtos da família ${familia} já estavam com a margem da família.`);
+      }
     } catch (erro) {
-      toast.error(erro instanceof Error ? erro.message : "Não foi possível replicar a margem.");
+      toast.error(erro instanceof Error ? erro.message : campo === "desconto" ? "Não foi possível replicar o desconto." : "Não foi possível replicar a margem.");
     } finally {
       setSalvando(false);
     }
@@ -137,9 +153,16 @@ function PremissasPrecificacao() {
       <AlertDialog open={familiaReplicar !== undefined} onOpenChange={(aberto) => { if (!aberto) setReplicar(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Replicar a margem da família?</AlertDialogTitle>
+            <AlertDialogTitle>{replicandoDesconto ? "Replicar o desconto da família?" : "Replicar a margem da família?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              {familiaReplicar ? (
+              {familiaReplicar && replicandoDesconto ? (
+                <>
+                  Deseja replicar o desconto de <strong>{pct(familiaReplicar.desconto, 2)}</strong> da família <strong>{familiaReplicar.nome}</strong> para todos os {qtd(familiaReplicar.produtos)} produtos da família?{" "}
+                  {familiaReplicar.comDescontoProprio
+                    ? `${qtd(familiaReplicar.comDescontoProprio)} ${familiaReplicar.comDescontoProprio === 1 ? "produto tem teto de desconto diferente e será alterado" : "produtos têm teto de desconto diferente e serão alterados"}; o teto individual atual deles será substituído.`
+                    : "Hoje todos já estão com esse teto de desconto, então nada será alterado."}
+                </>
+              ) : familiaReplicar ? (
                 <>
                   Deseja replicar a margem de <strong>{pct(margemDaFamilia(premissas, familiaReplicar.nome), 2)}</strong> da família <strong>{familiaReplicar.nome}</strong> para todos os {qtd(familiaReplicar.produtos)} produtos da família?{" "}
                   {familiaReplicar.comMargemPropria
@@ -151,7 +174,7 @@ function PremissasPrecificacao() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmarReplicar()}>Replicar margem</AlertDialogAction>
+            <AlertDialogAction onClick={() => void confirmarReplicar()}>{replicandoDesconto ? "Replicar desconto" : "Replicar margem"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -196,7 +219,7 @@ function PremissasPrecificacao() {
           </label>
         </Panel>
 
-        <Panel titulo="Premissas comerciais" subtitulo="Inadimplência única; margem, comissão e tipo de venda por família" fonte="Percentuais informados nesta aba; a família de cada produto é a mesma da aba Produtos." bodyClassName="p-0">
+        <Panel titulo="Premissas comerciais" subtitulo="Inadimplência única; margem, desconto, comissão e tipo de venda por família" fonte="Percentuais informados nesta aba; a família de cada produto é a mesma da aba Produtos." bodyClassName="p-0">
           <label htmlFor="inadimplencia" className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-foreground">Inadimplência</span>
@@ -212,6 +235,8 @@ function PremissasPrecificacao() {
                   <Th align="right" fonte="Produtos cadastrados nesta família.">Produtos</Th>
                   <Th align="right" fonte="Margem usada pelos produtos da família que não têm margem própria. O botão ao lado replica essa margem para todos os produtos da família, substituindo as margens individuais.">Margem da família</Th>
                   <Th align="right" fonte="Produtos cuja margem individual, gravada na aba Precificação, é diferente da margem da família.">Com margem própria</Th>
+                  <Th align="right" fonte="Teto de desconto da família. Sem valor salvo aqui, mostra o teto que mais aparece entre os produtos da família, vindos de Bases/Fontes (quadro Margens e descontos). O botão ao lado replica esse desconto para todos os produtos da família, substituindo os tetos individuais.">Desconto da família</Th>
+                  <Th align="right" fonte="Produtos cujo teto de desconto individual é diferente do desconto da família.">Com desconto próprio</Th>
                   <Th align="right" fonte="Comissão aplicada a todos os produtos da família.">Comissão</Th>
                   <Th fonte="Tipo de venda da família: define a alíquota de imposto (aba Impostos) de todos os produtos dela. Sem escolha, vale o tipo registrado em cada produto.">Tipo de venda</Th>
                 </tr>
@@ -232,13 +257,31 @@ function PremissasPrecificacao() {
                           aria-label={`Replicar a margem da família ${f.nome} para todos os produtos`}
                           title={alterado ? "Salve ou descarte as alterações antes de replicar a margem" : "Replicar a margem da família para todos os produtos dela"}
                           disabled={bloqueado || alterado || !autenticado}
-                          onClick={() => setReplicar(f.nome)}
+                          onClick={() => setReplicar({ familia: f.nome, campo: "margem" })}
                         >
                           <CopyCheck className="size-4" />
                         </Button>
                       </span>
                     </Td>
                     <Td align="right" className="text-muted-foreground">{f.comMargemPropria ? qtd(f.comMargemPropria) : "—"}</Td>
+                    <Td align="right">
+                      <span className="inline-flex items-center justify-end gap-1.5">
+                        <CampoPct teto rotulo={`Desconto da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.desconto ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "desconto", v)} desabilitado={bloqueado} />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="size-9 shrink-0"
+                          aria-label={`Replicar o desconto da família ${f.nome} para todos os produtos`}
+                          title={alterado ? "Salve ou descarte as alterações antes de replicar o desconto" : "Replicar o desconto da família para todos os produtos dela"}
+                          disabled={bloqueado || alterado || !autenticado}
+                          onClick={() => setReplicar({ familia: f.nome, campo: "desconto" })}
+                        >
+                          <CopyCheck className="size-4" />
+                        </Button>
+                      </span>
+                    </Td>
+                    <Td align="right" className="text-muted-foreground">{f.comDescontoProprio ? qtd(f.comDescontoProprio) : "—"}</Td>
                     <Td align="right">
                       <CampoPct rotulo={`Comissão da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.comissao ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "comissao", v)} desabilitado={bloqueado} />
                     </Td>
@@ -248,7 +291,7 @@ function PremissasPrecificacao() {
                         value={rascunho.familias[f.nome]?.tipoVenda ?? ""}
                         disabled={bloqueado}
                         onChange={(e) => mudarFamilia(f.nome, "tipoVenda", e.target.value)}
-                        className="h-9 w-full min-w-56 rounded-sm border border-input bg-green-soft px-2 text-sm font-bold text-accent-foreground outline-none focus:ring-2 focus:ring-ring"
+                        className="h-9 w-full min-w-48 rounded-sm border border-input bg-green-soft px-2 text-sm font-bold text-accent-foreground outline-none focus:ring-2 focus:ring-ring"
                       >
                         {!f.tipoDosProdutos ? <option value="">Conforme o produto (misto)</option> : null}
                         {TIPOS_VENDA.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
@@ -260,7 +303,7 @@ function PremissasPrecificacao() {
             </table>
           </div>
           <p className="flex items-center gap-1.5 border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            A margem da família vale para os produtos sem margem própria; a margem individual continua sendo editada na aba Precificação. O tipo de venda da família vale para todos os produtos dela.
+            A margem da família vale para os produtos sem margem própria; a margem individual continua sendo editada na aba Precificação. O desconto da família só chega aos produtos quando é replicado; cada produto segue com o próprio teto de desconto. O tipo de venda da família vale para todos os produtos dela.
             <Fonte texto="Regra de precedência: margem individual do produto, depois margem da família." />
           </p>
         </Panel>

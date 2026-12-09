@@ -82,3 +82,19 @@ describe("premissas de precificação", () => {
     expect(normal.preco).toBeGreaterThan(reduzida.preco ?? 0);
   });
 });
+
+import { alteracoesPremissas as alteracoesDesc, descontoDaFamilia, lerPremissas as lerDesc } from "./premissas";
+
+describe("desconto da família", () => {
+  it("lê o desconto gravado e ignora o que passa de 30%", () => {
+    const p = lerDesc({ familias: { TUBO: { desconto: 0.05 }, ANEL: { desconto: 0.4 } } });
+    expect(descontoDaFamilia(p, "TUBO")).toBe(0.05);
+    expect(descontoDaFamilia(p, "ANEL")).toBeUndefined();
+  });
+
+  it("registra a alteração do desconto da família", () => {
+    const antes = lerDesc({ familias: { TUBO: { desconto: 0.05 } } });
+    const depois = lerDesc({ familias: { TUBO: { desconto: 0.08 } } });
+    expect(alteracoesDesc(antes, depois)).toEqual([{ registro: "Família TUBO", campo: "Desconto da família", valorAnterior: "5%", valorNovo: "8%" }]);
+  });
+});

@@ -24,3 +24,23 @@ export function limitarDesconto(desconto: number, teto: number) {
 export function precoComDesconto(preco: number | null, desconto: number, teto: number) {
   return preco === null ? null : Math.round((preco * (1 - limitarDesconto(desconto, teto)) + Number.EPSILON) * 100) / 100;
 }
+/** Teto que mais aparece entre os produtos de uma família; no empate, o menor. Sem produtos, o teto padrão. */
+export function tetoMaisFrequente(tetos: number[]) {
+  const contagem = new Map<number, number>();
+  for (const t of tetos) if (tetoValido(t)) contagem.set(t, (contagem.get(t) ?? 0) + 1);
+  let melhor = TETO_DESCONTO;
+  let vezes = 0;
+  for (const [teto, n] of contagem) if (n > vezes || (n === vezes && teto < melhor)) { melhor = teto; vezes = n; }
+  return melhor;
+}
+
+/**
+ * Produtos da família cujo teto em vigor difere do desconto da família: são os que
+ * recebem o teto da família quando ele é replicado. Quem já está igual não é regravado.
+ */
+export function tetosParaReplicar(e: { produtos: { codigo: string; familia: string }[]; familia: string; tetoFamilia: number; tetoAtual: (codigo: string) => number }) {
+  if (!tetoValido(e.tetoFamilia)) return [];
+  return e.produtos
+    .filter((p) => p.familia === e.familia && Math.abs(e.tetoAtual(p.codigo) - e.tetoFamilia) > 1e-9)
+    .map((p) => ({ codigo: p.codigo, de: e.tetoAtual(p.codigo), para: e.tetoFamilia }));
+}

@@ -1,12 +1,13 @@
 import { categoriaDoProduto, parametros } from "@/data";
 import type { Cenario } from "./pricing";
+import { tetoValido } from "./descontos";
 
 /**
  * Premissas de precificação (aba Premissas Precificação), gravadas no domínio
  * `assumptions`: fabris (perda de matéria-prima e insumos) e comerciais
  * (margem, comissão e tipo de venda por família, inadimplência única).
  */
-export type PremissaFamilia = { margem?: number; comissao?: number; tipoVenda?: Cenario };
+export type PremissaFamilia = { margem?: number; comissao?: number; tipoVenda?: Cenario; /** Teto de desconto da família, replicável para os produtos dela. */ desconto?: number };
 
 /** Tipos de venda que uma família pode ter; "Simples Nacional" é o cenário de material via Tonial. */
 export const TIPOS_VENDA: { id: Cenario; nome: string }[] = [
@@ -52,7 +53,8 @@ export function lerPremissas(payload: unknown): Premissas {
       if (percentualValido(v["margem"])) f.margem = v["margem"];
       if (percentualValido(v["comissao"])) f.comissao = v["comissao"];
       if (tipoVendaValido(v["tipoVenda"])) f.tipoVenda = v["tipoVenda"];
-      if (f.margem !== undefined || f.comissao !== undefined || f.tipoVenda !== undefined) familias[nome] = f;
+      if (typeof v["desconto"] === "number" && tetoValido(v["desconto"])) f.desconto = v["desconto"];
+      if (f.margem !== undefined || f.comissao !== undefined || f.tipoVenda !== undefined || f.desconto !== undefined) familias[nome] = f;
     }
   }
   return {
@@ -64,6 +66,8 @@ export function lerPremissas(payload: unknown): Premissas {
 }
 
 export const margemDaFamilia = (p: Premissas, familia: string) => p.familias[familia]?.margem ?? parametros.margemPadrao;
+/** Desconto (teto) gravado para a família; sem ele, a tela mostra o teto mais frequente dos produtos. */
+export const descontoDaFamilia = (p: Premissas, familia: string) => p.familias[familia]?.desconto;
 export const comissaoDaFamilia = (p: Premissas, familia: string) => p.familias[familia]?.comissao ?? parametros.comissao;
 
 /** Premissas que entram no preço de um produto, pela família dele. */
@@ -91,6 +95,8 @@ export function alteracoesPremissas(antes: Premissas, depois: Premissas) {
   for (const nome of nomes) {
     comparar(`Família ${nome}`, "Margem da família", margemDaFamilia(antes, nome), margemDaFamilia(depois, nome));
     comparar(`Família ${nome}`, "Comissão da família", comissaoDaFamilia(antes, nome), comissaoDaFamilia(depois, nome));
+    const [da, db] = [descontoDaFamilia(antes, nome), descontoDaFamilia(depois, nome)];
+    if (da !== db) linhas.push({ registro: `Família ${nome}`, campo: "Desconto da família", valorAnterior: da === undefined ? "Conforme os produtos" : texto(da), valorNovo: db === undefined ? "Conforme os produtos" : texto(db) });
     const [a, b] = [tipoVendaDaFamilia(antes, nome), tipoVendaDaFamilia(depois, nome)];
     if (a !== b) linhas.push({ registro: `Família ${nome}`, campo: "Tipo de venda da família", valorAnterior: nomeTipoVenda(a), valorNovo: nomeTipoVenda(b) });
   }

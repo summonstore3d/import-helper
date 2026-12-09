@@ -36,3 +36,28 @@ describe("teto individual acima de 10%", () => {
     expect(limitarDesconto(0.15, 0.12)).toBe(0.12);
   });
 });
+
+import { tetoMaisFrequente, tetosParaReplicar } from "./descontos";
+
+describe("desconto da família", () => {
+  it("usa o teto que mais aparece entre os produtos da família", () => {
+    expect(tetoMaisFrequente([0.05, 0.1, 0.05, 0.12])).toBe(0.05);
+    expect(tetoMaisFrequente([0.1, 0.05])).toBe(0.05);
+    expect(tetoMaisFrequente([])).toBe(0.1);
+  });
+
+  it("replica o desconto da família só para os produtos da família com teto diferente", () => {
+    const atual: Record<string, number> = { TB001: 0.12, TB002: 0.05, TB003: 0, AN001: 0.1 };
+    const r = tetosParaReplicar({
+      produtos: [{ codigo: "TB001", familia: "TUBO" }, { codigo: "TB002", familia: "TUBO" }, { codigo: "TB003", familia: "TUBO" }, { codigo: "AN001", familia: "ANEL" }],
+      familia: "TUBO",
+      tetoFamilia: 0.05,
+      tetoAtual: (c) => atual[c] ?? 0.1,
+    });
+    expect(r).toEqual([{ codigo: "TB001", de: 0.12, para: 0.05 }, { codigo: "TB003", de: 0, para: 0.05 }]);
+  });
+
+  it("não replica um desconto acima do limite de 30%", () => {
+    expect(tetosParaReplicar({ produtos: [{ codigo: "TB001", familia: "TUBO" }], familia: "TUBO", tetoFamilia: 0.31, tetoAtual: () => 0.1 })).toEqual([]);
+  });
+});
