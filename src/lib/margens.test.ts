@@ -30,3 +30,21 @@ describe("Margens individuais", () => {
     expect(margemValida(0.25)).toBe(true);
   });
 });
+import { margensParaReplicar } from "./margens";
+
+describe("replicar a margem da família", () => {
+  it("leva a margem da família só aos produtos da família que estão com margem diferente", () => {
+    const atual: Record<string, number> = { TB001: 0.3, TB002: 0.25, TB003: 0.18, AN001: 0.4 };
+    const r = margensParaReplicar({
+      produtos: [{ codigo: "TB001", familia: "TUBO" }, { codigo: "TB002", familia: "TUBO" }, { codigo: "TB003", familia: "TUBO" }, { codigo: "AN001", familia: "ANEL" }],
+      familia: "TUBO",
+      margemFamilia: 0.25,
+      margemAtual: (c) => atual[c] ?? 0.25,
+    });
+    expect(r).toEqual([{ codigo: "TB001", de: 0.3, para: 0.25 }, { codigo: "TB003", de: 0.18, para: 0.25 }]);
+  });
+
+  it("não replica uma margem inválida", () => {
+    expect(margensParaReplicar({ produtos: [{ codigo: "TB001", familia: "TUBO" }], familia: "TUBO", margemFamilia: 1, margemAtual: () => 0.3 })).toEqual([]);
+  });
+});

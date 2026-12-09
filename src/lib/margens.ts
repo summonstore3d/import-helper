@@ -17,3 +17,14 @@ export function lerMargens(rows: { domain: string; payload: unknown }[]): Margen
   }
   return margens;
 }
+
+/**
+ * Produtos da família cuja margem em vigor difere da margem da família: são os que
+ * recebem a margem da família quando ela é replicada. Quem já está igual não é regravado.
+ */
+export function margensParaReplicar(e: { produtos: { codigo: string; familia: string }[]; familia: string; margemFamilia: number; margemAtual: (codigo: string) => number }) {
+  if (!margemValida(e.margemFamilia)) return [];
+  return e.produtos
+    .filter((p) => p.familia === e.familia && Math.abs(e.margemAtual(p.codigo) - e.margemFamilia) > 1e-9)
+    .map((p) => ({ codigo: p.codigo, de: e.margemAtual(p.codigo), para: e.margemFamilia }));
+}

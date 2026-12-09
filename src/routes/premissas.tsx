@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { LoaderCircle, RotateCcw, Save } from "lucide-react";
+import { CopyCheck, LoaderCircle, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { categoriaDoProduto } from "@/data";
 import { comissaoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
@@ -10,6 +10,7 @@ import { usePrototype } from "@/state/prototype";
 import { Fonte } from "@/components/Fonte";
 import { KPI, PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/premissas")({
   head: () => ({
@@ -55,7 +56,7 @@ function CampoPct({ rotulo, valor, aoMudar, desabilitado, id }: { rotulo: string
 }
 
 function PremissasPrecificacao() {
-  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases } = usePrototype();
+  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases, replicarMargemFamilia } = usePrototype();
 
   const familias = useMemo(() => {
     const mapa = new Map<string, { produtos: number; comMargemPropria: number; tipos: Map<Cenario, number> }>();
@@ -80,6 +81,7 @@ function PremissasPrecificacao() {
   });
   const [editado, setEditado] = useState<Rascunho | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [replicar, setReplicar] = useState<string | null>(null);
   const rascunho = editado ?? doSalvo();
   const mudar = (parte: Partial<Rascunho>) => setEditado({ ...rascunho, ...parte });
   const mudarFamilia = (nome: string, campo: "margem" | "comissao" | "tipoVenda", valor: string) =>
@@ -114,8 +116,45 @@ function PremissasPrecificacao() {
     }
   }
 
+  const familiaReplicar = familias.find((f) => f.nome === replicar);
+  async function confirmarReplicar() {
+    if (!replicar) return;
+    const familia = replicar;
+    setReplicar(null);
+    setSalvando(true);
+    try {
+      const total = await replicarMargemFamilia(familia);
+      toast.success(total ? `Margem da família ${familia} replicada para ${total} ${total === 1 ? "produto" : "produtos"}, com registro em Logs e Controle.` : `Todos os produtos da família ${familia} já estavam com a margem da família.`);
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível replicar a margem.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   return (
     <>
+      <AlertDialog open={familiaReplicar !== undefined} onOpenChange={(aberto) => { if (!aberto) setReplicar(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replicar a margem da família?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {familiaReplicar ? (
+                <>
+                  Deseja replicar a margem de <strong>{pct(margemDaFamilia(premissas, familiaReplicar.nome), 2)}</strong> da família <strong>{familiaReplicar.nome}</strong> para todos os {qtd(familiaReplicar.produtos)} produtos da família?{" "}
+                  {familiaReplicar.comMargemPropria
+                    ? `${qtd(familiaReplicar.comMargemPropria)} ${familiaReplicar.comMargemPropria === 1 ? "produto tem margem diferente e será alterado" : "produtos têm margem diferente e serão alterados"}; a margem individual atual deles será substituída.`
+                    : "Hoje todos já estão com essa margem, então nada será alterado."}
+                </>
+              ) : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void confirmarReplicar()}>Replicar margem</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <PageHeader
         titulo="Premissas Precificação"
         fonte="Premissas definidas aqui por Administrador e Gerente; valem para todos os produtos e entram no preço da aba Precificação. Cada alteração fica em Logs e Controle."
@@ -171,7 +210,7 @@ function PremissasPrecificacao() {
                 <tr>
                   <Th fonte="Família do produto, a mesma da aba Produtos.">Família</Th>
                   <Th align="right" fonte="Produtos cadastrados nesta família.">Produtos</Th>
-                  <Th align="right" fonte="Margem usada pelos produtos da família que não têm margem própria.">Margem da família</Th>
+                  <Th align="right" fonte="Margem usada pelos produtos da família que não têm margem própria. O botão ao lado replica essa margem para todos os produtos da família, substituindo as margens individuais.">Margem da família</Th>
                   <Th align="right" fonte="Produtos cuja margem individual, gravada na aba Precificação, é diferente da margem da família.">Com margem própria</Th>
                   <Th align="right" fonte="Comissão aplicada a todos os produtos da família.">Comissão</Th>
                   <Th fonte="Tipo de venda da família: define a alíquota de imposto (aba Impostos) de todos os produtos dela. Sem escolha, vale o tipo registrado em cada produto.">Tipo de venda</Th>
@@ -183,7 +222,21 @@ function PremissasPrecificacao() {
                     <Td className="font-semibold">{f.nome}</Td>
                     <Td align="right">{qtd(f.produtos)}</Td>
                     <Td align="right">
-                      <CampoPct rotulo={`Margem da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.margem ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "margem", v)} desabilitado={bloqueado} />
+                      <span className="inline-flex items-center justify-end gap-1.5">
+                        <CampoPct rotulo={`Margem da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.margem ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "margem", v)} desabilitado={bloqueado} />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="size-9 shrink-0"
+                          aria-label={`Replicar a margem da família ${f.nome} para todos os produtos`}
+                          title={alterado ? "Salve ou descarte as alterações antes de replicar a margem" : "Replicar a margem da família para todos os produtos dela"}
+                          disabled={bloqueado || alterado || !autenticado}
+                          onClick={() => setReplicar(f.nome)}
+                        >
+                          <CopyCheck className="size-4" />
+                        </Button>
+                      </span>
                     </Td>
                     <Td align="right" className="text-muted-foreground">{f.comMargemPropria ? qtd(f.comMargemPropria) : "—"}</Td>
                     <Td align="right">
