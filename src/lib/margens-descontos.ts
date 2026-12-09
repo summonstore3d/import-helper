@@ -10,6 +10,10 @@ export type ResumoMargensDescontos = {
   tetos: number;
   iguais: number;
   semValor: number;
+  /** Margem zerada no arquivo: recebeu a margem da família. */
+  margemDaFamilia: number;
+  /** Desconto máximo zerado no arquivo: recebeu o teto de 5%. */
+  tetoZerado: number;
   invalidos: string[];
   foraDoCatalogo: string[];
 };
@@ -54,30 +58,37 @@ export function lerMargensDescontos(planilhas: Planilha[]): LinhaMargemDesconto[
   return null;
 }
 
+/** Teto gravado quando o desconto máximo vem zerado na planilha. */
+export const TETO_QUANDO_ZERADO = 0.05;
+
 /**
  * Compara o arquivo com o que está gravado e devolve só o que muda.
- * Célula em branco e margem 0% mantêm o valor atual; valor fora dos limites é ignorado.
+ * Célula em branco mantém o valor atual; margem 0% vira a margem da família
+ * (Premissas Precificação) e desconto 0% vira 5%; valor fora dos limites é ignorado.
  */
-export function montarMargensDescontos(e: { linhas: LinhaMargemDesconto[]; codigos: string[]; margens: MargensProdutos; tetos: TetosDesconto }) {
+export function montarMargensDescontos(e: { linhas: LinhaMargemDesconto[]; codigos: string[]; margens: MargensProdutos; tetos: TetosDesconto; margemDaFamilia: (codigo: string) => number }) {
   const cadastrados = new Map(e.codigos.map((c) => [c.toUpperCase(), c]));
   const gravar: GravacaoMargemDesconto[] = [];
-  const resumo: ResumoMargensDescontos = { margens: 0, tetos: 0, iguais: 0, semValor: 0, invalidos: [], foraDoCatalogo: [] };
+  const resumo: ResumoMargensDescontos = { margens: 0, tetos: 0, iguais: 0, semValor: 0, margemDaFamilia: 0, tetoZerado: 0, invalidos: [], foraDoCatalogo: [] };
   for (const l of e.linhas) {
     const codigo = cadastrados.get(l.codigo.toUpperCase());
     if (!codigo) {
       resumo.foraDoCatalogo.push(l.codigo);
       continue;
     }
-    const margem = l.margem === 0 ? null : l.margem;
-    if (margem === null && l.teto === null) resumo.semValor += 1;
-    if ((margem !== null && !margemValida(margem)) || (l.teto !== null && !tetoValido(l.teto))) resumo.invalidos.push(codigo);
+    const margem = l.margem === 0 ? e.margemDaFamilia(codigo) : l.margem;
+    const teto = l.teto === 0 ? TETO_QUANDO_ZERADO : l.teto;
+    if (l.margem === 0) resumo.margemDaFamilia += 1;
+    if (l.teto === 0) resumo.tetoZerado += 1;
+    if (margem === null && teto === null) resumo.semValor += 1;
+    if ((margem !== null && !margemValida(margem)) || (teto !== null && !tetoValido(teto))) resumo.invalidos.push(codigo);
     const item: GravacaoMargemDesconto = { codigo };
     if (margem !== null && margemValida(margem) && e.margens[codigo] !== margem) item.margem = margem;
-    if (l.teto !== null && tetoValido(l.teto) && e.tetos[codigo] !== l.teto) item.teto = l.teto;
+    if (teto !== null && tetoValido(teto) && e.tetos[codigo] !== teto) item.teto = teto;
     if (item.margem !== undefined) resumo.margens += 1;
     if (item.teto !== undefined) resumo.tetos += 1;
     if (item.margem !== undefined || item.teto !== undefined) gravar.push(item);
-    else if (margem !== null || l.teto !== null) resumo.iguais += 1;
+    else if (margem !== null || teto !== null) resumo.iguais += 1;
   }
   return { gravar, resumo };
 }
@@ -90,6 +101,8 @@ export function resumoMargensDescontosTexto(r: ResumoMargensDescontos) {
       ? `Margem atualizada em ${r.margens} ${r.margens === 1 ? "produto" : "produtos"} e teto de desconto em ${r.tetos}`
       : "Margens e tetos já estavam iguais ao arquivo",
     r.iguais ? `${r.iguais} sem alteração` : "",
+    r.margemDaFamilia ? `${r.margemDaFamilia} com margem zerada no arquivo ${r.margemDaFamilia === 1 ? "recebeu" : "receberam"} a margem da família` : "",
+    r.tetoZerado ? `${r.tetoZerado} com desconto zerado no arquivo ${r.tetoZerado === 1 ? "recebeu" : "receberam"} teto de 5%` : "",
     r.semValor ? `${r.semValor} sem valor no arquivo mantidos` : "",
     r.invalidos.length ? `${r.invalidos.length} com valor fora do limite ignorados (${lista(r.invalidos)})` : "",
     r.foraDoCatalogo.length ? `${r.foraDoCatalogo.length} ${r.foraDoCatalogo.length === 1 ? "código não cadastrado ignorado" : "códigos não cadastrados ignorados"} (${lista(r.foraDoCatalogo)})` : "",

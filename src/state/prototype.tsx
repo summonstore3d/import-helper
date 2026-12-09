@@ -668,7 +668,10 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [listaInsumos, gravarConferido, registrarAuditoria]);
   const propagarMargensDescontos = useCallback(async (linhas: LinhaMargemDesconto[], arquivo: string) => {
     if (!loaded.current || !userId) throw new Error("Entre na sua conta e aguarde o carregamento dos dados.");
-    const { gravar, resumo } = montarMargensDescontos({ linhas, codigos: catalogo.map((p) => p.codigo), margens, tetos });
+    const { gravar, resumo } = montarMargensDescontos({
+      linhas, codigos: catalogo.map((p) => p.codigo), margens, tetos,
+      margemDaFamilia: (codigo) => margemDaFamilia(premissas, categoriaDoProduto(catalogo.find((p) => p.codigo === codigo)?.full ?? codigo)),
+    });
     if (!gravar.length) return resumo;
     const linhasEstado = gravar.flatMap((g) => [
       ...(g.margem !== undefined ? [{ domain: `margin:${g.codigo}`, payload: { margin: g.margem }, updated_by: userId }] : []),
@@ -713,7 +716,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     } finally {
       dominios.forEach((d) => dominiosEmGravacao.current.delete(d));
     }
-  }, [userId, usuario, catalogo, margens, tetos, margemProduto]);
+  }, [userId, usuario, catalogo, margens, tetos, margemProduto, premissas]);
   const setoresCalculadosVigentes = useMemo(() => setoresVigentes(baseIndustrial), [baseIndustrial]);
 
   const salvarBom = useCallback((produto: string, itens: ItemAdicionado[], campo: string) => {
