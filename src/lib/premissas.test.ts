@@ -12,7 +12,7 @@ describe("premissas de precificação", () => {
     expect(p.perdaMp).toBe(0);
     expect(p.inadimplencia).toBe(0.01);
     expect(margemDaFamilia(p, "TUBO")).toBe(0.25);
-    expect(premissasDoProduto(p, TUBO)).toEqual({ perdaMp: 0, naoQualidade: 0, inadimplencia: 0.01, comissao: 0.01 });
+    expect(premissasDoProduto(p, TUBO)).toEqual({ perdaMp: 0, naoQualidade: 0, fatorAguaCimento: 0, densidadeConcreto: 0, inadimplencia: 0.01, comissao: 0.01 });
   });
 
   it("ignora valores inválidos gravados", () => {
@@ -34,26 +34,27 @@ describe("premissas de precificação", () => {
 
   it("perda de matéria-prima acresce só o custo de materiais", () => {
     const padrao = parametrosPadrao();
-    const base = { produto: TUBO, cenario: "Venda com Base Reduzida" as const, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, comissao: 0.01, inadimplencia: 0.01, despesas: 0.2, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega };
+    const base = { produto: TUBO, cenario: "Venda com Base Reduzida" as const, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, comissao: 0.01, inadimplencia: 0.01, custoM3: 780, fatorAguaCimento: 0.38, densidadeConcreto: 2400, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega };
     const sem = calcularPreco(base);
     const com = calcularPreco({ ...base, perdaMp: 0.05 });
     expect(sem.perdaMP).toBe(0);
     expect(com.custoMP).toBeCloseTo(sem.custoMP * 1.05, 6);
     expect(com.perdaMP).toBeCloseTo(sem.custoMP * 0.05, 6);
-    expect(com.custoProducao).toBe(sem.custoProducao);
+    expect(com.gastoTotal).toBe(sem.gastoTotal);
     expect(com.preco ?? 0).toBeGreaterThan(sem.preco ?? 0);
   });
 
-  it("custo da não qualidade acresce o custo de fabricação (materiais + produção)", () => {
+  it("custo da não qualidade acresce só o gasto total (premissa × gasto total)", () => {
     const padrao = parametrosPadrao();
-    const base = { produto: TUBO, cenario: "Venda com Base Reduzida" as const, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, comissao: 0.01, inadimplencia: 0.01, despesas: 0.2, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega };
+    const base = { produto: TUBO, cenario: "Venda com Base Reduzida" as const, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, comissao: 0.01, inadimplencia: 0.01, custoM3: 780, fatorAguaCimento: 0.38, densidadeConcreto: 2400, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega };
     const sem = calcularPreco(base);
     const com = calcularPreco({ ...base, naoQualidade: 0.04 });
     expect(sem.custoNaoQualidade).toBe(0);
     expect(com.custoMP).toBe(sem.custoMP);
-    expect(com.custoNaoQualidade).toBeCloseTo(sem.custoAbsoluto * 0.04, 6);
-    expect(com.custoAbsoluto).toBeCloseTo(sem.custoAbsoluto * 1.04, 6);
-    expect(com.precoBruto ?? 0).toBeCloseTo((sem.precoBruto ?? 0) * 1.04, 6);
+    expect(sem.gastoTotal ?? 0).toBeGreaterThan(0);
+    expect(com.custoNaoQualidade).toBeCloseTo((sem.gastoTotal ?? 0) * 0.04, 6);
+    expect(com.gastoTotal).toBeCloseTo((sem.gastoTotal ?? 0) * 1.04, 6);
+    expect(com.custoAbsoluto).toBeCloseTo(sem.custoMP + (sem.gastoTotal ?? 0) * 1.04, 6);
   });
 
   it("gera uma linha de log por premissa alterada", () => {
@@ -74,7 +75,7 @@ describe("premissas de precificação", () => {
   });
 
   it("o tipo de venda muda o imposto do produto", () => {
-    const base = { produto: TUBO, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, ...premissasDoProduto(premissasPadrao(), TUBO), despesas: parametrosPadrao().despesas, frota: false, km: 0, pecasPorEntrega: 1 };
+    const base = { produto: TUBO, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, ...premissasDoProduto(premissasPadrao(), TUBO), custoM3: 780, fatorAguaCimento: 0.38, densidadeConcreto: 2400, frota: false, km: 0, pecasPorEntrega: 1 };
     const reduzida = calcularPreco({ ...base, cenario: "Venda com Base Reduzida" });
     const normal = calcularPreco({ ...base, cenario: "Venda Normal" });
     expect(reduzida.impostos).toBeCloseTo(0.1793, 4);

@@ -35,6 +35,7 @@ import { lerTetos, tetoDoProduto, tetoMaisFrequente, tetosParaReplicar, tetoVali
 import { roteiroDosNovos } from "@/lib/propagar-fontes";
 import { separarMoiLogistica } from "@/lib/moi-logistica";
 import { categoriaDoProduto } from "@/data";
+import { custoM3Calculado, despesaUtilizadaRateio } from "@/lib/custo-m3";
 import { alteracoesPremissas, descontoDaFamilia, DOMINIO_PREMISSAS, lerPremissas, margemDaFamilia, capacidadeValida, percentualValido, premissasDoProduto, premissasPadrao, nomeTipoVenda, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
 import { montarMargensDescontos, montarTiposVenda, type LinhaMargemDesconto, type ResumoMargensDescontos } from "@/lib/margens-descontos";
 import { codigoMargem, lerMargens, margemDoProduto, margemValida, margensParaReplicar, type MargensProdutos } from "@/lib/margens";
@@ -89,7 +90,7 @@ type Ctx = {
   /** Premissas de precificação em vigor (aba Premissas Precificação). */
   premissas: Premissas;
   /** Perda, inadimplência e comissão que entram no preço do produto, pela família dele. */
-  premissasProduto: (produto: string) => { perdaMp: number; naoQualidade: number; inadimplencia: number; comissao: number };
+  premissasProduto: (produto: string) => { perdaMp: number; naoQualidade: number; fatorAguaCimento: number; densidadeConcreto: number; custoM3: number | null; inadimplencia: number; comissao: number };
   /** Tipo de venda do produto: o da família (Premissas Precificação) e, sem ele, o registrado no produto. */
   cenarioProduto: (produto: string) => Cenario;
   /** Grava as premissas, confere a leitura e registra cada alteração nos logs. */
@@ -405,7 +406,9 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [userId, usuario]);
 
   const margemProduto = useCallback((produto: string) => margemDoProduto(produto, margens, margemDaFamilia(premissas, categoriaDoProduto(produto))), [margens, premissas]);
-  const premissasProduto = useCallback((produto: string) => premissasDoProduto(premissas, produto), [premissas]);
+  // Custo do m³ (gasto utilizado rateio ÷ capacidade fabril): base do gasto total que entra no preço.
+  const custoM3 = useMemo(() => custoM3Calculado(despesaUtilizadaRateio(planilhaDespesas), premissas.capacidadeM3), [planilhaDespesas, premissas.capacidadeM3]);
+  const premissasProduto = useCallback((produto: string) => ({ ...premissasDoProduto(premissas, produto), custoM3 }), [premissas, custoM3]);
   // `bases` entra de propósito: sem tipo na família nem no produto, a sugestão vem da tabela de impostos.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cenarioProduto = useCallback((produto: string) => tipoVendaDaFamilia(premissas, categoriaDoProduto(produto)) ?? cenarioSugerido(produto), [premissas, bases]);

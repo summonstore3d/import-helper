@@ -56,3 +56,6 @@
 - [ ] Propagar o arquivo "Estrutura de Produtos - 08-12-2026.xlsx" já guardado (botão Propagar) — decisão do usuário, pois altera as estruturas de 244 produtos.
 
 - [x] Copiar todas as abas do arquivo de Despesas para uma seção de consulta, com gravação e leitura de conferência; Propagar testado com arquivo e gravações isolados, sem alterar dados reais.
+
+- [x] Nova fórmula do preço: (custo MP + gasto total) ÷ (1 − margem − impostos − comissão − inadimplência); custo de produção e % de despesas saíram do preço.
+- [ ] AN070 fica sem preço na nova fórmula (estrutura sem cimento, sem volume em m³) — depende de o usuário corrigir a estrutura ou definir o gasto dessa peça.

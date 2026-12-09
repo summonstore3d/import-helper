@@ -43,3 +43,31 @@ describe("custo de produção da pintura (premissa fabril)", () => {
     expect(producaoCorrigida(semPintura.produto, { ...base, custoPintura: 20 }).componentes?.pintura).toBe(0);
   });
 });
+
+describe("fórmula do preço: (custo MP + gasto total) ÷ (1 − margem − impostos − comissão − inadimplência)", () => {
+  const item = (nome: string, quantidade: number, custoTotal: number) =>
+    ({ item: nome, quantidade, unidade: "KG", custoUnitario: custoTotal / quantidade, custoTotal, problemas: [] }) as unknown as ItemMP;
+  // 100 kg de cimento + 500 kg de areia + 40 kg de água (fator 0,4) = 640 kg ÷ 2.400 kg/m³
+  const itens = [item("CIMENTO CP V", 100, 60), item("AREIA MEDIA", 500, 40)];
+  const entrada = { produto: "TB004 - TUBO DE TESTE", cenario: "Venda Normal" as const, itensMP: itens, margem: 0.25, comissao: 0.02, inadimplencia: 0.01, perdaMp: 0.01, naoQualidade: 0.03, custoM3: 780, fatorAguaCimento: 0.4, densidadeConcreto: 2400, frota: false, km: 0, pecasPorEntrega: 1 };
+
+  it("soma custo MP com perda e gasto total, e divide pelos percentuais sem despesas nem custo de produção", () => {
+    const r = calcularPreco(entrada);
+    const custoMP = 100 * 1.01;
+    const gasto = 780 * (640 / 2400) * 1.03;
+    expect(r.custoMP).toBeCloseTo(custoMP, 8);
+    expect(r.gastoTotal).toBeCloseTo(gasto, 8);
+    expect(r.custoAbsoluto).toBeCloseTo(custoMP + gasto, 8);
+    expect(r.somaPercentuais).toBeCloseTo(0.25 + 0.02 + 0.01 + (r.impostos ?? 0), 10);
+    expect(r.bloqueios).toEqual([]);
+    expect(r.precoBruto).toBeCloseTo((custoMP + gasto) / (1 - r.somaPercentuais), 8);
+  });
+  it("o % de despesas e o roteiro de produção não mudam mais o preço", () => {
+    expect(calcularPreco({ ...entrada, despesas: 0.4 }).preco).toBe(calcularPreco({ ...entrada, despesas: 0 }).preco);
+    expect(calcularPreco({ ...entrada, produto: "ZZ999 - PRODUTO SEM ROTEIRO" }).preco).not.toBeNull();
+  });
+  it("sem custo do m³ ou sem volume não há preço", () => {
+    expect(calcularPreco({ ...entrada, custoM3: null }).preco).toBeNull();
+    expect(calcularPreco({ ...entrada, itensMP: [item("ACO CA50", 10, 50)] }).preco).toBeNull();
+  });
+});

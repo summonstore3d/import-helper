@@ -18,10 +18,10 @@ describe("Margens individuais", () => {
   it("usa a margem individual no preço rápido", () => {
     const produto = "TB004 - TUBO DN 300 X 2000 X 50 PBJE EA2";
     const p = parametrosPadrao();
-    const expected = calcularPreco({ produto, cenario: "Venda Normal", itensMP: bomDoProduto(produto), ...p, margem: 0.30, frota: false });
+    const expected = calcularPreco({ produto, cenario: "Venda Normal", itensMP: bomDoProduto(produto), ...p, margem: 0.30, frota: false, custoM3: 780, fatorAguaCimento: 0.38, densidadeConcreto: 2400 });
     expect(expected.preco).not.toBeNull();
-    expect(precoRapido(produto, "Venda Normal", { itensMP: bomDoProduto(produto), margem: 0.30 })).toBe(expected.preco);
-    expect(precoRapido(produto)).not.toBe(expected.preco);
+    expect(precoRapido(produto, "Venda Normal", { itensMP: bomDoProduto(produto), margem: 0.30, custoM3: 780, fatorAguaCimento: 0.38, densidadeConcreto: 2400 })).toBe(expected.preco);
+    expect(precoRapido(produto, "Venda Normal", { itensMP: bomDoProduto(produto), custoM3: 780, fatorAguaCimento: 0.38, densidadeConcreto: 2400 })).not.toBe(expected.preco);
   });
   it("recusa percentuais inválidos", () => {
     expect(margemValida(-0.01)).toBe(false);

@@ -8,6 +8,8 @@ import {
 } from "@/data";
 import { basesVivas } from "@/data/bases-vivas";
 import { explodirBom } from "./explosao-bom";
+import { gastoTotalProduto } from "./custo-m3";
+import { volumeConcreto } from "./volume-concreto";
 import { isNum } from "./format";
 import type { BaseIndustrial } from "./custos-industriais";
 import {
@@ -146,9 +148,15 @@ export type EntradaCalculo = {
   inadimplencia: number;
   /** Perda de matéria-prima e insumos (Premissas Precificação): custo de materiais × (1 + perda). */
   perdaMp?: number;
-  /** Custo da não qualidade (Premissas Precificação): (materiais + produção) × (1 + percentual). */
+  /** Custo da não qualidade (Premissas Precificação): somado ao gasto total (premissa × gasto total). */
   naoQualidade?: number;
-  despesas: number;
+  /** Custo do m³ calculado (gasto utilizado rateio ÷ capacidade fabril); sem ele não há gasto total nem preço. */
+  custoM3?: number | null;
+  /** Premissas fabris do volume aproximado de concreto da peça. */
+  fatorAguaCimento?: number;
+  densidadeConcreto?: number;
+  /** Fora do preço desde que o gasto total substituiu o % de despesas; aceito só por compatibilidade. */
+  despesas?: number | null;
   frota: boolean;
   km: number;
   pecasPorEntrega: number;
@@ -163,8 +171,14 @@ export type ResultadoCalculo = {
   custoMP: number;
   /** Parcela do custo de materiais que vem da perda. */
   perdaMP: number;
-  /** Parcela do custo absoluto que vem do custo da não qualidade. */
+  /** Parcela do gasto total que vem do custo da não qualidade. */
   custoNaoQualidade: number;
+  /** Volume aproximado de concreto da peça (m³); null sem premissas ou sem cimento na estrutura. */
+  volumeM3: number | null;
+  /** Custo do m³ usado na conta. */
+  custoM3: number | null;
+  /** Gasto total da peça: custo do m³ × volume + custo da não qualidade. */
+  gastoTotal: number | null;
   custoProducao: number | null;
   custoProducaoPlanilha: number | null;
   producaoDemonstrativa: boolean;
@@ -200,24 +214,28 @@ export function parametrosPadrao() {
 }
 
 /**
- * Markup divisor (auditoria, item 6):
- *   Preço bruto = Custos absolutos / (1 − p), com 0 ≤ p < 100%
- *   p = despesas% + impostos% + comissão% + inadimplência% + margem%
- * O frete de entrega é somado depois, por não ser proporcional ao preço.
+ * Preço = (custo MP + gasto total) ÷ (1 − p), com 0 ≤ p < 100%
+ *   custo MP    = quantidade × CMC Omie + perda de cada componente
+ *   gasto total = custo do m³ × volume da peça + custo da não qualidade
+ *   p           = margem% + impostos% + comissão% + inadimplência%
+ * O gasto total substitui o custo de produção do roteiro e o % de despesas (decisão do dono).
  */
 export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
   const { perda: perdaMP, total: custoMP } = custoMPComPerda(e.itensMP, e.perdaMp ?? 0);
   const producao = producaoCorrigida(e.produto, e.base);
   const regra = regraTributaria(e.produto, e.cenario);
   const frete = e.frota ? fretePorPeca(e.km, e.pecasPorEntrega, parametros.fatorFrete) : 0;
-  const custoFabricacao = custoMP + (isNum(producao.valor) ? producao.valor : 0);
-  const custoNaoQualidade = custoFabricacao * (e.naoQualidade ?? 0);
-  const custoAbsoluto = custoFabricacao + custoNaoQualidade;
+  const custoM3 = isNum(e.custoM3) ? e.custoM3 : null;
+  const volumeM3 = volumeConcreto(e.itensMP, e.fatorAguaCimento ?? 0, e.densidadeConcreto ?? 0)?.volumeM3 ?? null;
+  const rateio = gastoTotalProduto(custoM3, volumeM3);
+  const gastoTotal = gastoTotalProduto(custoM3, volumeM3, e.naoQualidade ?? 0);
+  const custoNaoQualidade = gastoTotal !== null && rateio !== null ? gastoTotal - rateio : 0;
+  const custoAbsoluto = custoMP + (gastoTotal ?? 0);
   const somaPercentuais =
-    e.despesas + e.margem + (isNum(regra.total) ? regra.total : 0) + e.comissao + e.inadimplencia;
+    e.margem + (isNum(regra.total) ? regra.total : 0) + e.comissao + e.inadimplencia;
 
   const bloqueios: string[] = [];
-  const alertas: string[] = [...producao.alertas];
+  const alertas: string[] = [];
 
   if (!e.itensMP.length) bloqueios.push("Produto sem estrutura (BOM) cadastrada.");
   for (const item of e.itensMP) {
@@ -227,7 +245,12 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
       else alertas.push(texto);
     }
   }
-  if (!isNum(producao.valor)) bloqueios.push("Custo de produção indisponível para este produto.");
+  if (gastoTotal === null && e.itensMP.length)
+    bloqueios.push(
+      custoM3 === null
+        ? "Gasto total indisponível: falta o custo do m³ (gasto utilizado rateio da planilha de Despesas ÷ capacidade fabril)."
+        : "Gasto total indisponível: não foi possível calcular o volume em m³ da peça (estrutura sem cimento ou premissas de água/cimento e densidade em branco).",
+    );
   if (!isNum(regra.total)) bloqueios.push("Cenário tributário sem alíquota definida.");
   if (!(somaPercentuais >= 0 && somaPercentuais < 1))
     bloqueios.push(
@@ -252,10 +275,13 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
     custoMP,
     perdaMP,
     custoNaoQualidade,
+    volumeM3,
+    custoM3,
+    gastoTotal,
     custoProducao: producao.valor,
     custoProducaoPlanilha: producao.original,
     producaoDemonstrativa: producao.armacaoEstimada,
-    despesas: e.despesas,
+    despesas: 0,
     logistica: frete,
     custoAbsoluto,
     impostos: regra.total,
@@ -280,7 +306,7 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
 export function precoRapido(
   produto: string,
   cenario: Cenario = "Venda Normal",
-  vigente?: { itensMP: ItemMP[]; base?: BaseIndustrial; despesas?: number | null; margem?: number; comissao?: number; inadimplencia?: number; perdaMp?: number; naoQualidade?: number },
+  vigente?: { itensMP: ItemMP[]; base?: BaseIndustrial; despesas?: number | null; margem?: number; comissao?: number; inadimplencia?: number; perdaMp?: number; naoQualidade?: number; custoM3?: number | null; fatorAguaCimento?: number; densidadeConcreto?: number },
 ): number | null {
   const p = parametrosPadrao();
   return calcularPreco({
@@ -293,7 +319,9 @@ export function precoRapido(
     inadimplencia: vigente?.inadimplencia ?? p.inadimplencia,
     perdaMp: vigente?.perdaMp ?? 0,
     naoQualidade: vigente?.naoQualidade ?? 0,
-    despesas: vigente?.despesas ?? p.despesas,
+    custoM3: vigente?.custoM3 ?? null,
+    fatorAguaCimento: vigente?.fatorAguaCimento ?? 0,
+    densidadeConcreto: vigente?.densidadeConcreto ?? 0,
     frota: false,
     km: p.km,
     pecasPorEntrega: p.pecasPorEntrega,

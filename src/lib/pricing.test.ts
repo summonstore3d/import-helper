@@ -25,7 +25,9 @@ import { bomDoProduto, bomExplodidaDoProduto, precoRapido, totalMP } from "./pri
     const explodidos = bomExplodidaDoProduto(an002);
     expect(explodidos).toHaveLength(8);
     expect(totalMP(explodidos)).toBeCloseTo(totalMP(bomDoProduto(an001)) + 1.287 * 8.8, 8);
-    expect(precoRapido(an002)).toBe(precoRapido(an002, "Venda Normal", { itensMP: explodidos }));
+    const gasto = { custoM3: 780, fatorAguaCimento: 0.38, densidadeConcreto: 2400 };
+    expect(precoRapido(an002, "Venda Normal", { itensMP: explodidos, ...gasto })).not.toBeNull();
+    expect(precoRapido(an002, "Venda Normal", { itensMP: explodidos, ...gasto })).toBe(precoRapido(an002, "Venda Normal", { itensMP: bomExplodidaDoProduto(an002), ...gasto }));
     const base = producaoCorrigida(an001);
     const impermeabilizado = producaoCorrigida(an002);
     expect(impermeabilizado.componentes?.setor).toBe(base.componentes?.setor);

@@ -12,7 +12,6 @@ import {
   Minus,
   Plus,
   Search,
-  WalletCards,
   Save,
   Eye,
   ShieldCheck,
@@ -79,10 +78,6 @@ function Precificacao() {
     itensBomExplodidos: itensBom,
     registrarVersao,
     registrarAuditoria,
-    metodoDespesas,
-    definirMetodoDespesas,
-    despesasPercentual,
-    comparativoDespesas,
     autenticado,
     baseIndustrial,
     catalogo,
@@ -107,8 +102,7 @@ function Precificacao() {
   const margem = margemEditada?.produto === selecionado ? margemEditada.valor : margemSalva;
   const setMargem = (valor: number) => setMargemEditada({ produto: selecionado, valor });
   // Comissão (por família), inadimplência e perda vêm da aba Premissas Precificação.
-  const { comissao, inadimplencia, perdaMp, naoQualidade } = premissasProduto(selecionado);
-  const despesasPct = (despesasPercentual ?? padrao.despesas) * 100;
+  const { comissao, inadimplencia, perdaMp, naoQualidade, custoM3, fatorAguaCimento, densidadeConcreto } = premissasProduto(selecionado);
 
   const [salvo, setSalvo] = useState<string | null>(null);
   const [buscaProduto, setBuscaProduto] = useState("");
@@ -165,7 +159,9 @@ function Precificacao() {
     inadimplencia,
     perdaMp,
     naoQualidade,
-    despesas: despesasPct / 100,
+    custoM3,
+    fatorAguaCimento,
+    densidadeConcreto,
     frota: false,
     km: padrao.km,
     pecasPorEntrega: padrao.pecasPorEntrega,
@@ -174,179 +170,38 @@ function Precificacao() {
 
   const preco = precoComDesconto(r.preco, desconto, teto);
 
-  /** Mesmo produto e parâmetros, trocando apenas a forma de apurar as despesas. */
-  const precoPorMetodo = (
-    ["ponderado", "media"] as const
-  ).map((m) => {
-    const taxa =
-      m === "media" ? comparativoDespesas.mediaSimples : comparativoDespesas.mediaFiltrada;
-    return {
-      metodo: m,
-      taxa,
-      preco:
-        taxa === null
-          ? null
-          : calcularPreco({
-              produto: selecionado,
-              cenario,
-              itensMP: itens,
-              margem: margem / 100,
-              comissao,
-              inadimplencia,
-    perdaMp,
-    naoQualidade,
-              despesas: taxa,
-              frota: false,
-              km: padrao.km,
-              pecasPorEntrega: padrao.pecasPorEntrega,
-              base: baseIndustrial,
-            }).preco,
-    };
-  });
-  const diferencaMetodos =
-    precoPorMetodo[0]?.preco !== null && precoPorMetodo[1]?.preco != null
-      ? (precoPorMetodo[0]?.preco ?? 0) - (precoPorMetodo[1]?.preco ?? 0)
-      : null;
   const baseMP = perdaMp > 0 ? `${qtd(itens.length)} componentes + perda de ${pct(perdaMp, 2)} (${money(r.perdaMP)})` : `${qtd(itens.length)} componentes`;
-  const baseAbsoluto = naoQualidade > 0 ? `1 + 2 + custo da não qualidade de ${pct(naoQualidade, 2)} (${money(r.custoNaoQualidade)})` : "1 + 2";
+  const baseGasto =
+    r.gastoTotal === null
+      ? r.custoM3 === null
+        ? "Custo do m³ indisponível (gasto utilizado rateio ÷ capacidade fabril)"
+        : "Volume em m³ da peça indisponível"
+      : `Custo do m³ ${money(r.custoM3)} × ${(r.volumeM3 ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m³${naoQualidade > 0 ? ` + custo da não qualidade de ${pct(naoQualidade, 2)} (${money(r.custoNaoQualidade)})` : ""}`;
   const baseComissao = `Premissas Precificação — família ${categoriaDoProduto(selecionado)}`;
-  const linhasMemoria: { rotulo: string; base: string; valor: string; tipo?: "total" | "grupo" }[] = [
-    {
-      rotulo: "1. Matéria-prima (BOM)",
-      base: baseMP,
-      valor: money(r.custoMP),
-    },
-    {
-      rotulo: "2. Custo de produção",
-      base:
-        r.producao.componentes === null
-          ? "Centro de Custos — indisponível"
-          : `Setor ${money(r.producao.componentes.setor)} + central ${money(
-              r.producao.componentes.central,
-            )} + armação ${money(r.producao.componentes.armacao)} + pintura ${money(
-              r.producao.componentes.pintura,
-            )}`,
-      valor: r.custoProducao === null ? "Bloqueado" : money(r.custoProducao),
-    },
-    {
-      rotulo: "2a. Armação (correção)",
-      base:
-        r.producao.horasArmacao > 0
-          ? `${qtd(r.producao.horasArmacao)} h × ${money(r.producao.taxaArmacao)}/h — contada uma única vez`
-          : "Produto sem etapa de armação",
-      valor: money(r.producao.componentes?.armacao ?? 0),
-    },
-    {
-      rotulo: "Custo absoluto",
-      base: baseAbsoluto,
-      valor: money(r.custoAbsoluto),
-      tipo: "grupo",
-    },
-    {
-      rotulo: "3. Despesas operacionais",
-      base:
-        metodoDespesas === "media"
-          ? `Média das despesas ajustadas de ${comparativoDespesas.meses} meses`
-          : `Média filtrada ±2σ: ${comparativoDespesas.mesesConsiderados} meses considerados; ${comparativoDespesas.mesesExcluidos} excluídos, sem contas de frete`,
-      valor: pct(r.despesas, 4),
-    },
-    {
-      rotulo: "4. Impostos do cenário",
-      base: r.regra.detalhe
-        ? `ICMS ${pct(r.regra.detalhe.icms, 0)} · PIS ${pct(r.regra.detalhe.pis, 2)} · COFINS ${pct(
-            r.regra.detalhe.cofins,
-            1,
-          )} · IRPJ ${pct(r.regra.detalhe.irpj, 2)} · CSLL ${pct(r.regra.detalhe.csll, 1)}`
-        : `Simples: alíquota efetiva = (RBT12 × ${pct(simplesEfetivo().aliquotaNominal, 2)} − ${money(
-            simplesEfetivo().valorDeduzir,
-          )}) ÷ RBT12`,
-      valor: pct(r.impostos, 2),
-    },
-    { rotulo: "5. Comissão", base: baseComissao, valor: pct(r.comissao, 2) },
-    { rotulo: "6. Inadimplência", base: "Premissas Precificação — única para todos", valor: pct(r.inadimplencia, 2) },
-    { rotulo: "7. Margem de lucro", base: "Margem do produto", valor: pct(r.margem, 2) },
-    {
-      rotulo: "Soma dos percentuais",
-      base: "3 + 4 + 5 + 6 + 7",
-      valor: pct(r.somaPercentuais, 2),
-      tipo: "grupo",
-    },
-    {
-      rotulo: "Preço bruto (markup divisor)",
-      base: "Custo absoluto ÷ (1 − soma dos percentuais)",
-      valor: r.precoBruto === null ? "Bloqueado" : money(r.precoBruto),
-      tipo: "grupo",
-    },
-    {
-      rotulo: "Preço de venda sugerido",
-      base: "Preço bruto arredondado em 2 casas",
-      valor: money(r.preco),
-      tipo: "grupo",
-    },
-    { rotulo: "8. Desconto comercial", base: `Teto do produto: ${pct(teto, 2)}`, valor: pct(desconto, 2) },
-    { rotulo: "Preço final com desconto", base: "Preço sugerido × (1 − desconto)", valor: money(preco), tipo: "total" },
-  ];
-
-  /** Mesma memória de cálculo da tela, com valores numéricos para o Excel. */
+  const baseImpostos = r.regra.detalhe
+    ? `ICMS ${pct(r.regra.detalhe.icms, 0)} · PIS ${pct(r.regra.detalhe.pis, 2)} · COFINS ${pct(r.regra.detalhe.cofins, 1)} · IRPJ ${pct(r.regra.detalhe.irpj, 2)} · CSLL ${pct(r.regra.detalhe.csll, 1)}`
+    : `Simples: alíquota efetiva = (RBT12 × ${pct(simplesEfetivo().aliquotaNominal, 2)} − ${money(simplesEfetivo().valorDeduzir)}) ÷ RBT12`;
+  /** Memória de cálculo única: a tela formata estes valores e o Excel os recebe como números. */
   const linhasExcel: LinhaMemoriaExport[] = [
     { rotulo: "1. Matéria-prima (BOM)", base: baseMP, valor: r.custoMP, formato: "moeda" },
-    {
-      rotulo: "2. Custo de produção",
-      base: linhasMemoria[1]?.base ?? "",
-      valor: r.custoProducao,
-      formato: "moeda",
-    },
-    {
-      rotulo: "2a. Armação (correção)",
-      base: linhasMemoria[2]?.base ?? "",
-      valor: r.producao.componentes?.armacao ?? 0,
-      formato: "moeda",
-    },
-    { rotulo: "Custo absoluto", base: baseAbsoluto, valor: r.custoAbsoluto, formato: "moeda", tipo: "grupo" },
-    {
-      rotulo: "3. Despesas operacionais",
-      base: linhasMemoria[4]?.base ?? "",
-      valor: r.despesas,
-      formato: "percentual",
-    },
-    {
-      rotulo: "4. Impostos do cenário",
-      base: linhasMemoria[5]?.base ?? "",
-      valor: r.impostos,
-      formato: "percentual",
-    },
-    { rotulo: "5. Comissão", base: baseComissao, valor: r.comissao, formato: "percentual" },
-    {
-      rotulo: "6. Inadimplência",
-      base: "Premissas Precificação — única para todos",
-      valor: r.inadimplencia,
-      formato: "percentual",
-    },
-    { rotulo: "7. Margem de lucro", base: "Margem do produto", valor: r.margem, formato: "percentual" },
-    {
-      rotulo: "Soma dos percentuais",
-      base: "3 + 4 + 5 + 6 + 7",
-      valor: r.somaPercentuais,
-      formato: "percentual",
-      tipo: "grupo",
-    },
-    {
-      rotulo: "Preço bruto (markup divisor)",
-      base: "Custo absoluto ÷ (1 − soma dos percentuais)",
-      valor: r.precoBruto,
-      formato: "moeda",
-      tipo: "grupo",
-    },
-    {
-      rotulo: "Preço de venda sugerido",
-      base: "Preço bruto arredondado em 2 casas",
-      valor: r.preco,
-      formato: "moeda",
-      tipo: "grupo",
-    },
-    { rotulo: "8. Desconto comercial", base: `Teto do produto: ${pct(teto, 2)}`, valor: desconto, formato: "percentual" },
+    { rotulo: "2. Gasto total", base: baseGasto, valor: r.gastoTotal, formato: "moeda" },
+    { rotulo: "Custo MP + gasto total", base: "1 + 2", valor: r.custoAbsoluto, formato: "moeda", tipo: "grupo" },
+    { rotulo: "3. Impostos do tipo de venda", base: baseImpostos, valor: r.impostos, formato: "percentual" },
+    { rotulo: "4. Comissão", base: baseComissao, valor: r.comissao, formato: "percentual" },
+    { rotulo: "5. Inadimplência", base: "Premissas Precificação — única para todos", valor: r.inadimplencia, formato: "percentual" },
+    { rotulo: "6. Margem de lucro", base: "Margem do produto", valor: r.margem, formato: "percentual" },
+    { rotulo: "Soma dos percentuais", base: "3 + 4 + 5 + 6", valor: r.somaPercentuais, formato: "percentual", tipo: "grupo" },
+    { rotulo: "Preço bruto", base: "(Custo MP + gasto total) ÷ (1 − soma dos percentuais)", valor: r.precoBruto, formato: "moeda", tipo: "grupo" },
+    { rotulo: "Preço de venda sugerido", base: "Preço bruto arredondado em 2 casas", valor: r.preco, formato: "moeda", tipo: "grupo" },
+    { rotulo: "7. Desconto comercial", base: `Teto do produto: ${pct(teto, 2)}`, valor: desconto, formato: "percentual" },
     { rotulo: "Preço final com desconto", base: "Preço sugerido × (1 − desconto)", valor: preco, formato: "moeda", tipo: "total" },
   ];
+  const linhasMemoria = linhasExcel.map((l) => ({
+    rotulo: l.rotulo,
+    base: l.base,
+    tipo: l.tipo,
+    valor: l.formato === "percentual" ? pct(l.valor, 2) : l.valor === null ? "Bloqueado" : money(l.valor),
+  }));
 
   function exportarExcel() {
     exportarPrecificacaoExcel({
@@ -547,11 +402,10 @@ function Precificacao() {
           {veDetalhes ? (
           <section aria-label="Custos calculados">
             <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Custos e encargos · calculados pelo sistema</p>
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-2.5 sm:grid-cols-3">
               {[
                 { label: "Matéria-prima", value: money(r.custoMP), detail: perdaMp > 0 ? `${qtd(itens.length)} componentes + perda ${pct(perdaMp, 2)}` : `${qtd(itens.length)} componentes`, Icon: Boxes, fonte: "Estrutura do produto (aba Estruturas / BOM) × custo unitário de cada insumo (aba Matéria-prima e Insumos), mais a perda definida em Premissas Precificação." },
-                { label: "Custo de produção", value: r.custoProducao === null ? "Bloqueado" : money(r.custoProducao), detail: "Roteiro e centros de custos", Icon: Factory, fonte: "Horas do roteiro × custo por hora do setor, mais central, armação e pintura (aba Centro de Custos)." },
-                { label: "Despesas", value: pct(r.despesas, 2), detail: metodoDespesas === "media" ? "Média ajustada" : "Média filtrada ±2σ", Icon: WalletCards, fonte: "Percentuais mensais do DRE na aba Despesas, sem frete; no método filtrado, média apenas dos meses dentro de média ±2 desvios-padrão populacionais." },
+                { label: "Gasto total", value: r.gastoTotal === null ? "Bloqueado" : money(r.gastoTotal), detail: r.volumeM3 === null ? "Volume indisponível" : `${r.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m³ × custo do m³`, Icon: Factory, fonte: "Custo do m³ calculado em Premissas Precificação (gasto utilizado rateio da planilha de Despesas ÷ capacidade fabril) × volume aproximado da peça, mais o custo da não qualidade. Substitui o custo de produção e o % de despesas." },
                 { label: "Impostos", value: pct(r.impostos, 2), detail: cenario, Icon: BriefcaseBusiness, fonte: "Alíquota do tipo de venda da família (aba Premissas Precificação) ou, sem ele, do registrado para o produto, conforme a aba Impostos; com Material via Tonial ligado, usa a alíquota da Tonial." },
               ].map(({ label, value, detail, Icon, fonte }) => (
                 <article key={label} className="rounded-md border border-border bg-secondary/40 px-3 py-2.5">
@@ -632,31 +486,12 @@ function Precificacao() {
             >
               Validação de integridade: preço − (custos absolutos + preço × soma dos percentuais) ={" "}
               {moneyPreciso(r.reconciliacao.diferenca)}{" "}
-              {r.reconciliacao.ok ? "— cálculo consistente com a DRE." : "— divergência detectada."}
+              {r.reconciliacao.ok ? "— cálculo consistente." : "— divergência detectada."}
             </p>
           ) : null}
 
           <details className="group rounded-md border border-border bg-card px-4 shadow-panel">
             <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-sm font-bold"><span>Detalhes técnicos e memória de cálculo · {linhasMemoria.length} etapas</span><ChevronDown className="size-4 transition-transform group-open:rotate-180" /></summary>
-            <div className="grid gap-4 border-t border-border py-4 lg:grid-cols-2">
-              <div className="space-y-2">
-                <p className="text-sm font-bold">Critério das despesas</p>
-                {precoPorMetodo.map((op) => <label key={op.metodo} className={`flex cursor-pointer flex-col rounded-sm border px-3 py-2 text-sm ${metodoDespesas === op.metodo ? "border-green bg-green-soft" : "border-border"}`}><span className="font-semibold"><input type="radio" name="metodo-despesas-preco" checked={metodoDespesas === op.metodo} onChange={() => { definirMetodoDespesas(op.metodo); setSalvo(null); }} className="mr-2" />{op.metodo === "media" ? "Média simples" : "Média filtrada ±2σ"}</span><span className="pl-6 text-xs text-muted-foreground">Despesas {pct(op.taxa, 4)} · preço {money(op.preco)}</span></label>)}
-                <p className="text-xs text-muted-foreground">Diferença no preço: {diferencaMetodos === null ? "—" : money(Math.abs(diferencaMetodos))}</p>
-              </div>
-              <label className="block text-sm">
-                <span className="font-bold">Despesas operacionais (%)</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={Number(despesasPct.toFixed(4))}
-                  readOnly
-                  className="mt-2 h-10 w-full rounded-sm border border-input bg-background px-3 text-sm tabular-nums outline-none focus:border-ring"
-                />
-                <span className="mt-1 block text-xs text-muted-foreground">Percentual vigente do demonstrativo de despesas.</span>
-              </label>
-            </div>
           <Panel
             titulo="Memória de cálculo" fonte="Cada linha mostra a própria origem na coluna Base de cálculo."
             subtitulo="Cada passo rastreável até a origem do dado"

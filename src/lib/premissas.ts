@@ -90,6 +90,8 @@ export function premissasDoProduto(p: Premissas, produto: string) {
   return {
     perdaMp: p.perdaMp,
     naoQualidade: p.naoQualidade,
+    fatorAguaCimento: p.fatorAguaCimento,
+    densidadeConcreto: p.densidadeConcreto,
     inadimplencia: p.inadimplencia,
     comissao: comissaoDaFamilia(p, categoriaDoProduto(produto)),
   };
