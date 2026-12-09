@@ -160,7 +160,7 @@ function Fontes() {
         const lido = lerImpostos(planilhas, bases.impostos.tonial);
         if (!lido) return { ok: false, motivo: 'Não encontrei as tabelas "VENDA NORMAL" / "VENDA COM BASE REDUZIDA" com ICMS, PIS, COFINS, IRPJ e CSLL.' };
         await propagarBase("impostos", lido, nome);
-        return { ok: true, resumo: `${lido.cenarios.reduce((n, c) => n + c.itens.length, 0)} alíquotas por família atualizadas em ${lido.cenarios.length} tipos de venda.` };
+        return { ok: true, resumo: `${lido.cenarios.reduce((n, c) => n + c.itens.length, 0)} alíquotas por família atualizadas em ${lido.cenarios.map((c) => `${c.nome} (${c.itens.length})`).join(" e ")}; cenário Simples mantido.` };
       }
       return { ok: false, motivo: "Base sem propagação." };
     } catch (e) {

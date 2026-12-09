@@ -134,4 +134,25 @@ describe("propagação de Logística, Salários e Impostos", () => {
     expect(lido?.tonial).toEqual(impostos.tonial);
     expect(lerImpostos(aba([["qualquer coisa"]]), impostos.tonial)).toBeNull();
   });
+
+  it("lê as duas tabelas lado a lado, com cabeçalho Família, e nunca altera o Simples", () => {
+    const T = [0.0065, 0.03, 0.0108, 0.012];
+    const lido = lerImpostos(aba([
+      [null, "VENDA NORMAL", null, null, null, null, null, null, null, "VENDA COM BASE REDUZIDA"],
+      [null, "DADO DA PLANILHA", null, null, null, null, null, null, null, "DADO DA PLANILHA"],
+      [null, "Família", "ICMS", "PIS", "COFINS", "IRPJ", "CSLL", "Total", null, "Família", "ICMS", "PIS", "COFINS", "IRPJ", "CSLL", "Total"],
+      [null, "CONE", 0.17, ...T, 0.2293, null, "ANEL", 0.12, ...T, 0.1793],
+      [null, "OUTROS ", 0, 0, 0, 0, 0, 0, null, null],
+      [null, "TAMPA ", 0.17, ...T, 0.2293],
+      [],
+      ["Faturamento bruto dos últimos 12 meses", 1],
+    ]), impostos.tonial);
+    expect(lido?.cenarios.map((c) => [c.nome, c.itens.map((i) => i.produto)])).toEqual([
+      ["VENDA NORMAL", ["CONE", "OUTROS", "TAMPA"]],
+      ["VENDA COM BASE REDUZIDA", ["ANEL"]],
+    ]);
+    expect(lido?.cenarios[0]?.itens[1]?.total).toBe(0);
+    expect(lido?.cenarios[1]?.itens[0]?.total).toBe(0.1793);
+    expect(lido?.tonial).toEqual(impostos.tonial);
+  });
 });

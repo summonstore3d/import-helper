@@ -31,7 +31,7 @@ function Impostos() {
   return (
     <>
       <PageHeader
-        titulo="Impostos" fonte="Planilha de precificação, aba Impostos. Esta aba é só consulta."
+        titulo="Impostos" fonte="Tabelas de Venda Normal e Base Reduzida: arquivo propagado em Bases/Fontes (Impostos). Cenário Simples: planilha de precificação. Esta aba é só consulta."
         aba="Impostos"
         descricao="A carga tributária muda conforme a família do produto e o cenário de venda. No sistema, o cenário é escolhido na precificação e a alíquota é aplicada automaticamente, sem trocar de aba."
       />
@@ -48,7 +48,7 @@ function Impostos() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         {impostos.cenarios.map((c) => (
-          <Panel key={c.nome} titulo={c.nome} fonte="Alíquotas por família informadas na planilha (aba Impostos)." acoes={<RealTag />} bodyClassName="p-0">
+          <Panel key={c.nome} titulo={c.nome} fonte="Alíquotas por família do arquivo propagado em Bases/Fontes, quadro Impostos." acoes={<RealTag />} bodyClassName="p-0">
             <table className="w-full">
               <thead>
                 <tr>
@@ -82,7 +82,7 @@ function Impostos() {
 
         <Panel
           titulo={`Cenário Simples — ${t.nome}`}
-          fonte="Tabela de faixas do Simples informada na planilha (aba Impostos)."
+          fonte="Tabela de faixas do Simples informada na planilha de precificação (aba Impostos); não é alterada pela base Impostos de Bases/Fontes."
           subtitulo="Alíquota efetiva por faixa de faturamento"
           acoes={<RealTag />}
         >

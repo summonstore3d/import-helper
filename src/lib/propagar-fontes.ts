@@ -285,78 +285,51 @@ const TITULOS_CENARIO: Record<string, string> = {
   VENDACOMBASEREDUZIDA: "VENDA COM BASE REDUZIDA",
 };
 
-/** Aba "Impostos": tabelas por tipo de venda e, quando presente, o quadro da Tonial. */
+/**
+ * Base "Impostos": só as tabelas VENDA NORMAL e VENDA COM BASE REDUZIDA, uma abaixo
+ * da outra ou lado a lado. O cenário Simples (Tonial) não vem desta fonte e é mantido.
+ */
 export function lerImpostos(planilhas: Planilha[], tonialAtual: Impostos["tonial"]): Impostos | null {
+  const ehRotulo = (x: string) => x === "FAMILIA" || x === "FAMILIAS" || x.startsWith("PRODUTO");
   for (const { linhas } of planilhas) {
     const cenarios: Impostos["cenarios"] = [];
-    let atual: Impostos["cenarios"][number] | null = null;
-    let colunas: { p: number; icms: number; pis: number; cofins: number; irpj: number; csll: number } | null = null;
-    for (const l of linhas) {
-      const n = l.map(norm);
-      const titulo = n.map((x) => TITULOS_CENARIO[x]).find(Boolean);
-      if (titulo) {
-        atual = { nome: titulo, itens: [] };
-        cenarios.push(atual);
-        colunas = null;
-        continue;
-      }
-      if (n.some((x) => x.startsWith("VENDACOMMATERIALVIATONIAL"))) {
-        atual = null;
-        continue;
-      }
-      if (!atual) continue;
-      if (n.includes("ICMS") && n.includes("COFINS")) {
-        colunas = { p: n.findIndex((x) => x.startsWith("PRODUTO")), icms: n.indexOf("ICMS"), pis: n.indexOf("PIS"), cofins: n.indexOf("COFINS"), irpj: n.indexOf("IRPJ"), csll: n.indexOf("CSLL") };
-        continue;
-      }
-      if (!colunas || colunas.p < 0) continue;
-      const produto = texto(l[colunas.p]).toUpperCase();
-      const icms = num(l[colunas.icms]);
-      if (!produto || icms === null) continue;
-      const pis = num(l[colunas.pis]);
-      const cofins = num(l[colunas.cofins]);
-      const irpj = num(l[colunas.irpj]);
-      const csll = num(l[colunas.csll]);
-      const total = Math.round((icms + (pis ?? 0) + (cofins ?? 0) + (irpj ?? 0) + (csll ?? 0)) * 1e8) / 1e8;
-      if (!(total >= 0 && total < 1)) return null;
-      atual.itens.push({ produto, icms, pis, cofins, irpj, csll, total });
-    }
-    const validos = cenarios.filter((c) => c.itens.length);
-    if (!validos.length) continue;
-
-    const tonial = structuredClone(tonialAtual);
-    const rotulo = (prefixo: string) => {
-      const pos = achar(linhas, (x) => x.startsWith(prefixo));
-      return pos ? numeroApos(linhas[pos.l] ?? [], pos.c) : null;
-    };
-    const fat12 = rotulo("FATURAMENTOBRUTODOSULTIMOS12MESES");
-    if (fat12 !== null) {
-      tonial.faturamento12m = fat12;
-      tonial.faturamentoMes = rotulo("FATURAMENTODOMESATUAL") ?? tonial.faturamentoMes;
-      tonial.aliquota = rotulo("ALIQUOTAREFERENTE") ?? tonial.aliquota;
-      tonial.valorDeduzir = rotulo("VALORADEDUZIRREFERENTE") ?? tonial.valorDeduzir;
-      tonial.tributoMes = rotulo("VALORDOTRIBUTONOMES") ?? tonial.tributoMes;
-    }
-    const cabFaixa = linhas.findIndex((l) => { const n = l.map(norm); return n.includes("ALIQUOTA") && n.includes("VALORADEDUZIR"); });
-    if (cabFaixa >= 0) {
-      const n = (linhas[cabFaixa] ?? []).map(norm);
-      const cA = n.indexOf("ALIQUOTA");
-      const cD = n.indexOf("VALORADEDUZIR");
-      const faixas: Impostos["tonial"]["faixas"] = [];
-      for (const l of linhas.slice(cabFaixa + 1)) {
-        const de = num(l[cA - 2]);
-        const ate = num(l[cA - 1]);
-        const aliquota = num(l[cA]);
-        const deduzir = num(l[cD]);
-        if (de === null || ate === null || aliquota === null) {
-          if (faixas.length) break;
-          continue;
+    for (let h = 0; h < linhas.length; h++) {
+      const n = (linhas[h] ?? []).map(norm);
+      const inicios = n.flatMap((x, c) => (ehRotulo(x) ? [c] : []));
+      for (const [k, p] of inicios.entries()) {
+        const fim = inicios[k + 1] ?? n.length;
+        const col = (nome: string) => { const c = n.indexOf(nome, p + 1); return c >= 0 && c < fim ? c : -1; };
+        const c = { icms: col("ICMS"), pis: col("PIS"), cofins: col("COFINS"), irpj: col("IRPJ"), csll: col("CSLL") };
+        if (c.icms < 0 || c.cofins < 0) continue;
+        // Título do quadro: até 4 linhas acima, nas colunas deste quadro.
+        let nome: string | undefined;
+        for (let l = h - 1; l >= Math.max(0, h - 4) && !nome; l--) {
+          nome = (linhas[l] ?? []).slice(p, fim).map((v) => TITULOS_CENARIO[norm(v)]).find(Boolean);
         }
-        faixas.push({ de, ate, aliquota, deduzir: deduzir ?? 0 });
+        if (!nome || cenarios.some((x) => x.nome === nome)) continue;
+        const itens: Impostos["cenarios"][number]["itens"] = [];
+        for (const l of linhas.slice(h + 1)) {
+          const rotulo = norm(l[p]);
+          if (ehRotulo(rotulo) || TITULOS_CENARIO[rotulo]) break;
+          const produto = texto(l[p]).toUpperCase();
+          const icms = num(l[c.icms]);
+          if (!produto || icms === null) continue;
+          const v = (i: number) => (i >= 0 ? num(l[i]) : null);
+          const partes = [icms, v(c.pis), v(c.cofins), v(c.irpj), v(c.csll)];
+          // Percentuais digitados como 17 em vez de 0,17.
+          const escala = partes.some((x) => (x ?? 0) > 1) ? 100 : 1;
+          const [i0, pis, cofins, irpj, csll] = partes.map((x) => (x === null ? null : Math.round((x / escala) * 1e8) / 1e8));
+          const total = Math.round(((i0 ?? 0) + (pis ?? 0) + (cofins ?? 0) + (irpj ?? 0) + (csll ?? 0)) * 1e8) / 1e8;
+          if (!(total >= 0 && total < 1)) return null;
+          itens.push({ produto, icms: i0 ?? 0, pis: pis ?? null, cofins: cofins ?? null, irpj: irpj ?? null, csll: csll ?? null, total });
+        }
+        if (itens.length) cenarios.push({ nome, itens });
       }
-      if (faixas.length) tonial.faixas = faixas;
     }
-    return { cenarios: validos, tonial };
+    if (!cenarios.length) continue;
+    const ordem = Object.values(TITULOS_CENARIO);
+    cenarios.sort((x, y) => ordem.indexOf(x.nome) - ordem.indexOf(y.nome));
+    return { cenarios, tonial: structuredClone(tonialAtual) };
   }
   return null;
 }
