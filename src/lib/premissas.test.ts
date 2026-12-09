@@ -17,7 +17,7 @@ describe("premissas de precificação", () => {
 
   it("ignora valores inválidos gravados", () => {
     const p = lerPremissas({ perdaMp: 2, inadimplencia: "x", familias: { TUBO: { margem: 0.3, comissao: -1 }, ANEL: { margem: 5 } } });
-    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
+    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, custoPintura: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
   });
 
   it("comissão vem da família do produto e a inadimplência é a mesma para todos", () => {

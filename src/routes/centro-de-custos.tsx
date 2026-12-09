@@ -173,7 +173,7 @@ function CentroDeCustos() {
                   <Th align="right" fonte="Tempo informado no roteiro do produto.">Horas/produto</Th>
                   <Th align="right" fonte="Peso do produto ÷ 15 kg por segundo × custo por hora da Central.">Central</Th>
                   <Th align="right" fonte="Horas de armação informadas no roteiro do produto.">Armação</Th>
-                  <Th align="right" fonte="0,16 h × custo por hora da Pintura, quando o produto está marcado como pintado.">Pintura</Th>
+                  <Th align="right" fonte="Custo de produção da pintura por peça, da aba Premissas Precificação, para o produto marcado como pintado. Sem a premissa: 0,16 h × custo por hora da Pintura.">Pintura</Th>
                   <Th align="right" fonte="Peso informado no roteiro; nas tampas novas, é o peso do concreto calculado pelo traço.">Kg/produto</Th>
                   <Th align="right" fonte="Custo de produção gravado na planilha original, só para comparação.">Custo na planilha</Th>
                   <Th align="right" fonte="Recalculado pelo sistema com os dados atuais; é o valor usado no preço.">Custo corrigido</Th>

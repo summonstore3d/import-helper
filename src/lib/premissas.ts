@@ -30,6 +30,8 @@ export type Premissas = {
   fatorAguaCimento: number;
   /** Densidade do concreto adensado em kg/m³; informativa, não entra no preço. */
   densidadeConcreto: number;
+  /** Custo de produção da pintura, em R$ por peça pintada; alimenta a pintura do roteiro. Zero (não informado) mantém 0,16 h × $/h da Pintura. */
+  custoPintura: number;
   /** Inadimplência única, para todos os produtos. */
   inadimplencia: number;
   familias: Record<string, PremissaFamilia>;
@@ -44,7 +46,7 @@ export const percentualValido = (v: unknown): v is number =>
 export const capacidadeValida = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 export function premissasPadrao(): Premissas {
-  return { perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, inadimplencia: parametros.inadimplencia, familias: {} };
+  return { perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, custoPintura: 0, inadimplencia: parametros.inadimplencia, familias: {} };
 }
 
 /** Lê o que está gravado; qualquer campo ausente ou inválido cai no padrão. */
@@ -72,6 +74,7 @@ export function lerPremissas(payload: unknown): Premissas {
     capacidadeM3: capacidadeValida(p["capacidadeM3"]) ? p["capacidadeM3"] : padrao.capacidadeM3,
     fatorAguaCimento: capacidadeValida(p["fatorAguaCimento"]) ? p["fatorAguaCimento"] : padrao.fatorAguaCimento,
     densidadeConcreto: capacidadeValida(p["densidadeConcreto"]) ? p["densidadeConcreto"] : padrao.densidadeConcreto,
+    custoPintura: capacidadeValida(p["custoPintura"]) ? p["custoPintura"] : padrao.custoPintura,
     inadimplencia: percentualValido(p["inadimplencia"]) ? p["inadimplencia"] : padrao.inadimplencia,
     familias,
   };
@@ -105,6 +108,7 @@ export function alteracoesPremissas(antes: Premissas, depois: Premissas) {
   if (Math.abs(antes.capacidadeM3 - depois.capacidadeM3) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Capacidade fabril (m³ por mês)", valorAnterior: `${antes.capacidadeM3} m³`, valorNovo: `${depois.capacidadeM3} m³` });
   if (Math.abs(antes.fatorAguaCimento - depois.fatorAguaCimento) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Fator de água/cimento", valorAnterior: String(antes.fatorAguaCimento), valorNovo: String(depois.fatorAguaCimento) });
   if (Math.abs(antes.densidadeConcreto - depois.densidadeConcreto) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Densidade do concreto adensado (kg/m³)", valorAnterior: `${antes.densidadeConcreto} kg/m³`, valorNovo: `${depois.densidadeConcreto} kg/m³` });
+  if (Math.abs(antes.custoPintura - depois.custoPintura) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Custo de produção da pintura (R$ por peça)", valorAnterior: antes.custoPintura > 0 ? `R$ ${antes.custoPintura.toFixed(2)}` : "Calculado pelo setor Pintura", valorNovo: depois.custoPintura > 0 ? `R$ ${depois.custoPintura.toFixed(2)}` : "Calculado pelo setor Pintura" });
   comparar("Premissas comerciais", "Inadimplência", antes.inadimplencia, depois.inadimplencia);
   const nomes = [...new Set([...Object.keys(antes.familias), ...Object.keys(depois.familias)])].sort();
   for (const nome of nomes) {

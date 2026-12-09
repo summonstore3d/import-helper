@@ -113,9 +113,14 @@ export function setoresVigentes(base?: BaseIndustrial): Setor[] {
   return s;
 }
 
+/** Pintura de uma peça pintada: o valor da premissa fabril quando informado; senão, 0,16 h × $/h da Pintura. */
+export function custoPinturaPorPeca(premissa: number | undefined, taxaPintura: number): number {
+  return isNum(premissa) && premissa > 0 ? premissa : HORAS_PINTURA * taxaPintura;
+}
+
 /**
  * Custo de produção recalculado a partir da base editável:
- *   Setor × horas + Central (kg) + Armação (horas × $/h Robô) + Pintura (0,16 h × $/h Pintura)
+ *   Setor × horas + Central (kg) + Armação (horas × $/h Robô) + Pintura (premissa em R$ por peça; sem ela, 0,16 h × $/h Pintura)
  */
 export function producaoCorrigida(produto: string, base?: BaseIndustrial): ProducaoCorrigida {
   const r = roteiroDe(produto, base?.roteiro);
@@ -155,7 +160,7 @@ export function producaoCorrigida(produto: string, base?: BaseIndustrial): Produ
 
   const central = custoCentral(isNum(r.kgPorProduto) ? r.kgPorProduto : null, setores) ?? (isNum(r.central) ? r.central : 0);
   const taxaPintura = taxaHora(setores, "Pintura") ?? 0;
-  const pintura = isNum(r.pintura) && r.pintura > 0 ? HORAS_PINTURA * taxaPintura : 0;
+  const pintura = isNum(r.pintura) && r.pintura > 0 ? custoPinturaPorPeca(base?.custoPintura, taxaPintura) : 0;
   const taxaArmacao = taxaHora(setores, "Robô") ?? TAXA_ARMACAO_PADRAO;
 
   let armacao = 0;

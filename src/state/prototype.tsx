@@ -585,7 +585,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   // `bases` entra nas dependências de propósito: salário, impostos e logística são lidos
   // pelo motor em basesVivas(), então a base industrial muda de identidade e tudo recalcula.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const baseIndustrial = useMemo<BaseIndustrial>(() => ({ setores: centroCustos.setores, roteiro: centroCustos.roteiro, guia: guiaCdc }), [centroCustos, guiaCdc, bases]);
+  const baseIndustrial = useMemo<BaseIndustrial>(() => ({ setores: centroCustos.setores, roteiro: centroCustos.roteiro, guia: guiaCdc, custoPintura: premissas.custoPintura }), [centroCustos, guiaCdc, bases, premissas.custoPintura]);
 
   /** Gravação direta com leitura de conferência, sem a espera das edições digitadas. */
   const gravarConferido = useCallback(async (domain: string, payload: unknown) => {
@@ -626,7 +626,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [gravarConferido, registrarAuditoria]);
 
   const salvarPremissas = useCallback(async (novas: Premissas) => {
-    const validas = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto)
+    const validas = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto) && capacidadeValida(novas.custoPintura)
       && Object.values(novas.familias).every((f) => (f.margem === undefined || percentualValido(f.margem)) && (f.comissao === undefined || percentualValido(f.comissao)) && (f.tipoVenda === undefined || tipoVendaValido(f.tipoVenda)));
     if (!validas) throw new Error("Informe percentuais entre 0% e menos de 100%.");
     const alteracoes = alteracoesPremissas(premissas, novas);

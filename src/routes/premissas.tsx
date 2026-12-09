@@ -29,7 +29,7 @@ export const Route = createFileRoute("/premissas")({
 });
 
 /** Rascunho em percentuais digitados (ex.: "25"), convertido em fração só ao salvar. */
-type Rascunho = { perdaMp: string; naoQualidade: string; capacidadeM3: string; fatorAguaCimento: string; densidadeConcreto: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string; desconto: string }> };
+type Rascunho = { perdaMp: string; naoQualidade: string; capacidadeM3: string; fatorAguaCimento: string; densidadeConcreto: string; custoPintura: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string; desconto: string }> };
 
 const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
 const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
@@ -87,6 +87,7 @@ function PremissasPrecificacao() {
     capacidadeM3: String(premissas.capacidadeM3),
     fatorAguaCimento: String(premissas.fatorAguaCimento),
     densidadeConcreto: String(premissas.densidadeConcreto),
+    custoPintura: String(premissas.custoPintura),
     inadimplencia: emTexto(premissas.inadimplencia),
     familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)), tipoVenda: tipoVendaDaFamilia(premissas, f.nome) ?? f.tipoDosProdutos ?? "", desconto: emTexto(f.desconto) }])),
   });
@@ -104,6 +105,7 @@ function PremissasPrecificacao() {
     capacidadeM3: rascunho.capacidadeM3.trim() === "" ? Number.NaN : Number(rascunho.capacidadeM3.replace(",", ".")),
     fatorAguaCimento: rascunho.fatorAguaCimento.trim() === "" ? Number.NaN : Number(rascunho.fatorAguaCimento.replace(",", ".")),
     densidadeConcreto: rascunho.densidadeConcreto.trim() === "" ? Number.NaN : Number(rascunho.densidadeConcreto.replace(",", ".")),
+    custoPintura: rascunho.custoPintura.trim() === "" ? Number.NaN : Number(rascunho.custoPintura.replace(",", ".")),
     inadimplencia: emFracao(rascunho.inadimplencia),
     familias: Object.fromEntries(Object.entries(rascunho.familias).map(([nome, f]) => {
       // Só grava o tipo de venda que alguém escolheu; o que apenas repete o cadastro dos produtos não vira premissa.
@@ -114,7 +116,7 @@ function PremissasPrecificacao() {
       return [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao), ...(gravar ? { tipoVenda: f.tipoVenda as Cenario } : {}), ...(gravarDesconto ? { desconto } : {}) }];
     })),
   };
-  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto)
+  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto) && capacidadeValida(novas.custoPintura)
     && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao) && (f.desconto === undefined || tetoValido(f.desconto)));
   const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
   const bloqueado = sincronizando || salvando;
@@ -227,6 +229,7 @@ function PremissasPrecificacao() {
             </span>
             <CampoPct id="nao-qualidade" rotulo="Custo da não qualidade (%)" valor={rascunho.naoQualidade} aoMudar={(v) => mudar({ naoQualidade: v })} desabilitado={bloqueado} />
           </label>
+          <CampoReferencia id="custo-pintura" titulo="Custo de produção da pintura" descricao="Valor por peça pintada, usado na coluna Pintura do roteiro de produção (Custeio ABC) e no preço. Com 0, o roteiro calcula 0,16 h × custo por hora do setor Pintura." rotulo="Custo de produção da pintura (R$ por peça)" unidade="R$/peça" passo="0.01" valor={rascunho.custoPintura} valido={capacidadeValida(novas.custoPintura)} aoMudar={(v) => mudar({ custoPintura: v })} desabilitado={bloqueado} />
           <CampoReferencia id="capacidade-m3" titulo="Capacidade fabril em m³" descricao="Volume que a fábrica consegue produzir por mês." rotulo="Capacidade fabril (m³ por mês)" unidade="m³/mês" passo="1" valor={rascunho.capacidadeM3} valido={capacidadeValida(novas.capacidadeM3)} aoMudar={(v) => mudar({ capacidadeM3: v })} desabilitado={bloqueado} />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Gasto Total médio 4 Sigma<Fonte texto="Percentual da linha Gasto utilizado rateio na Planilha de origem da aba Despesas, propagada em Bases/Fontes. Também aceita os nomes anteriores Gasto médio total e Despesa utilizada rateio. Não é a taxa do demonstrativo." /></span>

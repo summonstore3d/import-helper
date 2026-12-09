@@ -12,7 +12,13 @@ import type { GuiaCdc, RoteiroLinha, Setor } from "@/data";
 import { basesVivas } from "@/data/bases-vivas";
 import { isNum } from "./format";
 
-export type BaseIndustrial = { setores: Setor[]; roteiro: RoteiroLinha[]; guia: GuiaCdc };
+export type BaseIndustrial = {
+  setores: Setor[];
+  roteiro: RoteiroLinha[];
+  guia: GuiaCdc;
+  /** Custo de produção da pintura por peça pintada (Premissas Precificação); ausente ou zero mantém 0,16 h × $/h da Pintura. */
+  custoPintura?: number;
+};
 
 /** Salário médio da MOD na base de Salários em vigor. */
 export const salarioMedioMod = (): number =>
