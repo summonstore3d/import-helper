@@ -9,6 +9,8 @@ export type PremissaFamilia = { margem?: number; comissao?: number };
 export type Premissas = {
   /** Perda de matéria-prima e insumos: acresce o custo de materiais (custo × (1 + perda)). */
   perdaMp: number;
+  /** Custo da não qualidade: acresce o custo de fabricação (materiais com perda + produção). */
+  naoQualidade: number;
   /** Inadimplência única, para todos os produtos. */
   inadimplencia: number;
   familias: Record<string, PremissaFamilia>;
@@ -20,7 +22,7 @@ export const percentualValido = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 1;
 
 export function premissasPadrao(): Premissas {
-  return { perdaMp: 0, inadimplencia: parametros.inadimplencia, familias: {} };
+  return { perdaMp: 0, naoQualidade: 0, inadimplencia: parametros.inadimplencia, familias: {} };
 }
 
 /** Lê o que está gravado; qualquer campo ausente ou inválido cai no padrão. */
@@ -42,6 +44,7 @@ export function lerPremissas(payload: unknown): Premissas {
   }
   return {
     perdaMp: percentualValido(p["perdaMp"]) ? p["perdaMp"] : padrao.perdaMp,
+    naoQualidade: percentualValido(p["naoQualidade"]) ? p["naoQualidade"] : padrao.naoQualidade,
     inadimplencia: percentualValido(p["inadimplencia"]) ? p["inadimplencia"] : padrao.inadimplencia,
     familias,
   };
@@ -54,6 +57,7 @@ export const comissaoDaFamilia = (p: Premissas, familia: string) => p.familias[f
 export function premissasDoProduto(p: Premissas, produto: string) {
   return {
     perdaMp: p.perdaMp,
+    naoQualidade: p.naoQualidade,
     inadimplencia: p.inadimplencia,
     comissao: comissaoDaFamilia(p, categoriaDoProduto(produto)),
   };
@@ -68,6 +72,7 @@ export function alteracoesPremissas(antes: Premissas, depois: Premissas) {
     if (Math.abs(a - b) > 1e-9) linhas.push({ registro, campo, valorAnterior: texto(a), valorNovo: texto(b) });
   };
   comparar("Premissas fabris", "Perda de matéria-prima e insumos", antes.perdaMp, depois.perdaMp);
+  comparar("Premissas fabris", "Custo da não qualidade", antes.naoQualidade, depois.naoQualidade);
   comparar("Premissas comerciais", "Inadimplência", antes.inadimplencia, depois.inadimplencia);
   const nomes = [...new Set([...Object.keys(antes.familias), ...Object.keys(depois.familias)])].sort();
   for (const nome of nomes) {

@@ -113,7 +113,7 @@ function Precificacao() {
     }
   }
   // Comissão (por família), inadimplência e perda vêm da aba Premissas Precificação.
-  const { comissao, inadimplencia, perdaMp } = premissasProduto(selecionado);
+  const { comissao, inadimplencia, perdaMp, naoQualidade } = premissasProduto(selecionado);
   const despesasPct = (despesasPercentual ?? padrao.despesas) * 100;
 
   const [salvo, setSalvo] = useState<string | null>(null);
@@ -160,6 +160,7 @@ function Precificacao() {
     comissao,
     inadimplencia,
     perdaMp,
+    naoQualidade,
     despesas: despesasPct / 100,
     frota: false,
     km: padrao.km,
@@ -189,6 +190,7 @@ function Precificacao() {
               comissao,
               inadimplencia,
     perdaMp,
+    naoQualidade,
               despesas: taxa,
               frota: false,
               km: padrao.km,
@@ -202,6 +204,7 @@ function Precificacao() {
       ? (precoPorMetodo[0]?.preco ?? 0) - (precoPorMetodo[1]?.preco ?? 0)
       : null;
   const baseMP = perdaMp > 0 ? `${qtd(itens.length)} componentes + perda de ${pct(perdaMp, 2)} (${money(r.perdaMP)})` : `${qtd(itens.length)} componentes`;
+  const baseAbsoluto = naoQualidade > 0 ? `1 + 2 + custo da não qualidade de ${pct(naoQualidade, 2)} (${money(r.custoNaoQualidade)})` : "1 + 2";
   const baseComissao = `Premissas Precificação — família ${categoriaDoProduto(selecionado)}`;
   const linhasMemoria: { rotulo: string; base: string; valor: string; tipo?: "total" | "grupo" }[] = [
     {
@@ -231,7 +234,7 @@ function Precificacao() {
     },
     {
       rotulo: "Custo absoluto",
-      base: "1 + 2",
+      base: baseAbsoluto,
       valor: money(r.custoAbsoluto),
       tipo: "grupo",
     },
@@ -295,7 +298,7 @@ function Precificacao() {
       valor: r.producao.componentes?.armacao ?? 0,
       formato: "moeda",
     },
-    { rotulo: "Custo absoluto", base: "1 + 2", valor: r.custoAbsoluto, formato: "moeda", tipo: "grupo" },
+    { rotulo: "Custo absoluto", base: baseAbsoluto, valor: r.custoAbsoluto, formato: "moeda", tipo: "grupo" },
     {
       rotulo: "3. Despesas operacionais",
       base: linhasMemoria[4]?.base ?? "",

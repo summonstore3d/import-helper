@@ -12,12 +12,12 @@ describe("premissas de precificação", () => {
     expect(p.perdaMp).toBe(0);
     expect(p.inadimplencia).toBe(0.01);
     expect(margemDaFamilia(p, "TUBO")).toBe(0.25);
-    expect(premissasDoProduto(p, TUBO)).toEqual({ perdaMp: 0, inadimplencia: 0.01, comissao: 0.01 });
+    expect(premissasDoProduto(p, TUBO)).toEqual({ perdaMp: 0, naoQualidade: 0, inadimplencia: 0.01, comissao: 0.01 });
   });
 
   it("ignora valores inválidos gravados", () => {
     const p = lerPremissas({ perdaMp: 2, inadimplencia: "x", familias: { TUBO: { margem: 0.3, comissao: -1 }, ANEL: { margem: 5 } } });
-    expect(p).toEqual({ perdaMp: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
+    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
   });
 
   it("comissão vem da família do produto e a inadimplência é a mesma para todos", () => {
@@ -42,6 +42,18 @@ describe("premissas de precificação", () => {
     expect(com.perdaMP).toBeCloseTo(sem.custoMP * 0.05, 6);
     expect(com.custoProducao).toBe(sem.custoProducao);
     expect(com.preco ?? 0).toBeGreaterThan(sem.preco ?? 0);
+  });
+
+  it("custo da não qualidade acresce o custo de fabricação (materiais + produção)", () => {
+    const padrao = parametrosPadrao();
+    const base = { produto: TUBO, cenario: "Venda com Base Reduzida" as const, itensMP: bomExplodidaDoProduto(TUBO), margem: 0.25, comissao: 0.01, inadimplencia: 0.01, despesas: 0.2, frota: false, km: padrao.km, pecasPorEntrega: padrao.pecasPorEntrega };
+    const sem = calcularPreco(base);
+    const com = calcularPreco({ ...base, naoQualidade: 0.04 });
+    expect(sem.custoNaoQualidade).toBe(0);
+    expect(com.custoMP).toBe(sem.custoMP);
+    expect(com.custoNaoQualidade).toBeCloseTo(sem.custoAbsoluto * 0.04, 6);
+    expect(com.custoAbsoluto).toBeCloseTo(sem.custoAbsoluto * 1.04, 6);
+    expect(com.precoBruto ?? 0).toBeCloseTo((sem.precoBruto ?? 0) * 1.04, 6);
   });
 
   it("gera uma linha de log por premissa alterada", () => {

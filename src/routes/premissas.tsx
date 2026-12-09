@@ -25,7 +25,7 @@ export const Route = createFileRoute("/premissas")({
 });
 
 /** Rascunho em percentuais digitados (ex.: "25"), convertido em fração só ao salvar. */
-type Rascunho = { perdaMp: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string }> };
+type Rascunho = { perdaMp: string; naoQualidade: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string }> };
 
 const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
 const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
@@ -70,6 +70,7 @@ function PremissasPrecificacao() {
 
   const doSalvo = (): Rascunho => ({
     perdaMp: emTexto(premissas.perdaMp),
+    naoQualidade: emTexto(premissas.naoQualidade),
     inadimplencia: emTexto(premissas.inadimplencia),
     familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)) }])),
   });
@@ -82,10 +83,11 @@ function PremissasPrecificacao() {
 
   const novas: Premissas = {
     perdaMp: emFracao(rascunho.perdaMp),
+    naoQualidade: emFracao(rascunho.naoQualidade),
     inadimplencia: emFracao(rascunho.inadimplencia),
     familias: Object.fromEntries(Object.entries(rascunho.familias).map(([nome, f]) => [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao) }])),
   };
-  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.inadimplencia)
+  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia)
     && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao));
   const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
   const bloqueado = sincronizando || salvando;
@@ -122,20 +124,28 @@ function PremissasPrecificacao() {
         }
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KPI rotulo="Perda de matéria-prima" valor={pct(premissas.perdaMp, 2)} detalhe="Acréscimo no custo de materiais" fonte="Premissa fabril gravada nesta aba." />
+        <KPI rotulo="Custo da não qualidade" valor={pct(premissas.naoQualidade, 2)} detalhe="Acréscimo no custo de fabricação" fonte="Premissa fabril gravada nesta aba." />
         <KPI rotulo="Inadimplência" valor={pct(premissas.inadimplencia, 2)} detalhe="Única para todos os produtos" fonte="Premissa comercial gravada nesta aba." />
         <KPI rotulo="Famílias" valor={qtd(familias.length)} detalhe={`${qtd(catalogo.length)} produtos no catálogo`} fonte="Famílias dos produtos cadastrados na aba Produtos." />
       </div>
 
       <fieldset disabled={bloqueado} className="min-w-0 space-y-4">
-        <Panel titulo="Premissas fabris" subtitulo="Valem para todos os produtos" fonte="Percentual informado nesta aba; multiplica o custo de matéria-prima e insumos da estrutura de cada produto.">
+        <Panel titulo="Premissas fabris" subtitulo="Valem para todos os produtos" fonte="Percentuais informados nesta aba: a perda multiplica o custo de matéria-prima e insumos da estrutura; a não qualidade multiplica o custo de fabricação (materiais + produção).">
           <label htmlFor="perda-mp" className="flex flex-wrap items-center justify-between gap-3">
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-foreground">Perda de matéria-prima e insumos</span>
               <span className="block text-xs text-muted-foreground">Acresce o custo de materiais de cada produto: custo × (1 + perda). Com 0% nada muda.</span>
             </span>
             <CampoPct id="perda-mp" rotulo="Perda de matéria-prima e insumos (%)" valor={rascunho.perdaMp} aoMudar={(v) => mudar({ perdaMp: v })} desabilitado={bloqueado} />
+          </label>
+          <label htmlFor="nao-qualidade" className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-foreground">Custo da não qualidade</span>
+              <span className="block text-xs text-muted-foreground">Acresce o custo de fabricação de cada produto (materiais com perda + produção): custo × (1 + percentual). Com 0% nada muda.</span>
+            </span>
+            <CampoPct id="nao-qualidade" rotulo="Custo da não qualidade (%)" valor={rascunho.naoQualidade} aoMudar={(v) => mudar({ naoQualidade: v })} desabilitado={bloqueado} />
           </label>
         </Panel>
 

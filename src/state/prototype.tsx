@@ -89,7 +89,7 @@ type Ctx = {
   /** Premissas de precificação em vigor (aba Premissas Precificação). */
   premissas: Premissas;
   /** Perda, inadimplência e comissão que entram no preço do produto, pela família dele. */
-  premissasProduto: (produto: string) => { perdaMp: number; inadimplencia: number; comissao: number };
+  premissasProduto: (produto: string) => { perdaMp: number; naoQualidade: number; inadimplencia: number; comissao: number };
   /** Grava as premissas, confere a leitura e registra cada alteração nos logs. */
   salvarPremissas: (novas: Premissas) => Promise<number>;
   salvarMargemProduto: (produto: string, margem: number) => Promise<void>;
@@ -618,7 +618,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [gravarConferido, registrarAuditoria]);
 
   const salvarPremissas = useCallback(async (novas: Premissas) => {
-    const validas = percentualValido(novas.perdaMp) && percentualValido(novas.inadimplencia)
+    const validas = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia)
       && Object.values(novas.familias).every((f) => (f.margem === undefined || percentualValido(f.margem)) && (f.comissao === undefined || percentualValido(f.comissao)));
     if (!validas) throw new Error("Informe percentuais entre 0% e menos de 100%.");
     const alteracoes = alteracoesPremissas(premissas, novas);
