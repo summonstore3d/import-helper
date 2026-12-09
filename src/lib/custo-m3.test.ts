@@ -6,6 +6,10 @@ describe("custo do m³ nas premissas fabris", () => {
     expect(gastoTotalProduto(781.10, 0.141)).toBeCloseTo(110.1351, 8);
     expect(gastoTotalProduto(custoM3Calculado(898260.62, 1150), 0.141234)).toBeCloseTo(110.3173394784, 8);
   });
+  it("soma ao gasto total o custo da não qualidade: premissa × gasto total", () => {
+    expect(gastoTotalProduto(781.10, 0.141, 0.02)).toBeCloseTo(110.1351 + 110.1351 * 0.02, 8);
+    expect(gastoTotalProduto(781.10, 0.141, 0)).toBeCloseTo(110.1351, 8);
+  });
   it("não inventa gasto sem custo do m³ ou volume e aceita valores zero", () => {
     expect(gastoTotalProduto(null, 0.141)).toBeNull();
     expect(gastoTotalProduto(781.10, null)).toBeNull();

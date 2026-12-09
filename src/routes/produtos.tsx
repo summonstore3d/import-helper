@@ -50,14 +50,14 @@ function Produtos() {
           ...p,
           categoria: categoriaDoProduto(p.full),
           volume,
-          gastoTotal: gastoTotalProduto(custoM3, volume),
+          gastoTotal: gastoTotalProduto(custoM3, volume, premissas.naoQualidade),
           componentes: itens.length,
           custoMP: itens.length ? custoMPComPerda(itens, premissas.perdaMp).total : null,
           cenario: cenarioProduto(p.full),
           preco: precoRapido(p.full, "Venda Normal", { itensMP: itens, base: baseIndustrial, despesas: despesasPercentual, margem: margemProduto(p.full), ...premissasProduto(p.full) }),
         };
       }),
-    [produtos, margemProduto, premissas.perdaMp, premissas.fatorAguaCimento, premissas.densidadeConcreto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual, custoM3],
+    [produtos, margemProduto, premissas.perdaMp, premissas.naoQualidade, premissas.fatorAguaCimento, premissas.densidadeConcreto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual, custoM3],
   );
 
   const categorias = useMemo(
@@ -139,7 +139,7 @@ function Produtos() {
                 <Th align="right" fonte="Volume aproximado por peça, igual ao de Estruturas/BOM: cimento, areia e brita da estrutura explodida mais água pelo fator água/cimento, divididos pela densidade do concreto adensado de Premissas Precificação.">Volume (m³)</Th>
                 <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Comp.</Th>
                 <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × CMC Omie da aba Matéria-prima e Insumos + perda de cada componente (índice de Premissas Precificação). É o mesmo valor usado no preço.">Custo MP</Th>
-                <Th align="right" fonte="Custo do m³ calculado em Premissas Precificação (gasto utilizado rateio ÷ capacidade fabril mensal) × volume aproximado desta peça. Usa os valores completos antes de arredondar; não altera o preço.">Gasto total</Th>
+                <Th align="right" fonte="Custo do m³ calculado em Premissas Precificação (gasto utilizado rateio ÷ capacidade fabril mensal) × volume aproximado desta peça, mais o custo da não qualidade (premissa fabril) aplicado sobre esse valor. Usa os valores completos antes de arredondar; não altera o preço.">Gasto total</Th>
                 <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação; comissão, inadimplência e perda vêm da aba Premissas Precificação.">Preço</Th>
                 <Th fonte='Coluna "TipoDeVenda" da planilha do quadro Margens e descontos, em Bases/Fontes; produto sem tipo na planilha recebe o tipo mais frequente da família. Um tipo definido para a família em Premissas Precificação prevalece.'>Tipo de venda</Th>
               </tr>

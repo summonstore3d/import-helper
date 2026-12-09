@@ -34,10 +34,14 @@ export function custoM3Calculado(despesa: number | null, capacidadeM3: number): 
   return despesa / capacidadeM3;
 }
 
-/** Rateio por peça; mantém a precisão das premissas e do volume até a exibição. */
-export function gastoTotalProduto(custoM3: number | null, volumeM3: number | null): number | null {
+/**
+ * Rateio por peça (custo do m³ × volume) mais o custo da não qualidade sobre esse rateio;
+ * mantém a precisão das premissas e do volume até a exibição.
+ */
+export function gastoTotalProduto(custoM3: number | null, volumeM3: number | null, naoQualidade = 0): number | null {
   if (custoM3 === null || volumeM3 === null || !Number.isFinite(custoM3) || !Number.isFinite(volumeM3) || custoM3 < 0 || volumeM3 < 0) return null;
-  return custoM3 * volumeM3;
+  const rateio = custoM3 * volumeM3;
+  return rateio + rateio * (Number.isFinite(naoQualidade) && naoQualidade > 0 ? naoQualidade : 0);
 }
 
 /** Percentual explícito do gasto médio total, sem recalcular a taxa do DRE. */
