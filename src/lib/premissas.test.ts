@@ -17,7 +17,7 @@ describe("premissas de precificação", () => {
 
   it("ignora valores inválidos gravados", () => {
     const p = lerPremissas({ perdaMp: 2, inadimplencia: "x", familias: { TUBO: { margem: 0.3, comissao: -1 }, ANEL: { margem: 5 } } });
-    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
+    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
   });
 
   it("comissão vem da família do produto e a inadimplência é a mesma para todos", () => {
@@ -96,5 +96,17 @@ describe("desconto da família", () => {
     const antes = lerDesc({ familias: { TUBO: { desconto: 0.05 } } });
     const depois = lerDesc({ familias: { TUBO: { desconto: 0.08 } } });
     expect(alteracoesDesc(antes, depois)).toEqual([{ registro: "Família TUBO", campo: "Desconto da família", valorAnterior: "5%", valorNovo: "8%" }]);
+  });
+});
+
+describe("capacidade fabril", () => {
+  it("começa em zero, lê o volume gravado e ignora valor negativo", () => {
+    expect(lerDesc({}).capacidadeM3).toBe(0);
+    expect(lerDesc({ capacidadeM3: 1800 }).capacidadeM3).toBe(1800);
+    expect(lerDesc({ capacidadeM3: -5 }).capacidadeM3).toBe(0);
+  });
+
+  it("registra a alteração da capacidade fabril", () => {
+    expect(alteracoesDesc(lerDesc({}), lerDesc({ capacidadeM3: 1800 }))).toEqual([{ registro: "Premissas fabris", campo: "Capacidade fabril (m³ por mês)", valorAnterior: "0 m³", valorNovo: "1800 m³" }]);
   });
 });

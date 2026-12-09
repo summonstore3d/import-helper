@@ -24,6 +24,8 @@ export type Premissas = {
   perdaMp: number;
   /** Custo da não qualidade: acresce o custo de fabricação (materiais com perda + produção). */
   naoQualidade: number;
+  /** Capacidade fabril em m³ por mês; informativa, não entra no cálculo do preço. */
+  capacidadeM3: number;
   /** Inadimplência única, para todos os produtos. */
   inadimplencia: number;
   familias: Record<string, PremissaFamilia>;
@@ -34,8 +36,11 @@ export const DOMINIO_PREMISSAS = "assumptions";
 export const percentualValido = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 1;
 
+/** Capacidade em m³: zero (não informada) ou qualquer volume positivo. */
+export const capacidadeValida = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+
 export function premissasPadrao(): Premissas {
-  return { perdaMp: 0, naoQualidade: 0, inadimplencia: parametros.inadimplencia, familias: {} };
+  return { perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, inadimplencia: parametros.inadimplencia, familias: {} };
 }
 
 /** Lê o que está gravado; qualquer campo ausente ou inválido cai no padrão. */
@@ -60,6 +65,7 @@ export function lerPremissas(payload: unknown): Premissas {
   return {
     perdaMp: percentualValido(p["perdaMp"]) ? p["perdaMp"] : padrao.perdaMp,
     naoQualidade: percentualValido(p["naoQualidade"]) ? p["naoQualidade"] : padrao.naoQualidade,
+    capacidadeM3: capacidadeValida(p["capacidadeM3"]) ? p["capacidadeM3"] : padrao.capacidadeM3,
     inadimplencia: percentualValido(p["inadimplencia"]) ? p["inadimplencia"] : padrao.inadimplencia,
     familias,
   };
@@ -90,6 +96,7 @@ export function alteracoesPremissas(antes: Premissas, depois: Premissas) {
   };
   comparar("Premissas fabris", "Perda de matéria-prima e insumos", antes.perdaMp, depois.perdaMp);
   comparar("Premissas fabris", "Custo da não qualidade", antes.naoQualidade, depois.naoQualidade);
+  if (Math.abs(antes.capacidadeM3 - depois.capacidadeM3) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Capacidade fabril (m³ por mês)", valorAnterior: `${antes.capacidadeM3} m³`, valorNovo: `${depois.capacidadeM3} m³` });
   comparar("Premissas comerciais", "Inadimplência", antes.inadimplencia, depois.inadimplencia);
   const nomes = [...new Set([...Object.keys(antes.familias), ...Object.keys(depois.familias)])].sort();
   for (const nome of nomes) {
