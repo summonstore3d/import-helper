@@ -20,20 +20,19 @@ export const Route = createFileRoute("/insumos")({
       { property: "og:title", content: "Insumos — Sistema de Precificação" },
       {
         property: "og:description",
-        content: "Custo unitário de cada insumo e em quantos produtos ele é consumido.",
+        content: "CMC Omie de cada insumo e em quantos produtos ele é consumido.",
       },
     ],
   }),
   component: Insumos,
 });
 
-type ColunaId = "codigo" | "descricao" | "custoUnitario" | "cmcOmie" | "unidade" | "produtos" | "consumo" | "custoAcumulado";
+type ColunaId = "codigo" | "descricao" | "custoUnitario" | "unidade" | "produtos" | "consumo" | "custoAcumulado";
 
 const COLUNAS: { id: ColunaId; rotulo: string }[] = [
   { id: "codigo", rotulo: "Código" },
   { id: "descricao", rotulo: "Descrição" },
-  { id: "custoUnitario", rotulo: "Custo unitário" },
-  { id: "cmcOmie", rotulo: "CMC Omie" },
+  { id: "custoUnitario", rotulo: "CMC Omie" },
   { id: "unidade", rotulo: "Unidade" },
   { id: "produtos", rotulo: "Produtos que usam" },
   { id: "consumo", rotulo: "Consumo total (BOM)" },
@@ -44,7 +43,6 @@ const VISIVEIS_PADRAO: Record<ColunaId, boolean> = {
   codigo: true,
   descricao: true,
   custoUnitario: true,
-  cmcOmie: true,
   unidade: true,
   produtos: false,
   consumo: false,
@@ -222,7 +220,7 @@ function Insumos() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KPI rotulo="Insumos cadastrados" fonte="Contagem deste cadastro." valor={qtd(listaInsumos.length)} />
-        <KPI rotulo="Sem custo unitário" fonte="Insumos deste cadastro com o custo unitário em branco." valor={qtd(semCusto)} detalhe="Sem custo, o item não entra no preço" />
+        <KPI rotulo="Sem CMC Omie" fonte="Insumos deste cadastro com o CMC Omie em branco." valor={qtd(semCusto)} detalhe="Sem custo, o item não entra no preço" />
         <KPI rotulo="Sem uso em estruturas" fonte="Insumos que não aparecem em nenhuma estrutura da aba Estruturas / BOM." valor={qtd(semUso)} detalhe="Possível cadastro obsoleto" />
         <KPI
           rotulo="Custo acumulado nas estruturas" fonte="Soma, em todas as estruturas, de quantidade consumida × custo unitário de cada insumo."
@@ -236,7 +234,7 @@ function Insumos() {
         <Panel
           className="mt-4"
           titulo={form.fullOriginal ? "Editar insumo" : "Novo insumo"}
-          subtitulo="Código, descrição e custo unitário alimentam o custeio das estruturas"
+          subtitulo="Código, descrição e CMC Omie alimentam o custeio das estruturas"
         >
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -256,7 +254,7 @@ function Insumos() {
               />
             </label>
             <label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              Custo unitário (R$)
+              CMC Omie (R$)
               <input
                 value={form.custoUnitario}
                 onChange={(e) => setForm({ ...form, custoUnitario: e.target.value })}
@@ -288,7 +286,7 @@ function Insumos() {
       <Panel
         className="mt-4"
         titulo={`${qtd(filtradas.length)} insumos`}
-        subtitulo="Primeiro os que têm custo unitário, pelo peso no custo total das estruturas"
+        subtitulo="Primeiro os que têm CMC Omie, pelo peso no custo total das estruturas"
         acoes={
           <>
             <RealTag />
@@ -337,8 +335,7 @@ function Insumos() {
               <tr>
                 {mostrar("codigo") ? <Th fonte="Cadastro de insumos.">Código</Th> : null}
                 {mostrar("descricao") ? <Th fonte="Cadastro de insumos.">Descrição</Th> : null}
-                {mostrar("custoUnitario") ? <Th align="right" fonte="Valor informado neste cadastro: planilha original ou última edição no sistema.">Custo unitário</Th> : null}
-                {mostrar("cmcOmie") ? <Th align="right" fonte="CMC ponderado do Omie, trazido pelo último Propagar do quadro Matéria-prima e Insumos em Bases/Fontes. Fica em branco enquanto o item não vier em uma propagação.">CMC Omie</Th> : null}
+                {mostrar("custoUnitario") ? <Th align="right" fonte="CMC ponderado do Omie, trazido pelo último Propagar do quadro Matéria-prima e Insumos em Bases/Fontes, ou a última edição manual neste cadastro. É o custo usado nas estruturas e no preço.">CMC Omie</Th> : null}
                 {mostrar("unidade") ? <Th fonte="Unidade usada nas estruturas (aba Estruturas / BOM) em que o insumo aparece.">Unidade</Th> : null}
                 {mostrar("produtos") ? <Th align="right" fonte="Contagem de produtos cuja estrutura contém o insumo.">Produtos que usam</Th> : null}
                 {mostrar("consumo") ? <Th align="right" fonte="Soma das quantidades do insumo em todas as estruturas.">Consumo total (BOM)</Th> : null}
@@ -368,11 +365,6 @@ function Insumos() {
                   ) : null}
                   {mostrar("custoUnitario") ? (
                     <Td align="right">{moneyPreciso(l.custoUnitario)}</Td>
-                  ) : null}
-                  {mostrar("cmcOmie") ? (
-                    <Td align="right" className="text-muted-foreground">
-                      {isNum(l.cmcOmie) ? moneyPreciso(l.cmcOmie) : "—"}
-                    </Td>
                   ) : null}
                   {mostrar("unidade") ? <Td>{l.unidade}</Td> : null}
                   {mostrar("produtos") ? <Td align="right">{qtd(l.produtos)}</Td> : null}

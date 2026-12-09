@@ -180,14 +180,14 @@ const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curr
 export const MARCA_FORA = "\nFora das estruturas: ";
 
 export function resumoCmcTexto(r: PropagacaoCmc, periodos: number): string {
-  const partes = [`CMC ponderado de ${periodos} períodos levado à coluna CMC Omie de ${r.entradas.length} itens (custo unitário mantido)`];
+  const partes = [`CMC ponderado de ${periodos} períodos levado à coluna CMC Omie de ${r.entradas.length} itens; os produtos que usam esses itens foram reprecificados`];
   const como = [
     r.semMenor ? `${r.semMenor} sem o menor período` : "",
     r.ponderada ? `${r.ponderada} pela média ponderada` : "",
     r.ultimo ? `${r.ultimo} sem estoque no período (CMC mais recente)` : "",
   ].filter(Boolean);
   if (como.length) partes.push(como.join(", "));
-  if (r.novos) partes.push(`${r.novos} itens novos cadastrados sem custo unitário`);
+  if (r.novos) partes.push(`${r.novos} itens novos cadastrados sem CMC`);
   if (r.cimento) partes.push(`cimento único de ${moeda(r.cimento.valor)}/kg em ${r.cimento.itens} itens`);
   if (r.semCusto.length) partes.push(`${r.semCusto.length} sem CMC no arquivo`);
   if (r.produtos) partes.push(`${r.produtos} produtos acabados ignorados`);

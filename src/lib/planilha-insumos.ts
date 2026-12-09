@@ -18,7 +18,7 @@ export type LinhaInsumoExport = Insumo & { unidade: string };
 export function exportarInsumosExcel(linhas: LinhaInsumoExport[], nomeArquivo = "insumos.xlsx") {
   const aba: DefinicaoAba = {
     nome: ABA_INSUMOS,
-    cabecalho: ["Código", "Descrição", "Unidade", "Custo unitário (R$)"],
+    cabecalho: ["Código", "Descrição", "Unidade", "CMC Omie (R$)"],
     formatos: ["texto", "texto", "texto", "moeda"],
     largurasMinimas: [14, 46, 12, 20],
     linhas: linhas.map((l) => ({
@@ -41,7 +41,7 @@ export async function importarInsumosExcel(arquivo: File): Promise<ResultadoInsu
   const colunas = mapearColunas(matriz[0] ?? [], {
     codigo: ["Código", "Codigo"],
     descricao: ["Descrição", "Descricao"],
-    custoUnitario: ["Custo unitário (R$)", "Custo unitário", "Custo unitario"],
+    custoUnitario: ["CMC Omie (R$)", "CMC Omie", "Custo unitário (R$)", "Custo unitário", "Custo unitario"],
   });
 
   const entradas: InsumoEntrada[] = [];

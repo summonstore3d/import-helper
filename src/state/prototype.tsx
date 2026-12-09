@@ -67,12 +67,10 @@ export type VersaoPreco = {
   origem: "Sistema compartilhado";
 };
 
-export type InsumoEntrada = { codigo: string; descricao: string; custoUnitario: number | null; cmcOmie?: number | null };
-/** Monta o insumo gravado; o CMC Omie só muda quando a entrada o traz, senão fica o anterior. */
-function montarInsumo(e: InsumoEntrada, anterior?: Insumo): Insumo {
-  const cmc = e.cmcOmie ?? anterior?.cmcOmie;
-  const base = { codigo: e.codigo, descricao: e.descricao, custoUnitario: e.custoUnitario, full: `${e.codigo} - ${e.descricao}` };
-  return cmc === undefined || cmc === null ? base : { ...base, cmcOmie: cmc };
+export type InsumoEntrada = { codigo: string; descricao: string; custoUnitario: number | null };
+/** Monta o insumo gravado; `custoUnitario` é o CMC Omie, o único custo do item. */
+function montarInsumo(e: InsumoEntrada): Insumo {
+  return { codigo: e.codigo, descricao: e.descricao, custoUnitario: e.custoUnitario, full: `${e.codigo} - ${e.descricao}` };
 }
 export type MetodoDespesas = "ponderado" | "media";
 export type CentroCustosEditavel = { setores: Setor[]; roteiro: RoteiroLinha[] };
@@ -513,7 +511,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const salvarInsumo = useCallback((entrada: InsumoEntrada, fullOriginal?: string) => {
     const full = `${entrada.codigo} - ${entrada.descricao}`;
     const anterior = listaInsumos.find((i) => i.full === fullOriginal);
-    const novo = montarInsumo(entrada, anterior);
+    const novo = montarInsumo(entrada);
     const lista = anterior ? listaInsumos.map((i) => i.full === fullOriginal ? novo : i) : [novo, ...listaInsumos];
     setListaInsumos(lista);
     void persistir("materials", lista);
@@ -526,7 +524,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const mapa = new Map(listaInsumos.map((i) => [i.codigo.toUpperCase(), i]));
     entradas.forEach((e) => {
       if (mapa.has(e.codigo.toUpperCase())) atualizados += 1; else novos += 1;
-      mapa.set(e.codigo.toUpperCase(), montarInsumo(e, mapa.get(e.codigo.toUpperCase())));
+      mapa.set(e.codigo.toUpperCase(), montarInsumo(e));
     });
     const lista = Array.from(mapa.values());
     setListaInsumos(lista);
@@ -652,7 +650,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const mapa = new Map(listaInsumos.map((i) => [i.codigo.toUpperCase(), i]));
     entradas.forEach((e) => {
       if (mapa.has(e.codigo.toUpperCase())) atualizados += 1; else novos += 1;
-      mapa.set(e.codigo.toUpperCase(), montarInsumo(e, mapa.get(e.codigo.toUpperCase())));
+      mapa.set(e.codigo.toUpperCase(), montarInsumo(e));
     });
     const lista = Array.from(mapa.values());
     await gravarConferido("materials", lista);
