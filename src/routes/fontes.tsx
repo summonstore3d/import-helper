@@ -20,15 +20,13 @@ import { usePrototype } from "@/state/prototype";
 import { useAuditor } from "@/state/auditor";
 import { insumosTravados } from "@/lib/pendencias";
 import { cn } from "@/lib/utils";
-import { ImportarDre } from "@/components/ImportarDre";
-import { anoDoArquivo, lerDreGerencial, type MesDre } from "@/lib/importar-dre";
+import { copiarPlanilhaDespesas } from "@/lib/despesas-planilha";
 import { lerPlanilhas } from "@/lib/ler-planilha";
 import { importarInsumosExcel } from "@/lib/planilha-insumos";
 import { lerEstruturas, lerImpostos, lerLogistica, lerSalarios, montarEstruturas, resumoEstruturasTexto } from "@/lib/propagar-fontes";
 import { MARCA_FORA, lerPosicaoCmc, montarCmc, resumoCmcTexto } from "@/lib/cmc-insumos";
 import { lerMargensDescontos, resumoMargensDescontosTexto } from "@/lib/margens-descontos";
 import { TAMPAS_PELO_TRACO } from "@/lib/traco-tampa";
-import type { Despesas } from "@/data";
 import {
   BUCKET_FONTES,
   BASES_FONTE,
@@ -65,16 +63,14 @@ type Arquivo = {
 };
 
 type Resultado = { ok: true; resumo: string } | { ok: false; motivo: string };
-type PedidoDre = { arquivo: string; meses: MesDre[]; ano: number; responder: (r: { novo: Despesas; resumo: string } | null) => void };
 
 const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 function Fontes() {
   const acesso = useAcesso();
-  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, itensBomExplodidos, listaInsumos, catalogo: produtos, demonstrativo, importarDemonstrativo } = usePrototype();
+  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, itensBomExplodidos, listaInsumos, catalogo: produtos, propagarPlanilhaDespesas } = usePrototype();
   const { pendencias } = useAuditor();
   const [propagando, setPropagando] = useState<string | null>(null);
-  const [pedidoDre, setPedidoDre] = useState<PedidoDre | null>(null);
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState<CategoriaFonte | null>(null);
@@ -104,14 +100,9 @@ function Fontes() {
     if (!/\.(xlsx|xlsm|xls)$/i.test(nome)) return { ok: false, motivo: "Só planilhas Excel (.xlsx, .xlsm, .xls) atualizam a base." };
     try {
       if (categoria === "despesas") {
-        const meses = await lerDreGerencial(new File([conteudo], nome));
-        const escolha = await new Promise<{ novo: Despesas; resumo: string } | null>((responder) =>
-          setPedidoDre({ arquivo: nome, meses, ano: anoDoArquivo(nome) ?? new Date().getFullYear(), responder }),
-        );
-        setPedidoDre(null);
-        if (!escolha) return { ok: false, motivo: "Importação do DRE cancelada na conferência." };
-        await importarDemonstrativo(escolha.novo, nome);
-        return { ok: true, resumo: escolha.resumo };
+        const planilha = await copiarPlanilhaDespesas(conteudo, nome);
+        await propagarPlanilhaDespesas(planilha);
+        return { ok: true, resumo: `${planilha.abas.length} abas copiadas integralmente para a seção Planilha de origem em Despesas. Demonstrativo e taxa atuais preservados.` };
       }
       if (categoria === "insumos") {
         const posicao = lerPosicaoCmc(await lerPlanilhas(conteudo));
@@ -178,7 +169,6 @@ function Fontes() {
       }
       return { ok: false, motivo: "Base sem propagação." };
     } catch (e) {
-      setPedidoDre(null);
       return { ok: false, motivo: e instanceof Error ? e.message : "Não foi possível ler o arquivo." };
     }
   }
@@ -307,17 +297,6 @@ function Fontes() {
         fonte="Arquivos enviados por Administrador e Gerente nesta aba. Cada envio atualiza a aba da base correspondente e fica marcado como Propagada; se o arquivo não for reconhecido, fica só arquivado."
         descricao="Envie aqui a planilha de cada base: o sistema guarda o arquivo e atualiza a aba correspondente na hora. Cada envio fica no histórico com data e responsável; o mais recente de cada base aparece como vigente."
       />
-
-      {pedidoDre ? (
-        <ImportarDre
-          arquivo={pedidoDre.arquivo}
-          meses={pedidoDre.meses}
-          anoInicial={pedidoDre.ano}
-          base={demonstrativo}
-          onConfirmar={(novo, resumo) => pedidoDre.responder({ novo, resumo })}
-          onCancelar={() => pedidoDre.responder(null)}
-        />
-      ) : null}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <KPI rotulo="Arquivos guardados" fonte="Contagem dos arquivos enviados nesta aba." valor={arquivos.length} />

@@ -52,3 +52,5 @@
 - [x] Cadastrar no catálogo as 134 galerias novas do arquivo de estruturas (as demais novidades ficam só como componentes).
 - [ ] Roteiro de produção (horas) das 134 galerias novas — depende das horas reais; sem elas ficam sem preço.
 - [ ] Propagar o arquivo "Estrutura de Produtos - 08-12-2026.xlsx" já guardado (botão Propagar) — decisão do usuário, pois altera as estruturas de 244 produtos.
+
+- [x] Copiar todas as abas do arquivo de Despesas para uma seção de consulta, com gravação e leitura de conferência; Propagar testado com arquivo e gravações isolados, sem alterar dados reais.

@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Truck } from "lucide-react";
 import { isNum, money, pct } from "@/lib/format";
 import { CONTAS_DO_FRETE, despesasPonderadas, ehContaDoFrete, totaisPorMes } from "@/lib/correcoes";
 import { KPI, PageHeader, Panel, RealTag, Td, Th } from "@/components/ui-kit";
 import { usePrototype } from "@/state/prototype";
+import { Button } from "@/components/ui/button";
 import { EditLockBanner } from "@/components/EditLockBanner";
 export const Route = createFileRoute("/despesas")({
   head: () => ({
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/despesas")({
 function Despesas() {
   const {
     demonstrativo,
+    planilhaDespesas,
     metodoDespesas,
     definirMetodoDespesas,
     despesasPercentual,
@@ -37,6 +39,8 @@ function Despesas() {
     autenticado,
     sincronizando,
   } = usePrototype();
+  const [abaOrigem, setAbaOrigem] = useState(0);
+  const origem = planilhaDespesas?.abas[abaOrigem] ?? planilhaDespesas?.abas[0];
   const vigentes = useMemo(() => despesasPonderadas(demonstrativo), [demonstrativo]);
   const totais = useMemo(() => totaisPorMes(demonstrativo), [demonstrativo]);
   const faturamentoPorMes = useMemo(
@@ -271,6 +275,18 @@ function Despesas() {
             </tbody>
           </table>
         </div>
+      </Panel>
+      <Panel className="mt-4" titulo="Planilha de origem" fonte="Cópia integral do último arquivo propagado no card Despesas de Bases/Fontes; valores formatados da planilha, sem alterar o demonstrativo ou a taxa." subtitulo={planilhaDespesas?.arquivo ?? "Nenhuma planilha propagada."}>
+        {planilhaDespesas ? <>
+          <div className="mb-3 flex flex-wrap gap-2">
+            {planilhaDespesas.abas.map((aba, i) => <Button key={aba.nome} size="sm" variant={origem === aba ? "default" : "outline"} onClick={() => setAbaOrigem(i)}>{aba.nome}</Button>)}
+          </div>
+          <div className="max-h-[60vh] overflow-auto">
+            <table className="w-full text-xs" aria-label={`Planilha de origem — ${origem?.nome ?? ""}`}>
+              <tbody>{origem?.linhas.map((linha, i) => <tr key={i} className="h-7 odd:bg-secondary/30">{linha.map((celula, j) => <td key={j} className="min-w-24 whitespace-pre-wrap border border-border px-3 py-1.5 tabular-nums">{celula}</td>)}</tr>)}</tbody>
+            </table>
+          </div>
+        </> : <p className="text-sm text-muted-foreground">Nenhuma planilha propagada.</p>}
       </Panel>
     </>
   );

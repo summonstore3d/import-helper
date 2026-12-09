@@ -27,6 +27,7 @@ import {
   type RoteiroLinha,
   type Setor,
 } from "@/data";
+import type { PlanilhaDespesas } from "@/lib/despesas-planilha";
 import { basesIniciais, definirBasesVivas, type BasesVivas } from "@/data/bases-vivas";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -95,6 +96,8 @@ type Ctx = {
   salvarPremissas: (novas: Premissas) => Promise<number>;
   salvarMargemProduto: (produto: string, margem: number) => Promise<void>;
   demonstrativo: Despesas;
+  planilhaDespesas: PlanilhaDespesas | null;
+  propagarPlanilhaDespesas: (planilha: PlanilhaDespesas) => Promise<void>;
   importarDemonstrativo: (novo: Despesas, arquivo: string) => Promise<Despesas>;
   atualizarDespesa: (linha: number, mes: number, valor: number | null) => void;
   metodoDespesas: MetodoDespesas;
@@ -187,6 +190,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [sincronizando, setSincronizando] = useState(true);
   const [demonstrativo, setDemonstrativo] = useState<Despesas>(() => separarMoiLogistica(despesasBase));
+  const [planilhaDespesas, setPlanilhaDespesas] = useState<PlanilhaDespesas | null>(null);
   const [metodoDespesas, setMetodoDespesas] = useState<MetodoDespesas>("ponderado");
   const [listaInsumos, setListaInsumos] = useState<Insumo[]>(insumosBase);
   const [bomEditado, setBomEditado] = useState<Record<string, ItemAdicionado[]>>({});
@@ -219,6 +223,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const bomState = state.get("bom");
     const costs = state.get("costCenters");
     const expenses = state.get("expenses");
+    const copiaDespesas = state.get("expensesSheet") as PlanilhaDespesas | undefined;
+    setPlanilhaDespesas(copiaDespesas && Array.isArray(copiaDespesas.abas) ? copiaDespesas : null);
     const settings = state.get("settings");
     const objeto = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
     const logistics = objeto(state.get("logistics"));
@@ -605,6 +611,12 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     }
   }, [userId]);
 
+  const propagarPlanilhaDespesas = useCallback(async (planilha: PlanilhaDespesas) => {
+    await gravarConferido("expensesSheet", planilha);
+    setPlanilhaDespesas(planilha);
+    await registrarAuditoria({ modulo: "Despesas", registro: planilha.arquivo, campo: "Planilha propagada", valorAnterior: "Cópia anterior", valorNovo: `${planilha.abas.length} abas`, motivo: "Cópia integral de Bases/Fontes; demonstrativo preservado" });
+  }, [gravarConferido, registrarAuditoria]);
+
   const propagarBase = useCallback(async <K extends keyof BasesVivas>(base: K, valor: BasesVivas[K], arquivo: string) => {
     const dominio = { logistica: "logistics", salarios: "salaries", impostos: "taxes", tiposVenda: "saleTypes" }[base];
     const modulo = { logistica: "Logística", salarios: "Salários", impostos: "Impostos", tiposVenda: "Produtos" }[base];
@@ -869,6 +881,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const value = useMemo<Ctx>(() => ({
+    planilhaDespesas, propagarPlanilhaDespesas,
     tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, atualizarDespesa,
     metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas,
     listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom,
@@ -876,7 +889,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
     autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, replicarMargemFamilia, replicarDescontoFamilia, linhasBom, catalogo,
-  }), [replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, catalogo]);
+  }), [planilhaDespesas, propagarPlanilhaDespesas, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, catalogo]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }
