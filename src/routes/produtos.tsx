@@ -127,12 +127,12 @@ function Produtos() {
             <colgroup>
               <col className="w-[5.25rem]" />
               <col />
-              <col className="w-[7.5rem]" />
+              <col className="w-[6.5rem]" />
               <col className="w-[5.5rem]" />
               <col className="w-[5.75rem]" />
               <col className="w-[7rem]" />
               <col className="w-[7.5rem]" />
-              <col className="w-[7.5rem]" />
+              <col className="w-[9rem]" />
               <col className="w-[7rem]" />
               <col className="w-[9.5rem]" />
             </colgroup>
