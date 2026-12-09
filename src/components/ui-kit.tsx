@@ -92,12 +92,8 @@ export function DemoTag({ children = "DEMONSTRATIVO", className }: { children?: 
   );
 }
 
-export function RealTag({ children = "DADO DA PLANILHA" }: { children?: ReactNode }) {
-  return (
-    <span className="inline-flex items-center rounded-sm bg-green-soft px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-accent-foreground uppercase">
-      {children}
-    </span>
-  );
+export function RealTag(_props: { children?: ReactNode }) {
+  return null;
 }
 
 export function KPI({
