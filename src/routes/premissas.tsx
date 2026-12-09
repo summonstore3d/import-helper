@@ -33,7 +33,7 @@ type Rascunho = { perdaMp: string; naoQualidade: string; inadimplencia: string; 
 const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
 const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
 
-function CampoPct({ rotulo, valor, aoMudar, desabilitado, id, teto }: { rotulo: string; valor: string; aoMudar: (v: string) => void; desabilitado: boolean; id?: string; teto?: boolean }) {
+function CampoPct({ rotulo, valor, aoMudar, desabilitado, id, teto, centro }: { rotulo: string; valor: string; aoMudar: (v: string) => void; desabilitado: boolean; id?: string; teto?: boolean; centro?: boolean }) {
   const invalido = teto ? !tetoValido(emFracao(valor)) : !percentualValido(emFracao(valor));
   return (
     <span className="relative inline-block w-24">
@@ -49,7 +49,7 @@ function CampoPct({ rotulo, valor, aoMudar, desabilitado, id, teto }: { rotulo: 
         value={valor}
         disabled={desabilitado}
         onChange={(e) => aoMudar(e.target.value)}
-        className={`h-9 w-full rounded-sm border bg-green-soft px-2.5 pr-7 text-right text-sm font-bold text-accent-foreground tabular-nums outline-none focus:ring-2 focus:ring-ring ${invalido ? "border-destructive" : "border-input"}`}
+        className={`h-9 w-full rounded-sm border bg-green-soft ${centro ? "px-7 text-center" : "px-2.5 pr-7 text-right"} text-sm font-bold text-accent-foreground tabular-nums outline-none focus:ring-2 focus:ring-ring ${invalido ? "border-destructive" : "border-input"}`}
       />
       <span className="pointer-events-none absolute top-2 right-2.5 text-xs font-bold text-accent-foreground">%</span>
     </span>
@@ -232,12 +232,12 @@ function PremissasPrecificacao() {
               <thead>
                 <tr>
                   <Th fonte="Família do produto, a mesma da aba Produtos.">Família</Th>
-                  <Th align="right" fonte="Produtos cadastrados nesta família.">Produtos</Th>
-                  <Th align="right" fonte="Margem usada pelos produtos da família que não têm margem própria. O botão ao lado replica essa margem para todos os produtos da família, substituindo as margens individuais.">Margem da família</Th>
-                  <Th align="right" fonte="Produtos cuja margem individual, gravada na aba Precificação, é diferente da margem da família.">Com margem própria</Th>
-                  <Th align="right" fonte="Teto de desconto da família. Sem valor salvo aqui, mostra o teto que mais aparece entre os produtos da família, vindos de Bases/Fontes (quadro Margens e descontos). O botão ao lado replica esse desconto para todos os produtos da família, substituindo os tetos individuais.">Desconto da família</Th>
-                  <Th align="right" fonte="Produtos cujo teto de desconto individual é diferente do desconto da família.">Com desconto próprio</Th>
-                  <Th align="right" fonte="Comissão aplicada a todos os produtos da família.">Comissão</Th>
+                  <Th align="center" fonte="Produtos cadastrados nesta família.">Produtos</Th>
+                  <Th align="center" fonte="Margem usada pelos produtos da família que não têm margem própria. O botão ao lado replica essa margem para todos os produtos da família, substituindo as margens individuais.">Margem da família</Th>
+                  <Th align="center" fonte="Produtos cuja margem individual, gravada na aba Precificação, é diferente da margem da família.">Com margem própria</Th>
+                  <Th align="center" fonte="Teto de desconto da família. Sem valor salvo aqui, mostra o teto que mais aparece entre os produtos da família, vindos de Bases/Fontes (quadro Margens e descontos). O botão ao lado replica esse desconto para todos os produtos da família, substituindo os tetos individuais.">Desconto da família</Th>
+                  <Th align="center" fonte="Produtos cujo teto de desconto individual é diferente do desconto da família.">Com desconto próprio</Th>
+                  <Th align="center" fonte="Comissão aplicada a todos os produtos da família.">Comissão</Th>
                   <Th fonte="Tipo de venda da família: define a alíquota de imposto (aba Impostos) de todos os produtos dela. Sem escolha, vale o tipo registrado em cada produto.">Tipo de venda</Th>
                 </tr>
               </thead>
@@ -245,10 +245,10 @@ function PremissasPrecificacao() {
                 {familias.map((f) => (
                   <tr key={f.nome} className="odd:bg-secondary/30" data-testid={`familia-${f.nome}`}>
                     <Td className="font-semibold">{f.nome}</Td>
-                    <Td align="right">{qtd(f.produtos)}</Td>
-                    <Td align="right">
-                      <span className="inline-flex items-center justify-end gap-1.5">
-                        <CampoPct rotulo={`Margem da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.margem ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "margem", v)} desabilitado={bloqueado} />
+                    <Td align="center">{qtd(f.produtos)}</Td>
+                    <Td align="center">
+                      <span className="inline-flex items-center justify-center gap-1.5">
+                        <CampoPct centro rotulo={`Margem da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.margem ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "margem", v)} desabilitado={bloqueado} />
                         <Button
                           type="button"
                           variant="outline"
@@ -263,10 +263,10 @@ function PremissasPrecificacao() {
                         </Button>
                       </span>
                     </Td>
-                    <Td align="right" className="text-muted-foreground">{f.comMargemPropria ? qtd(f.comMargemPropria) : "—"}</Td>
-                    <Td align="right">
-                      <span className="inline-flex items-center justify-end gap-1.5">
-                        <CampoPct teto rotulo={`Desconto da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.desconto ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "desconto", v)} desabilitado={bloqueado} />
+                    <Td align="center" className="text-muted-foreground">{f.comMargemPropria ? qtd(f.comMargemPropria) : "—"}</Td>
+                    <Td align="center">
+                      <span className="inline-flex items-center justify-center gap-1.5">
+                        <CampoPct centro teto rotulo={`Desconto da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.desconto ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "desconto", v)} desabilitado={bloqueado} />
                         <Button
                           type="button"
                           variant="outline"
@@ -281,9 +281,9 @@ function PremissasPrecificacao() {
                         </Button>
                       </span>
                     </Td>
-                    <Td align="right" className="text-muted-foreground">{f.comDescontoProprio ? qtd(f.comDescontoProprio) : "—"}</Td>
-                    <Td align="right">
-                      <CampoPct rotulo={`Comissão da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.comissao ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "comissao", v)} desabilitado={bloqueado} />
+                    <Td align="center" className="text-muted-foreground">{f.comDescontoProprio ? qtd(f.comDescontoProprio) : "—"}</Td>
+                    <Td align="center">
+                      <CampoPct centro rotulo={`Comissão da família ${f.nome} (%)`} valor={rascunho.familias[f.nome]?.comissao ?? ""} aoMudar={(v) => mudarFamilia(f.nome, "comissao", v)} desabilitado={bloqueado} />
                     </Td>
                     <Td>
                       <select
