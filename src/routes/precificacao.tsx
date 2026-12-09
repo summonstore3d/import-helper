@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { DESCONTO_INICIAL, limitarDesconto, precoComDesconto, tetoValido } from "@/lib/descontos";
 import { codigoMargem, margemValida } from "@/lib/margens";
 import { Fonte } from "@/components/Fonte";
+import { nomeTipoVenda } from "@/lib/premissas";
 import { categoriaDoProduto, parametros } from "@/data";
 import { PRODUTOS_FORA_PRECIFICACAO } from "@/lib/produtos-fora";
 
@@ -491,6 +492,10 @@ function Precificacao() {
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="rounded-sm border border-border bg-secondary/60 px-1.5 py-0.5 text-[11px] font-black text-foreground">{codigoSelecionado}</span>
                   <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[10px] font-bold text-muted-foreground uppercase">{categoriaDoProduto(selecionado)}</span>
+                  <span data-testid="tag-tipo-venda" className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[10px] font-bold text-muted-foreground uppercase">
+                    {nomeTipoVenda(cenarioBase)}
+                    <Fonte texto="Tipo de venda do produto, o mesmo mostrado na aba Produtos; com Material via Tonial ligado, vale a alíquota da Tonial." />
+                  </span>
                 </div>
 
               </div>
