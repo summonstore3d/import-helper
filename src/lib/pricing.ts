@@ -61,6 +61,11 @@ export function custoMPComPerda(itens: ItemMP[], perdaMp: number): { materiais: 
   return { materiais, perda, total: materiais + perda };
 }
 
+/** Premissa comercial em R$: parcela do preço que cobre margem, inadimplência e comissão. */
+export function premissaComercial(preco: number | null, margem: number, inadimplencia: number, comissao: number): number | null {
+  return preco === null || !Number.isFinite(preco) ? null : preco * (margem + inadimplencia + comissao);
+}
+
 export function custoMPOriginal(produto: string): number | null {
   const itens = bomExplodidaDoProduto(produto);
   return itens.length ? totalMP(itens) : null;

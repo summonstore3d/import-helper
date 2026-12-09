@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bomExplodidaDoProduto, calcularPreco, custoMPComPerda, totalMP, type ItemMP } from "./pricing";
+import { bomExplodidaDoProduto, calcularPreco, custoMPComPerda, premissaComercial, totalMP, type ItemMP } from "./pricing";
 
 const item = (custoTotal: number) => ({ custoTotal }) as ItemMP;
 
@@ -65,6 +65,10 @@ describe("fórmula do preço: (custo MP + gasto total) ÷ (1 − margem − impo
   it("o % de despesas e o roteiro de produção não mudam mais o preço", () => {
     expect(calcularPreco({ ...entrada, despesas: 0.4 }).preco).toBe(calcularPreco({ ...entrada, despesas: 0 }).preco);
     expect(calcularPreco({ ...entrada, produto: "ZZ999 - PRODUTO SEM ROTEIRO" }).preco).not.toBeNull();
+  });
+  it("premissa comercial em R$ = preço × (margem + inadimplência + comissão)", () => {
+    expect(premissaComercial(400, 0.27, 0.01, 0.01)).toBeCloseTo(116, 8);
+    expect(premissaComercial(null, 0.27, 0.01, 0.01)).toBeNull();
   });
   it("sem custo do m³ ou sem volume não há preço", () => {
     expect(calcularPreco({ ...entrada, custoM3: null }).preco).toBeNull();
