@@ -35,6 +35,7 @@ import { roteiroDosNovos } from "@/lib/propagar-fontes";
 import { separarMoiLogistica } from "@/lib/moi-logistica";
 import { categoriaDoProduto } from "@/data";
 import { alteracoesPremissas, DOMINIO_PREMISSAS, lerPremissas, margemDaFamilia, percentualValido, premissasDoProduto, premissasPadrao, type Premissas } from "@/lib/premissas";
+import { montarMargensDescontos, type LinhaMargemDesconto, type ResumoMargensDescontos } from "@/lib/margens-descontos";
 import { codigoMargem, lerMargens, margemDoProduto, margemValida, type MargensProdutos } from "@/lib/margens";
 
 export type ItemAdicionado = LinhaBom;
@@ -135,6 +136,8 @@ type Ctx = {
   catalogo: Produto[];
   /** Importação de insumos vinda de Bases/Fontes: só conclui depois de gravar e reler a base. */
   propagarInsumos: (entradas: InsumoEntrada[], arquivo: string) => Promise<{ atualizados: number; novos: number }>;
+  /** Margens e tetos de desconto vindos de Bases/Fontes: grava só o que muda, confere e registra cada alteração nos logs. */
+  propagarMargensDescontos: (linhas: LinhaMargemDesconto[], arquivo: string) => Promise<ResumoMargensDescontos>;
   /** Linhas diretas em vigor, sem custo: base para montar uma propagação. */
   linhasBom: (produto: string) => ItemAdicionado[];
   /** Relê os dados compartilhados; devolve false quando há edição local ainda sendo gravada. */
@@ -658,6 +661,54 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     registrarAuditoria({ modulo: "Insumos", registro: arquivo, campo: "Propagação de Bases/Fontes", valorAnterior: "Base anterior", valorNovo: `${atualizados} atualizados; ${novos} novos`, motivo: "Arquivo enviado em Bases/Fontes" });
     return { atualizados, novos };
   }, [listaInsumos, gravarConferido, registrarAuditoria]);
+  const propagarMargensDescontos = useCallback(async (linhas: LinhaMargemDesconto[], arquivo: string) => {
+    if (!loaded.current || !userId) throw new Error("Entre na sua conta e aguarde o carregamento dos dados.");
+    const { gravar, resumo } = montarMargensDescontos({ linhas, codigos: catalogo.map((p) => p.codigo), margens, tetos });
+    if (!gravar.length) return resumo;
+    const linhasEstado = gravar.flatMap((g) => [
+      ...(g.margem !== undefined ? [{ domain: `margin:${g.codigo}`, payload: { margin: g.margem }, updated_by: userId }] : []),
+      ...(g.teto !== undefined ? [{ domain: `discount:${g.codigo}`, payload: { cap: g.teto }, updated_by: userId }] : []),
+    ]);
+    const dominios = linhasEstado.map((l) => l.domain);
+    revisaoLocal.current += 1;
+    dominios.forEach((d) => dominiosEmGravacao.current.add(d));
+    setGravacao({ estado: "salvando" });
+    try {
+      const { error } = await supabase.from("system_state").upsert(linhasEstado);
+      if (error) throw error;
+      const lidas: { domain: string; payload: unknown }[] = [];
+      for (let i = 0; i < dominios.length; i += 100) {
+        const { data, error: leituraErro } = await supabase.from("system_state").select("domain,payload").in("domain", dominios.slice(i, i + 100));
+        if (leituraErro) throw leituraErro;
+        lidas.push(...(data ?? []));
+      }
+      const margensLidas = lerMargens(lidas);
+      const tetosLidos = lerTetos(lidas);
+      if (gravar.some((g) => (g.margem !== undefined && margensLidas[g.codigo] !== g.margem) || (g.teto !== undefined && tetosLidos[g.codigo] !== g.teto))) throw new Error("Leitura de conferência diferente do que foi gravado.");
+      setMargens((prev) => ({ ...prev, ...margensLidas }));
+      setTetos((prev) => ({ ...prev, ...tetosLidos }));
+      const nomeDe = new Map(catalogo.map((p) => [p.codigo, p.full]));
+      const pct = (v: number) => `${Math.round(v * 1e4) / 100}%`;
+      const logs = gravar.flatMap((g) => {
+        const registro = nomeDe.get(g.codigo) ?? g.codigo;
+        return [
+          ...(g.margem !== undefined ? [{ modulo: "Precificação", registro, campo: "Margem de lucro", valorAnterior: pct(margemProduto(registro)), valorNovo: pct(g.margem), motivo: `Propagação de Bases/Fontes: ${arquivo}` }] : []),
+          ...(g.teto !== undefined ? [{ modulo: "Precificação", registro, campo: "Teto de desconto", valorAnterior: pct(tetoDoProduto(registro, tetos)), valorNovo: pct(g.teto), motivo: `Propagação de Bases/Fontes: ${arquivo}` }] : []),
+        ];
+      });
+      const agora = new Date().toISOString();
+      setAuditoria((prev) => [...logs.map((l) => ({ id: crypto.randomUUID(), data: agora, usuario, origem: "Sistema compartilhado" as const, ...l })), ...prev]);
+      await supabase.from("audit_log").insert(logs.map((l) => ({ user_id: userId, user_email: usuario, module: l.modulo, record_label: l.registro, field_name: l.campo, previous_value: l.valorAnterior, new_value: l.valorNovo, reason: l.motivo })));
+      setGravacao({ estado: "salvo", em: new Date().toISOString() });
+      return resumo;
+    } catch {
+      const mensagem = "Não foi possível gravar as margens e tetos. Verifique sua conexão e seu acesso de gerente ou administrador.";
+      setGravacao({ estado: "erro", mensagem });
+      throw new Error(mensagem);
+    } finally {
+      dominios.forEach((d) => dominiosEmGravacao.current.delete(d));
+    }
+  }, [userId, usuario, catalogo, margens, tetos, margemProduto]);
   const setoresCalculadosVigentes = useMemo(() => setoresVigentes(baseIndustrial), [baseIndustrial]);
 
   const salvarBom = useCallback((produto: string, itens: ItemAdicionado[], campo: string) => {
@@ -721,8 +772,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
-    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, catalogo,
-  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, salvarPremissas, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, catalogo]);
+    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, catalogo,
+  }), [tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, salvarPremissas, demonstrativo, importarDemonstrativo, adicionarMesDespesas, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, catalogo]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }

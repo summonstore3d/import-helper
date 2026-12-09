@@ -26,6 +26,7 @@ import { lerPlanilhas } from "@/lib/ler-planilha";
 import { importarInsumosExcel } from "@/lib/planilha-insumos";
 import { lerEstruturas, lerImpostos, lerLogistica, lerSalarios, montarEstruturas, resumoEstruturasTexto } from "@/lib/propagar-fontes";
 import { MARCA_FORA, lerPosicaoCmc, montarCmc, resumoCmcTexto } from "@/lib/cmc-insumos";
+import { lerMargensDescontos, resumoMargensDescontosTexto } from "@/lib/margens-descontos";
 import { TAMPAS_PELO_TRACO } from "@/lib/traco-tampa";
 import type { Despesas } from "@/data";
 import {
@@ -70,7 +71,7 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyl
 
 function Fontes() {
   const acesso = useAcesso();
-  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, linhasBom, itensBomExplodidos, listaInsumos, catalogo: produtos, demonstrativo, importarDemonstrativo } = usePrototype();
+  const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, itensBomExplodidos, listaInsumos, catalogo: produtos, demonstrativo, importarDemonstrativo } = usePrototype();
   const { pendencias } = useAuditor();
   const [propagando, setPropagando] = useState<string | null>(null);
   const [pedidoDre, setPedidoDre] = useState<PedidoDre | null>(null);
@@ -170,6 +171,11 @@ function Fontes() {
         await propagarBase("impostos", lido, nome);
         return { ok: true, resumo: `${lido.cenarios.reduce((n, c) => n + c.itens.length, 0)} alíquotas por família atualizadas em ${lido.cenarios.map((c) => `${c.nome} (${c.itens.length})`).join(" e ")}; cenário Simples mantido.` };
       }
+      if (categoria === "margens_descontos") {
+        const lido = lerMargensDescontos(planilhas);
+        if (!lido) return { ok: false, motivo: 'Não encontrei as colunas "ID", "Margem (%)" e a de desconto máximo do vendedor.' };
+        return { ok: true, resumo: resumoMargensDescontosTexto(await propagarMargensDescontos(lido, nome)) };
+      }
       return { ok: false, motivo: "Base sem propagação." };
     } catch (e) {
       setPedidoDre(null);
@@ -242,11 +248,7 @@ function Fontes() {
         motivo: "Arquivo de fonte enviado",
       });
       await carregar();
-      if (categoria !== "margens_descontos") {
-        await propagar({ id: reg.data.id, categoria, nome_arquivo: arquivo.name }, arquivo);
-      } else {
-        toast.success(`"${arquivo.name}" guardado em Margens e descontos.`);
-      }
+      await propagar({ id: reg.data.id, categoria, nome_arquivo: arquivo.name }, arquivo);
     }
     setEnviando(null);
     if (enviados > 0) {
@@ -423,7 +425,7 @@ function BaseCard({
     <Panel
       titulo={nome}
       subtitulo={descricao}
-      fonte={id === "margens_descontos" ? "Planilhas de margens e tetos de desconto enviadas nesta aba; o envio apenas guarda o arquivo, sem alterar os valores dos produtos." : `Arquivos de origem da base ${nome}, enviados nesta aba. "Propagada" indica que o arquivo atualizou os dados da aba ${nome}.`}
+      fonte={id === "margens_descontos" ? 'Planilhas de margens e tetos de desconto enviadas nesta aba. "Propagada" indica que a coluna "Margem (%)" atualizou a margem e a coluna de desconto máximo atualizou o teto de desconto de cada produto na Precificação.' : `Arquivos de origem da base ${nome}, enviados nesta aba. "Propagada" indica que o arquivo atualizou os dados da aba ${nome}.`}
       acoes={
         <Button size="sm" disabled={bloqueado} onClick={() => input.current?.click()}>
           {enviando ? <Loader2 className="animate-spin" /> : <Upload />}
@@ -459,7 +461,7 @@ function BaseCard({
           sobre ? "border-primary bg-primary/5 text-foreground" : "border-border",
         )}
       >
-        Arraste arquivos para cá ou use "Upload arquivo" · até 50 MB cada · {id === "margens_descontos" ? "somente arquivamento" : "o envio atualiza a aba desta base"}
+        Arraste arquivos para cá ou use "Upload arquivo" · até 50 MB cada · {id === "margens_descontos" ? "o envio atualiza margens e tetos na Precificação" : "o envio atualiza a aba desta base"}
       </div>
 
       {carregando ? (
@@ -508,7 +510,7 @@ function BaseCard({
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                {id !== "margens_descontos" && i === 0 && !a.propagado_em && /\.(xlsx|xlsm|xls)$/i.test(a.nome_arquivo) ? (
+                {i === 0 && !a.propagado_em && /\.(xlsx|xlsm|xls)$/i.test(a.nome_arquivo) ? (
                   <Button size="sm" variant="outline" disabled={bloqueado} onClick={() => onPropagar(a)}>
                     <RefreshCw /> Propagar
                   </Button>
