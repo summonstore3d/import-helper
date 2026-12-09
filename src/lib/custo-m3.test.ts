@@ -42,6 +42,12 @@ describe("custo do m³ nas premissas fabris", () => {
       expect(despesaUtilizadaRateio({ arquivo: "Despesas.xlsx", abas: [{ nome: "Despesas", linhas: [["TOTAL DESPESAS", "978,066.59"], ["DESPESA UTILIZADA RATEIO", "", valor, "40.70%"]] }] })).toBe(898260.62);
     }
   });
+  it("acompanha o valor da planilha propagada em vez de fixar R$ 898.260,62", () => {
+    const planilha = { arquivo: "Gastos.xlsx", abas: [{ nome: "Gastos", linhas: [["GASTO UTILIZADO RATEIO", "898,260.62", "40.70%"]] }] };
+    expect(despesaUtilizadaRateio(planilha)).toBe(898260.62);
+    planilha.abas[0]?.linhas.splice(0, 1, ["GASTO UTILIZADO RATEIO", "910,000.00", "41.00%"]);
+    expect(despesaUtilizadaRateio(planilha)).toBe(910000);
+  });
   it("não inventa custo quando a capacidade está zerada ou a despesa não existe", () => {
     expect(custoM3Calculado(898260.62, 0)).toBeNull();
     expect(custoM3Calculado(null, 1000)).toBeNull();

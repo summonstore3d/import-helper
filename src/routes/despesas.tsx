@@ -7,7 +7,7 @@ import { KPI, PageHeader, Panel, RealTag, Td, Th } from "@/components/ui-kit";
 import { usePrototype } from "@/state/prototype";
 import { Button } from "@/components/ui/button";
 import { EditLockBanner } from "@/components/EditLockBanner";
-import { percentualGastoMedioTotal } from "@/lib/custo-m3";
+import { despesaUtilizadaRateio, percentualGastoMedioTotal } from "@/lib/custo-m3";
 export const Route = createFileRoute("/despesas")({
   head: () => ({
     meta: [
@@ -43,6 +43,11 @@ function Despesas() {
   const [abaOrigem, setAbaOrigem] = useState(0);
   const origem = planilhaDespesas?.abas[abaOrigem] ?? planilhaDespesas?.abas[0];
   const percentualGastoRateio = percentualGastoMedioTotal(planilhaDespesas);
+  const gastoRateio = despesaUtilizadaRateio(planilhaDespesas);
+  const origemRateio = planilhaDespesas?.abas.flatMap((aba) => aba.linhas.flatMap((linha, i) => {
+    const rotulo = linha.find((celula) => /^(?:GASTO UTILIZADO|DESPESA UTILIZADA) RATEIO$/.test(celula.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim()));
+    return rotulo ? [{ aba: aba.nome, linha: i + 1, rotulo }] : [];
+  }))[0];
   const vigentes = useMemo(() => despesasPonderadas(demonstrativo), [demonstrativo]);
   const totais = useMemo(() => totaisPorMes(demonstrativo), [demonstrativo]);
   const faturamentoPorMes = useMemo(
@@ -74,12 +79,24 @@ function Despesas() {
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <KPI rotulo="Meses no demonstrativo" fonte="Meses do DRE propagado em Bases/Fontes." valor={String(demonstrativo.meses.length)} detalhe={`${mesesComDado} meses fechados`} />
         <KPI rotulo="Linhas de conta" fonte="Contas do DRE presentes no demonstrativo." valor={String(demonstrativo.linhas.length)} />
-        <KPI
-          rotulo="% do gasto total utilizado no rateio" fonte="Percentual da linha Gasto utilizado rateio na planilha propagada em Bases/Fontes, a mesma origem usada nas Premissas Precificação. Aceita os nomes anteriores Despesa utilizada rateio e Gasto médio total."
-          valor={percentualGastoRateio !== null ? pct(percentualGastoRateio, 2) : "—"}
-          detalhe={percentualGastoRateio !== null ? "Planilha de origem · Gasto utilizado rateio" : "Percentual não encontrado na planilha propagada"}
-          destaque
-        />
+        <div>
+          <KPI
+            rotulo="Gasto utilizado rateio" fonte="Valor em reais da linha Gasto utilizado rateio na planilha propagada em Bases/Fontes. Aceita o nome anterior Despesa utilizada rateio. Não recalcula nem substitui o valor da planilha."
+            valor={gastoRateio !== null ? money(gastoRateio) : "—"}
+            detalhe={gastoRateio !== null ? "Valor da planilha propagada" : "Gasto de rateio não encontrado na planilha propagada"}
+            destaque
+          />
+          <details className="mt-2 text-xs text-muted-foreground">
+            <summary className="cursor-pointer font-semibold text-foreground">Memória de cálculo</summary>
+            <div className="mt-2 space-y-1 break-words">
+              <p>Arquivo: {planilhaDespesas?.arquivo ?? "Nenhuma planilha propagada"}</p>
+              {origemRateio ? <p>Aba: {origemRateio.aba} · Linha: {origemRateio.linha} · {origemRateio.rotulo}</p> : null}
+              <p>Gasto utilizado rateio = valor em reais dessa linha{gastoRateio !== null ? ` = ${money(gastoRateio)}` : " (não encontrado)"}.</p>
+              {percentualGastoRateio !== null ? <p>Percentual informado na planilha: {pct(percentualGastoRateio, 2)}.</p> : null}
+              <p>O rateio é calculado na planilha de origem. A cópia propagada contém os resultados, não as fórmulas; este cartão lê o valor em reais, sem aplicar novamente o percentual.</p>
+            </div>
+          </details>
+        </div>
       </div>
 
       <Panel
