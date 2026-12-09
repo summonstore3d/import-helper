@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { categoriaDoProduto } from "@/data";
 import { money, qtd } from "@/lib/format";
 import { usePrototype } from "@/state/prototype";
 import { custoProducao, precoRapido, totalMP } from "@/lib/pricing";
+import { nomeTipoVenda } from "@/lib/premissas";
 import { PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 
 export const Route = createFileRoute("/produtos")({
@@ -122,7 +123,7 @@ function Produtos() {
                 <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × custo unitário da aba Insumos.">Custo MP</Th>
                 <Th align="right" fonte="Horas do roteiro × custo por hora do setor, da aba Centro de Custos.">Custo produção</Th>
                 <Th align="right" fonte="Custo ÷ (1 − despesas − impostos − comissão − inadimplência − margem do produto), a mesma regra da Precificação; comissão, inadimplência e perda vêm da aba Premissas Precificação.">Preço ({"cenário sugerido"})</Th>
-                <Th align="center">Ações</Th>
+                <Th fonte='Coluna "TipoDeVenda" da planilha do quadro Margens e descontos, em Bases/Fontes; produto sem tipo na planilha recebe o tipo mais frequente da família. Um tipo definido para a família em Premissas Precificação prevalece.'>Tipo de venda</Th>
               </tr>
             </thead>
             <tbody>
@@ -137,24 +138,7 @@ function Produtos() {
                   <Td align="right" className="font-semibold">
                     {l.preco === null ? "—" : money(l.preco)}
                   </Td>
-                  <Td align="center">
-                    <div className="flex justify-center gap-2 text-xs font-semibold">
-                      <Link
-                        to="/bom"
-                        search={{ produto: l.full }}
-                        className="text-primary hover:underline"
-                      >
-                        Estrutura
-                      </Link>
-                      <Link
-                        to="/precificacao"
-                        search={{ produto: l.full }}
-                        className="text-primary hover:underline"
-                      >
-                        Precificar
-                      </Link>
-                    </div>
-                  </Td>
+                  <Td className="text-xs whitespace-nowrap">{nomeTipoVenda(l.cenario)}</Td>
                 </tr>
               ))}
               {page.length === 0 ? (

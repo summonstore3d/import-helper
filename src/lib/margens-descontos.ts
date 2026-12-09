@@ -1,9 +1,10 @@
 import { tetoValido, type TetosDesconto } from "./descontos";
 import { margemValida, type MargensProdutos } from "./margens";
+import type { Cenario } from "./pricing";
 import type { Planilha } from "./propagar-fontes";
 
 /** Linha da planilha de margens e descontos; `null` = célula em branco, tratada como zerada. */
-export type LinhaMargemDesconto = { codigo: string; margem: number | null; teto: number | null };
+export type LinhaMargemDesconto = { codigo: string; margem: number | null; teto: number | null; tipo: Cenario | null };
 export type GravacaoMargemDesconto = { codigo: string; margem?: number; teto?: number };
 export type ResumoMargensDescontos = {
   margens: number;
@@ -14,6 +15,10 @@ export type ResumoMargensDescontos = {
   margemDaFamilia: number;
   /** Desconto máximo zerado ou em branco no arquivo: recebeu o teto de 5%. */
   tetoZerado: number;
+  /** Produtos cujo tipo de venda mudou. */
+  tipos: number;
+  /** Produtos sem tipo no arquivo, preenchidos com o tipo mais frequente da família. */
+  tiposPelaFamilia: number;
   invalidos: string[];
   foraDoCatalogo: string[];
 };
@@ -29,6 +34,16 @@ function numero(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** "VENDA COM BASE REDUZIDA", "Venda normal", "Simples Nacional"… → cenário do sistema. */
+export function lerTipoVenda(v: unknown): Cenario | null {
+  const t = norm(v);
+  if (!t) return null;
+  if (t.includes("REDUZ")) return "Venda com Base Reduzida";
+  if (t.includes("SIMPLES") || t.includes("TONIAL")) return "Venda com Material Via Tonial";
+  if (t.includes("NORMAL") || t === "VENDA") return "Venda Normal";
+  return null;
+}
+
 /** Percentual digitado como 12 vira 0,12; a coluna inteira segue a mesma escala. */
 function escalar(valores: (number | null)[]) {
   const emPercentual = valores.some((v) => v !== null && v > 1);
@@ -36,8 +51,8 @@ function escalar(valores: (number | null)[]) {
 }
 
 /**
- * Lê a planilha de margens e descontos: código do produto, "Margem (%)" (coluna E)
- * e o desconto máximo do vendedor (coluna J). As colunas são achadas pelo cabeçalho
+ * Lê a planilha de margens e descontos: código do produto, "Margem (%)" (coluna E),
+ * o desconto máximo do vendedor (coluna J) e, quando existe, "TipoDeVenda". As colunas são achadas pelo cabeçalho
  * e, na falta dele, pela posição E e J.
  */
 export function lerMargensDescontos(planilhas: Planilha[]): LinhaMargemDesconto[] | null {
@@ -49,11 +64,12 @@ export function lerMargensDescontos(planilhas: Planilha[]): LinhaMargemDesconto[
     const colMargem = cab.findIndex((c) => c.includes("MARGEM"));
     const achada = cab.findIndex((c) => c.includes("TETO") || (c.includes("DESCONTO") && /MAX|VENDEDOR/.test(c)));
     const colTeto = achada >= 0 ? achada : 9;
+    const colTipo = cab.findIndex((c) => c.replace(/\s/g, "").startsWith("TIPO"));
     const corpo = linhas.slice(topo + 1).filter((l) => norm(l[colId]));
     if (!corpo.length) continue;
     const margens = escalar(corpo.map((l) => numero(l[colMargem])));
     const tetos = escalar(corpo.map((l) => numero(l[colTeto])));
-    return corpo.map((l, i) => ({ codigo: String(l[colId]).trim(), margem: margens[i] ?? null, teto: tetos[i] ?? null }));
+    return corpo.map((l, i) => ({ codigo: String(l[colId]).trim(), margem: margens[i] ?? null, teto: tetos[i] ?? null, tipo: colTipo >= 0 ? lerTipoVenda(l[colTipo]) : null }));
   }
   return null;
 }
@@ -69,7 +85,7 @@ export const TETO_QUANDO_ZERADO = 0.05;
 export function montarMargensDescontos(e: { linhas: LinhaMargemDesconto[]; codigos: string[]; margens: MargensProdutos; tetos: TetosDesconto; margemDaFamilia: (codigo: string) => number }) {
   const cadastrados = new Map(e.codigos.map((c) => [c.toUpperCase(), c]));
   const gravar: GravacaoMargemDesconto[] = [];
-  const resumo: ResumoMargensDescontos = { margens: 0, tetos: 0, iguais: 0, semValor: 0, margemDaFamilia: 0, tetoZerado: 0, invalidos: [], foraDoCatalogo: [] };
+  const resumo: ResumoMargensDescontos = { margens: 0, tetos: 0, iguais: 0, semValor: 0, margemDaFamilia: 0, tetoZerado: 0, tipos: 0, tiposPelaFamilia: 0, invalidos: [], foraDoCatalogo: [] };
   for (const l of e.linhas) {
     const codigo = cadastrados.get(l.codigo.toUpperCase());
     if (!codigo) {
@@ -94,6 +110,44 @@ export function montarMargensDescontos(e: { linhas: LinhaMargemDesconto[]; codig
   return { gravar, resumo };
 }
 
+export type AlteracaoTipoVenda = { codigo: string; de: Cenario; para: Cenario; pelaFamilia: boolean };
+
+/**
+ * Tipo de venda de cada produto do catálogo: o da planilha; sem tipo na planilha
+ * (célula vazia ou produto fora dela), o tipo que mais aparece na família entre os
+ * produtos da planilha. Família sem nenhum tipo na planilha, ou empatada, mantém o atual.
+ */
+export function montarTiposVenda(e: { linhas: LinhaMargemDesconto[]; produtos: { codigo: string; familia: string }[]; atual: (codigo: string) => Cenario }) {
+  const daPlanilha = new Map<string, Cenario>();
+  for (const l of e.linhas) if (l.tipo) daPlanilha.set(l.codigo.toUpperCase(), l.tipo);
+  const contagem = new Map<string, Map<Cenario, number>>();
+  for (const p of e.produtos) {
+    const tipo = daPlanilha.get(p.codigo.toUpperCase());
+    if (!tipo) continue;
+    const c = contagem.get(p.familia) ?? new Map<Cenario, number>();
+    c.set(tipo, (c.get(tipo) ?? 0) + 1);
+    contagem.set(p.familia, c);
+  }
+  const maisFrequente = (familia: string): Cenario | null => {
+    const ordenados = [...(contagem.get(familia) ?? [])].sort((a, b) => b[1] - a[1]);
+    const [primeiro, segundo] = ordenados;
+    return primeiro && primeiro[1] !== segundo?.[1] ? primeiro[0] : null;
+  };
+  const tipos: Record<string, Cenario> = {};
+  const alteracoes: AlteracaoTipoVenda[] = [];
+  let pelaFamilia = 0;
+  for (const p of e.produtos) {
+    const atual = e.atual(p.codigo);
+    const lido = daPlanilha.get(p.codigo.toUpperCase());
+    const daFamilia = lido ? null : maisFrequente(p.familia);
+    if (daFamilia) pelaFamilia += 1;
+    const novo = lido ?? daFamilia ?? atual;
+    tipos[p.codigo] = novo;
+    if (novo !== atual) alteracoes.push({ codigo: p.codigo, de: atual, para: novo, pelaFamilia: !lido });
+  }
+  return { tipos, alteracoes, pelaFamilia };
+}
+
 const lista = (codigos: string[]) => `${codigos.slice(0, 8).join(", ")}${codigos.length > 8 ? "…" : ""}`;
 
 export function resumoMargensDescontosTexto(r: ResumoMargensDescontos) {
@@ -101,6 +155,8 @@ export function resumoMargensDescontosTexto(r: ResumoMargensDescontos) {
     r.margens || r.tetos
       ? `Margem atualizada em ${r.margens} ${r.margens === 1 ? "produto" : "produtos"} e teto de desconto em ${r.tetos}`
       : "Margens e tetos já estavam iguais ao arquivo",
+    r.tipos ? `tipo de venda atualizado em ${r.tipos} ${r.tipos === 1 ? "produto" : "produtos"}` : "",
+    r.tiposPelaFamilia ? `${r.tiposPelaFamilia} sem tipo no arquivo ${r.tiposPelaFamilia === 1 ? "segue" : "seguem"} o tipo mais frequente da família` : "",
     r.iguais ? `${r.iguais} sem alteração` : "",
     r.margemDaFamilia ? `${r.margemDaFamilia} com margem zerada ou em branco no arquivo ${r.margemDaFamilia === 1 ? "recebeu" : "receberam"} a margem da família` : "",
     r.tetoZerado ? `${r.tetoZerado} com desconto zerado ou em branco no arquivo ${r.tetoZerado === 1 ? "recebeu" : "receberam"} teto de 5%` : "",

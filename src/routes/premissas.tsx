@@ -55,7 +55,7 @@ function CampoPct({ rotulo, valor, aoMudar, desabilitado, id }: { rotulo: string
 }
 
 function PremissasPrecificacao() {
-  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado } = usePrototype();
+  const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases } = usePrototype();
 
   const familias = useMemo(() => {
     const mapa = new Map<string, { produtos: number; comMargemPropria: number; tipos: Map<Cenario, number> }>();
@@ -70,7 +70,7 @@ function PremissasPrecificacao() {
     }
     // Tipo em vigor sem premissa gravada: o registrado nos produtos, quando todos têm o mesmo.
     return [...mapa.entries()].map(([nome, f]) => ({ nome, ...f, tipoDosProdutos: f.tipos.size === 1 ? [...f.tipos.keys()][0] : undefined })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [catalogo, margemProduto, premissas]);
+  }, [catalogo, margemProduto, premissas, bases]);
 
   const doSalvo = (): Rascunho => ({
     perdaMp: emTexto(premissas.perdaMp),

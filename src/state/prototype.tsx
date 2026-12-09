@@ -34,8 +34,8 @@ import { lerTetos, tetoDoProduto, tetoValido, type TetosDesconto } from "@/lib/d
 import { roteiroDosNovos } from "@/lib/propagar-fontes";
 import { separarMoiLogistica } from "@/lib/moi-logistica";
 import { categoriaDoProduto } from "@/data";
-import { alteracoesPremissas, DOMINIO_PREMISSAS, lerPremissas, margemDaFamilia, percentualValido, premissasDoProduto, premissasPadrao, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
-import { montarMargensDescontos, type LinhaMargemDesconto, type ResumoMargensDescontos } from "@/lib/margens-descontos";
+import { alteracoesPremissas, DOMINIO_PREMISSAS, lerPremissas, margemDaFamilia, percentualValido, premissasDoProduto, premissasPadrao, nomeTipoVenda, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
+import { montarMargensDescontos, montarTiposVenda, type LinhaMargemDesconto, type ResumoMargensDescontos } from "@/lib/margens-descontos";
 import { codigoMargem, lerMargens, margemDoProduto, margemValida, type MargensProdutos } from "@/lib/margens";
 
 export type ItemAdicionado = LinhaBom;
@@ -226,6 +226,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       logistica: logistics && Array.isArray(logistics["fixos"]) && Array.isArray(logistics["variaveis"]) ? (logistics as unknown as BasesVivas["logistica"]) : iniciais.logistica,
       salarios: salaries && Array.isArray(salaries["categorias"]) ? (salaries as unknown as BasesVivas["salarios"]) : iniciais.salarios,
       impostos: taxes && Array.isArray(taxes["cenarios"]) && objeto(taxes["tonial"]) ? (taxes as unknown as BasesVivas["impostos"]) : iniciais.impostos,
+      tiposVenda: { ...iniciais.tiposVenda, ...Object.fromEntries(Object.entries(objeto(state.get("saleTypes")) ?? {}).filter((par): par is [string, Cenario] => tipoVendaValido(par[1]))) },
     }));
     const extras = (Array.isArray(state.get("products")) ? (state.get("products") as unknown[]) : []).filter(
       (p): p is Produto => !!p && typeof p === "object" && typeof (p as Produto).codigo === "string" && typeof (p as Produto).full === "string",
@@ -616,8 +617,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const propagarBase = useCallback(async <K extends keyof BasesVivas>(base: K, valor: BasesVivas[K], arquivo: string) => {
-    const dominio = { logistica: "logistics", salarios: "salaries", impostos: "taxes" }[base];
-    const modulo = { logistica: "Logística", salarios: "Salários", impostos: "Impostos" }[base];
+    const dominio = { logistica: "logistics", salarios: "salaries", impostos: "taxes", tiposVenda: "saleTypes" }[base];
+    const modulo = { logistica: "Logística", salarios: "Salários", impostos: "Impostos", tiposVenda: "Produtos" }[base];
     await gravarConferido(dominio, valor);
     setBases(definirBasesVivas({ [base]: valor }));
     registrarAuditoria({ modulo, registro: "Base", campo: "Propagação de Bases/Fontes", valorAnterior: "Base anterior", valorNovo: arquivo, motivo: "Arquivo enviado em Bases/Fontes" });
@@ -672,6 +673,25 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       linhas, codigos: catalogo.map((p) => p.codigo), margens, tetos,
       margemDaFamilia: (codigo) => margemDaFamilia(premissas, categoriaDoProduto(catalogo.find((p) => p.codigo === codigo)?.full ?? codigo)),
     });
+    const nomes = new Map(catalogo.map((p) => [p.codigo, p.full]));
+    const tiposNovos = montarTiposVenda({
+      linhas,
+      produtos: catalogo.map((p) => ({ codigo: p.codigo, familia: categoriaDoProduto(p.full) })),
+      atual: (codigo) => cenarioSugerido(nomes.get(codigo) ?? codigo),
+    });
+    resumo.tipos = tiposNovos.alteracoes.length;
+    resumo.tiposPelaFamilia = tiposNovos.pelaFamilia;
+    if (tiposNovos.alteracoes.length) {
+      await gravarConferido("saleTypes", tiposNovos.tipos);
+      setBases(definirBasesVivas({ tiposVenda: tiposNovos.tipos }));
+      const logsTipo = tiposNovos.alteracoes.map((a) => ({
+        modulo: "Produtos", registro: nomes.get(a.codigo) ?? a.codigo, campo: "Tipo de venda", valorAnterior: nomeTipoVenda(a.de), valorNovo: nomeTipoVenda(a.para),
+        motivo: `Propagação de Bases/Fontes: ${arquivo}${a.pelaFamilia ? " (tipo mais frequente da família)" : ""}`,
+      }));
+      const agora = new Date().toISOString();
+      setAuditoria((prev) => [...logsTipo.map((l) => ({ id: crypto.randomUUID(), data: agora, usuario, origem: "Sistema compartilhado" as const, ...l })), ...prev]);
+      await supabase.from("audit_log").insert(logsTipo.map((l) => ({ user_id: userId, user_email: usuario, module: l.modulo, record_label: l.registro, field_name: l.campo, previous_value: l.valorAnterior, new_value: l.valorNovo, reason: l.motivo })));
+    }
     if (!gravar.length) return resumo;
     const linhasEstado = gravar.flatMap((g) => [
       ...(g.margem !== undefined ? [{ domain: `margin:${g.codigo}`, payload: { margin: g.margem }, updated_by: userId }] : []),
@@ -716,7 +736,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     } finally {
       dominios.forEach((d) => dominiosEmGravacao.current.delete(d));
     }
-  }, [userId, usuario, catalogo, margens, tetos, margemProduto, premissas]);
+  }, [userId, usuario, catalogo, margens, tetos, margemProduto, premissas, bases, gravarConferido]);
   const setoresCalculadosVigentes = useMemo(() => setoresVigentes(baseIndustrial), [baseIndustrial]);
 
   const salvarBom = useCallback((produto: string, itens: ItemAdicionado[], campo: string) => {

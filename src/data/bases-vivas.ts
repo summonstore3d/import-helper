@@ -7,10 +7,13 @@
  * preço lê sempre por `basesVivas()`, nunca pelos JSON diretamente.
  */
 import { impostos, logistica, salarios, type Impostos, type Logistica, type Salarios } from "./index";
+import tipoVenda from "./tipo-venda.json";
+import type { Cenario } from "@/lib/pricing";
 
-export type BasesVivas = { logistica: Logistica; salarios: Salarios; impostos: Impostos };
+/** `tiposVenda`: tipo de venda de cada produto, por código (domínio `saleTypes`). */
+export type BasesVivas = { logistica: Logistica; salarios: Salarios; impostos: Impostos; tiposVenda: Record<string, Cenario> };
 
-const iniciais: BasesVivas = { logistica, salarios, impostos };
+const iniciais: BasesVivas = { logistica, salarios, impostos, tiposVenda: tipoVenda as Record<string, Cenario> };
 let atual: BasesVivas = iniciais;
 
 export const basesVivas = (): BasesVivas => atual;

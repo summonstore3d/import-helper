@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { categoriaDoProduto } from "@/data";
-import tipoVenda from "@/data/tipo-venda.json";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useAcesso } from "@/lib/acesso";
@@ -99,7 +98,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     if (!audita || sincronizando) return null;
     const padrao = parametrosPadrao();
     const roteiros = new Map(baseIndustrial.roteiro.map((r) => [r.produto, r]));
-    const tipos = tipoVenda as Record<string, string>;
+    const tipos: Record<string, string> = bases.tiposVenda;
     const lista = produtos.map<ProdutoAuditado>((p) => {
       const diretos = itensBom(p.full);
       const itens = itensBomExplodidos(p.full);

@@ -425,7 +425,7 @@ function BaseCard({
     <Panel
       titulo={nome}
       subtitulo={descricao}
-      fonte={id === "margens_descontos" ? 'Planilhas de margens e tetos de desconto enviadas nesta aba. "Propagada" indica que a coluna "Margem (%)" atualizou a margem e a coluna de desconto máximo atualizou o teto de desconto de cada produto na Precificação.' : `Arquivos de origem da base ${nome}, enviados nesta aba. "Propagada" indica que o arquivo atualizou os dados da aba ${nome}.`}
+      fonte={id === "margens_descontos" ? 'Planilhas de margens e tetos de desconto enviadas nesta aba. "Propagada" indica que a coluna "Margem (%)" atualizou a margem, a coluna de desconto máximo atualizou o teto de desconto na Precificação e a coluna "TipoDeVenda" atualizou o tipo de venda na aba Produtos.' : `Arquivos de origem da base ${nome}, enviados nesta aba. "Propagada" indica que o arquivo atualizou os dados da aba ${nome}.`}
       acoes={
         <Button size="sm" disabled={bloqueado} onClick={() => input.current?.click()}>
           {enviando ? <Loader2 className="animate-spin" /> : <Upload />}
@@ -461,7 +461,7 @@ function BaseCard({
           sobre ? "border-primary bg-primary/5 text-foreground" : "border-border",
         )}
       >
-        Arraste arquivos para cá ou use "Upload arquivo" · até 50 MB cada · {id === "margens_descontos" ? "o envio atualiza margens e tetos na Precificação" : "o envio atualiza a aba desta base"}
+        Arraste arquivos para cá ou use "Upload arquivo" · até 50 MB cada · {id === "margens_descontos" ? "o envio atualiza margens, tetos e tipo de venda dos produtos" : "o envio atualiza a aba desta base"}
       </div>
 
       {carregando ? (

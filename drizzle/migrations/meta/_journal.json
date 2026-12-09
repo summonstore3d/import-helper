@@ -92,6 +92,13 @@
       "when": 1796820620671,
       "tag": "0012_proteger_premissas_precificacao",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796825713543,
+      "tag": "0013_proteger_tipos_venda",
+      "breakpoints": true
     }
   ]
 }

@@ -9,7 +9,6 @@ import {
 import { basesVivas } from "@/data/bases-vivas";
 import { explodirBom } from "./explosao-bom";
 import { isNum } from "./format";
-import tipoVenda from "@/data/tipo-venda.json";
 import type { BaseIndustrial } from "./custos-industriais";
 import {
   custearItem,
@@ -287,7 +286,7 @@ export function precoRapido(
 }
 
 export function cenarioSugerido(produto: string): Cenario {
-  const cadastrado = (tipoVenda as Record<string, Cenario>)[(produto.split(" - ")[0] ?? "").trim()];
+  const cadastrado = basesVivas().tiposVenda[(produto.split(" - ")[0] ?? "").trim()];
   if (cadastrado) return cadastrado;
   const categoria = categoriaDoProduto(produto);
   const reduzida = basesVivas().impostos.cenarios.find((c) => c.nome === "VENDA COM BASE REDUZIDA");
