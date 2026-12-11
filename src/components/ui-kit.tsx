@@ -139,14 +139,20 @@ export function Th({
   className,
   align = "left",
   fonte,
+  colSpan,
+  rowSpan,
 }: {
   children?: ReactNode;
   className?: string;
   align?: "left" | "right" | "center";
   fonte?: string;
+  colSpan?: number;
+  rowSpan?: number;
 }) {
   return (
     <th
+      colSpan={colSpan}
+      rowSpan={rowSpan}
       className={cn(
         "sticky top-0 z-10 whitespace-nowrap bg-table-head px-3 py-2 text-[11px] font-semibold tracking-wider text-table-head-foreground uppercase",
         align === "right" && "text-right",

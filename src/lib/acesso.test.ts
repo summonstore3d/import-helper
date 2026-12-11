@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { podeEditar, podeVer } from "./acesso";
+import { podeEditar, podeVer, proximaPermissao } from "./acesso";
 
 describe("permissões por função", () => {
+  it("desmarcar Editar mantém Visualizar", () => {
+    expect(proximaPermissao(true, true, "editar", false)).toEqual({ visualizar: true, editar: false });
+  });
+
+  it("marcar Editar também marca Visualizar", () => {
+    expect(proximaPermissao(false, false, "editar", true)).toEqual({ visualizar: true, editar: true });
+  });
+
+  it("desmarcar Visualizar remove a edição", () => {
+    expect(proximaPermissao(true, true, "visualizar", false)).toEqual({ visualizar: false, editar: false });
+  });
   it("visualizar não depende da permissão de editar", () => {
     const visualizar = new Set(["/premissas"]);
     expect(podeVer("vendedor", visualizar, "/premissas")).toBe(true);

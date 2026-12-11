@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { CopyCheck, LoaderCircle, RotateCcw, Save } from "lucide-react";
+import { useEdicao } from "@/lib/acesso";
 import { toast } from "sonner";
 import { categoriaDoProduto } from "@/data";
 import { capacidadeValida, comissaoDaFamilia, descontoDaFamilia, margemDaFamilia, percentualValido, TIPOS_VENDA, tipoVendaDaFamilia, tipoVendaValido, type Premissas, familiasAlteradas } from "@/lib/premissas";
@@ -58,6 +59,7 @@ function CampoPct({ rotulo, valor, aoMudar, desabilitado, id, teto, centro }: { 
 }
 
 function PremissasPrecificacao() {
+  const podeEditar = useEdicao("/premissas");
   const { premissas, salvarPremissas, catalogo, margemProduto, sincronizando, autenticado, bases, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, planilhaDespesas } = usePrototype();
 
   const familias = useMemo(() => {
@@ -121,7 +123,7 @@ function PremissasPrecificacao() {
   const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto) && capacidadeValida(novas.custoPintura) && capacidadeValida(novas.faturamentoTonial12Meses)
     && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao) && (f.desconto === undefined || tetoValido(f.desconto)));
   const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
-  const bloqueado = sincronizando || salvando;
+  const bloqueado = sincronizando || salvando || !podeEditar;
   const despesaRateio = despesaUtilizadaRateio(planilhaDespesas);
   const gastoMedioTotal = percentualGastoMedioTotal(planilhaDespesas);
   const custoM3 = custoM3Calculado(despesaRateio, novas.capacidadeM3);

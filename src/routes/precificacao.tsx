@@ -30,7 +30,7 @@ import { buscarSimilares } from "@/lib/busca-similar";
 import { money, moneyPreciso, pct, qtd } from "@/lib/format";
 import { calcularPreco, parametrosPadrao, type Cenario } from "@/lib/pricing";
 import { usePrototype } from "@/state/prototype";
-import { useAcesso } from "@/lib/acesso";
+import { podeEditar, useAcesso } from "@/lib/acesso";
 import { mostraDetalhesPrecificacao, mostraMateriaisVendedor } from "@/lib/visao-precificacao";
 import { volumeConcreto } from "@/lib/volume-concreto";
 import { exportarPrecificacaoExcel, type LinhaMemoriaExport } from "@/lib/planilha-precificacao";
@@ -85,6 +85,7 @@ function Precificacao() {
     catalogo,
   } = usePrototype();
   const acesso = useAcesso();
+  const edicaoLiberada = podeEditar(acesso.nivel, acesso.editar, "/precificacao");
   const [visaoVendedor, setVisaoVendedor] = useState(false);
   // Custos, encargos, condições comerciais e memória de cálculo: somente gerente e admin.
   const veDetalhes = mostraDetalhesPrecificacao(acesso.nivel, visaoVendedor);
@@ -293,7 +294,7 @@ function Precificacao() {
             <Button
               type="button"
               onClick={salvar}
-              disabled={preco === null || !autenticado}
+              disabled={preco === null || !autenticado || !edicaoLiberada}
               title={autenticado ? "Salvar simulação" : "Entre para salvar"}
               className="bg-green text-green-foreground hover:bg-green/90"
             >
@@ -499,7 +500,7 @@ function Precificacao() {
 
           {veDetalhes ? (
           <section aria-label="Condições comerciais" aria-busy={salvandoParametros}>
-            <fieldset disabled={salvandoParametros || sincronizando} className="min-w-0">
+            <fieldset disabled={salvandoParametros || sincronizando || !edicaoLiberada} className="min-w-0">
             <p className="mb-2 text-xs font-bold text-muted-foreground uppercase">Parâmetros do produto · editáveis</p>
             <div className="grid gap-2.5 sm:grid-cols-3">
               {[
@@ -521,7 +522,7 @@ function Precificacao() {
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">Margem cadastrada: {pct(margemSalva / 100, 2)} · teto cadastrado: {pct(teto, 2)} · comissão e inadimplência vêm de Premissas Precificação</p>
-              <Button type="button" size="sm" onClick={salvarParametros} disabled={!autenticado || (!margemMudou && !tetoMudou) || !margemValida(margem / 100) || !tetoValido(tetoRascunho / 100)}>
+              <Button type="button" size="sm" onClick={salvarParametros} disabled={!autenticado || !edicaoLiberada || (!margemMudou && !tetoMudou) || !margemValida(margem / 100) || !tetoValido(tetoRascunho / 100)}>
                 {salvandoParametros ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} Salvar parâmetros
               </Button>
             </div>

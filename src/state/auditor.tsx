@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { categoriaDoProduto } from "@/data";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { useAcesso } from "@/lib/acesso";
+import { podeEditar, useAcesso } from "@/lib/acesso";
 import { aneisDaEstrutura } from "@/lib/anel-junta";
 import {
   acrescentarExecucao,
@@ -66,6 +66,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
   const proto = usePrototype();
   const acesso = useAcesso();
   const audita = acesso.nivel === "admin" || acesso.nivel === "gerente";
+  const edita = audita && podeEditar(acesso.nivel, acesso.editar, "/auditor");
   const [config, setConfig] = useState<Config>(CONFIG_PADRAO);
   const [referencia, setReferencia] = useState<Referencia | null>(null);
   const [historico, setHistorico] = useState<Execucao[]>([]);
@@ -153,7 +154,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
   // Registra a execução quando o resultado muda depois de uma alteração.
   const { registrarAuditoria, usuario, gravacao } = proto;
   useEffect(() => {
-    if (!relatorio || gravacao.estado === "salvando" || relatorio.assinatura === assinaturaGravada.current) return;
+    if (!edita || !relatorio || gravacao.estado === "salvando" || relatorio.assinatura === assinaturaGravada.current) return;
     const espera = setTimeout(async () => {
       const { data } = await supabase.from("system_state").select("payload").eq("domain", DOMINIO.ultima).maybeSingle();
       const remota = lerUltima(data?.payload);
@@ -172,7 +173,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
       registrarAuditoria({ modulo: "Auditor", registro: "Relatório de consistência", campo: "Status", valorAnterior: anterior ? texto(anterior) : "—", valorNovo: texto(execucao), motivo: "Execução automática após alteração" });
     }, 2500);
     return () => clearTimeout(espera);
-  }, [relatorio, gravacao.estado, usuario, registrarAuditoria]);
+  }, [edita, relatorio, gravacao.estado, usuario, registrarAuditoria]);
 
   // Ciclo manual: o pedido só é atendido depois que os dados relidos chegaram ao relatório.
   const [pedidoManual, setPedidoManual] = useState(0);
@@ -181,7 +182,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
   const [auditando, setAuditando] = useState(false);
 
   const auditarAgora = useCallback(async () => {
-    if (!audita || aoConcluir.current) return null;
+    if (!edita || aoConcluir.current) return null;
     setAuditando(true);
     setErro(null);
     const resultado = new Promise<Execucao | null>((resolve) => { aoConcluir.current = resolve; });
@@ -189,7 +190,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     await carregarEstado();
     setPedidoManual((n) => n + 1);
     return resultado;
-  }, [audita, recarregar, carregarEstado]);
+  }, [edita, recarregar, carregarEstado]);
 
   useEffect(() => {
     if (pedidoManual === pedidoAtendido.current || !relatorio || gravacao.estado === "salvando") return;
@@ -215,27 +216,28 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
   }, [pedidoManual, relatorio, gravacao.estado, usuario, registrarAuditoria]);
 
   const salvarConfig = useCallback(async (nova: Config) => {
+    if (!edita) return;
     const antes = config;
     setConfig(nova);
     const falha = await gravar(DOMINIO.config, nova);
     setErro(falha);
     if (falha) setConfig(antes);
     else registrarAuditoria({ modulo: "Auditor", registro: "Diretrizes", campo: "Critérios e parâmetros", valorAnterior: "Configuração anterior", valorNovo: "Atualizada", motivo: "Ajuste das diretrizes do auditor" });
-  }, [config, registrarAuditoria]);
+  }, [edita, config, registrarAuditoria]);
 
   const aprovarReferencia = useCallback(async () => {
-    if (!entrada) return;
+    if (!edita || !entrada) return;
     const nova = gerarReferencia(entrada, usuario);
     const falha = await gravar(DOMINIO.referencia, nova);
     setErro(falha);
     if (falha) return;
     setReferencia(nova);
     registrarAuditoria({ modulo: "Auditor", registro: "Referência", campo: "Aprovação", valorAnterior: referencia?.em ?? "—", valorNovo: nova.em, motivo: "Números atuais aprovados como referência" });
-  }, [entrada, usuario, referencia, registrarAuditoria]);
+  }, [edita, entrada, usuario, referencia, registrarAuditoria]);
 
   // Relê a lista gravada antes de alterar, para não apagar a pendência de outra sessão.
   const mudarPendencias = useCallback(async (mudar: (atual: Pendencia[]) => Pendencia[], log: (atual: Pendencia[]) => { registro: string; campo: string; valorAnterior: string; valorNovo: string }) => {
-    if (!audita) return "Só Administrador e Gerente alteram as pendências.";
+    if (!edita) return "Seu nível não pode editar o Auditor.";
     const { data, error } = await supabase.from("system_state").select("payload").eq("domain", DOMINIO_PENDENCIAS).maybeSingle();
     if (error) return "Não foi possível ler as pendências. Tente novamente.";
     const atual = lerPendencias(data?.payload);
@@ -245,7 +247,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     setPendencias(nova);
     await registrarAuditoria({ modulo: "Auditor", ...log(atual), motivo: "Pendências do Auditor" });
     return null;
-  }, [audita, registrarAuditoria]);
+  }, [edita, registrarAuditoria]);
 
   const adicionarPendencia = useCallback((titulo: string, detalhe: string) => {
     const nova: Pendencia = { id: crypto.randomUUID(), titulo: titulo.trim(), detalhe: detalhe.trim(), criadaEm: new Date().toISOString(), criadaPor: usuario };
@@ -266,7 +268,7 @@ export function AuditorProvider({ children }: { children: ReactNode }) {
     (atual) => ({ registro: atual.find((x) => x.id === id)?.titulo ?? id, campo: "Pendência", valorAnterior: "Registrada", valorNovo: "Excluída" }),
   ), [mudarPendencias]);
 
-  const value = useMemo<Ctx>(() => ({ relatorio, config, referencia, historico, podeEditar: audita, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando, pendencias, adicionarPendencia, alternarPendencia, excluirPendencia }), [relatorio, config, referencia, historico, audita, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando, pendencias, adicionarPendencia, alternarPendencia, excluirPendencia]);
+  const value = useMemo<Ctx>(() => ({ relatorio, config, referencia, historico, podeEditar: edita, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando, pendencias, adicionarPendencia, alternarPendencia, excluirPendencia }), [relatorio, config, referencia, historico, edita, erro, salvarConfig, aprovarReferencia, auditarAgora, auditando, pendencias, adicionarPendencia, alternarPendencia, excluirPendencia]);
   return <AuditorContext.Provider value={value}>{children}</AuditorContext.Provider>;
 }
 

@@ -98,7 +98,7 @@ function Auditor() {
         <div className="ml-auto flex flex-col items-end gap-1">
           <button
             type="button"
-            disabled={auditando}
+            disabled={auditando || !podeEditar}
             onClick={async () => {
               const e = await auditarAgora();
               if (e) toast.success(`Auditoria concluída: ${e.status} (${e.falhas} falhas, ${e.alertas} alertas).`);
@@ -155,7 +155,7 @@ function Auditor() {
             acoes={
               <button
                 type="button"
-                disabled={aprovando}
+                disabled={aprovando || !podeEditar}
                 onClick={async () => { setAprovando(true); await aprovarReferencia(); setAprovando(false); }}
                 className="h-9 rounded-sm bg-navy px-3 text-sm font-semibold text-navy-foreground hover:bg-navy-deep disabled:opacity-60"
               >
@@ -237,7 +237,7 @@ function Auditor() {
       {aba === "diretrizes" ? (
         <>
           <Panel className="mt-4" titulo="Parâmetros" fonte="Limites usados pelos critérios. Valem para todos os usuários assim que são salvos." subtitulo="Altere o valor e saia do campo para salvar">
-            <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+            <fieldset disabled={!podeEditar} className="grid gap-x-6 gap-y-4 md:grid-cols-2">
               {PARAMETROS_INFO.map((info) => (
                 <CampoParametro
                   key={`${info.chave}-${parametros[info.chave]}`}
@@ -246,7 +246,7 @@ function Auditor() {
                   onSalvar={(v) => void salvarConfig({ ...config, parametros: { ...config.parametros, [info.chave]: v } })}
                 />
               ))}
-            </div>
+            </fieldset>
           </Panel>
           {AREAS.map((area) => (
             <Panel key={area} className="mt-4" titulo={area} fonte="Desligue um critério para que o auditor deixe de conferi-lo.">
@@ -258,6 +258,7 @@ function Auditor() {
                       <button
                         type="button"
                         role="switch"
+                        disabled={!podeEditar}
                         aria-checked={ativo}
                         aria-label={c.nome}
                         onClick={() => void salvarConfig({ ...config, criterios: { ...config.criterios, [c.id]: { ativo: !ativo } } })}

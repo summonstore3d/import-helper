@@ -15,7 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useAcesso } from "@/lib/acesso";
+import { podeEditar, useAcesso } from "@/lib/acesso";
 import { usePrototype } from "@/state/prototype";
 import { useAuditor } from "@/state/auditor";
 import { insumosTravados } from "@/lib/pendencias";
@@ -68,6 +68,7 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyl
 
 function Fontes() {
   const acesso = useAcesso();
+  const edicaoLiberada = podeEditar(acesso.nivel, acesso.editar, "/fontes");
   const { registrarAuditoria, usuario, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, itensBomExplodidos, listaInsumos, catalogo: produtos, propagarPlanilhaDespesas } = usePrototype();
   const { pendencias } = useAuditor();
   const [propagando, setPropagando] = useState<string | null>(null);
@@ -76,7 +77,7 @@ function Fontes() {
   const [enviando, setEnviando] = useState<CategoriaFonte | null>(null);
   const [excluirAlvo, setExcluirAlvo] = useState<Arquivo | null>(null);
   const [excluindo, setExcluindo] = useState(false);
-  const ehAdmin = acesso.nivel === "admin";
+  const ehAdmin = acesso.nivel === "admin" && edicaoLiberada;
 
   const carregar = useCallback(async () => {
     const { data, error } = await supabase
@@ -175,6 +176,7 @@ function Fontes() {
 
   /** Aplica o arquivo e grava no histórico se ele foi propagado ou só arquivado. */
   async function propagar(alvo: { id: string; categoria: string; nome_arquivo: string }, conteudo: Blob) {
+    if (!edicaoLiberada) return;
     setPropagando(alvo.id);
     const r = await aplicar(alvo.categoria, alvo.nome_arquivo, conteudo);
     await supabase
@@ -197,6 +199,7 @@ function Fontes() {
   }
 
   async function enviar(categoria: CategoriaFonte, lista: File[]) {
+    if (!edicaoLiberada) return;
     if (lista.length === 0) return;
     const nomeBase = BASES_FONTE.find((c) => c.categorias.some((id) => id === categoria))?.nome ?? categoria;
     setEnviando(categoria);
@@ -323,7 +326,7 @@ function Fontes() {
             arquivos={arquivos.filter((a) => c.categorias.some((id) => id === a.categoria))}
             carregando={carregando}
             enviando={enviando === c.id}
-            bloqueado={enviando !== null || propagando !== null}
+            bloqueado={!edicaoLiberada || enviando !== null || propagando !== null}
             propagando={propagando}
             onPropagar={(a) => void propagarGuardado(a)}
             podeExcluir={ehAdmin}

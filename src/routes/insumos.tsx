@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEdicao } from "@/lib/acesso";
 import { useMemo, useRef, useState } from "react";
 import { Download, Pencil, Plus, Search, SlidersHorizontal, Upload } from "lucide-react";
 import { bom } from "@/data";
@@ -57,7 +58,8 @@ type Formulario = {
 };
 
 function Insumos() {
-  const { listaInsumos, salvarInsumo, importarInsumos, autenticado, catalogo, linhasBom, itensBomExplodidos } = usePrototype();
+  const { listaInsumos, salvarInsumo, importarInsumos, catalogo, linhasBom, itensBomExplodidos } = usePrototype();
+  const autenticado = useEdicao("/insumos");
   const inputRef = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [busca, setBusca] = useState("");
@@ -236,7 +238,7 @@ function Insumos() {
           titulo={form.fullOriginal ? "Editar insumo" : "Novo insumo"}
           subtitulo="Código, descrição e CMC Omie alimentam o custeio das estruturas"
         >
-          <div className="grid gap-3 sm:grid-cols-3">
+          <fieldset disabled={!autenticado} className="grid gap-3 sm:grid-cols-3">
             <label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Código
               <input
@@ -263,11 +265,12 @@ function Insumos() {
                 className="mt-1 h-8 w-full rounded-sm border border-input bg-background px-2 text-sm font-normal text-foreground normal-case outline-none focus:border-ring"
               />
             </label>
-          </div>
+          </fieldset>
           <div className="mt-3 flex gap-2">
             <button
               type="button"
               onClick={enviar}
+              disabled={!autenticado}
               className="h-8 rounded-sm bg-primary px-3 text-sm font-semibold text-primary-foreground"
             >
               Salvar
@@ -377,6 +380,7 @@ function Insumos() {
                   <Td align="right">
                     <button
                       type="button"
+                      disabled={!autenticado}
                       onClick={() =>
                         setForm({
                           fullOriginal: l.full,

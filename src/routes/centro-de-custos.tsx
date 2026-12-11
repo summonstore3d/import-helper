@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEdicao } from "@/lib/acesso";
 import { useState } from "react";
 import { isNum, money, pct, qtd, REF_INCONSISTENTE } from "@/lib/format";
 import { KPI, PageHeader, Panel, RealTag, Td, Th } from "@/components/ui-kit";
@@ -32,7 +33,8 @@ function valor(v: number | string | null, tipo: "money" | "pct" | "num") {
 }
 
 function CentroDeCustos() {
-  const { centroCustos, guiaCdc, baseIndustrial, setoresCalculados, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, autenticado } = usePrototype();
+  const { centroCustos, guiaCdc, baseIndustrial, setoresCalculados, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra } = usePrototype();
+  const autenticado = useEdicao("/centro-de-custos");
   const [aba, setAba] = useState<"setores" | "roteiro" | "guia">("setores");
   const [buscaRoteiro, setBuscaRoteiro] = useState("");
   // O índice original é mantido porque a edição grava pela posição da linha no roteiro.

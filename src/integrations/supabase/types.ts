@@ -142,15 +142,18 @@ export type Database = {
       }
       role_permissions: {
         Row: {
+          can_edit: boolean
           role: Database["public"]["Enums"]["app_role"]
           tab: string
         }
         ComputedFields: never
         Insert: {
+          can_edit?: boolean
           role: Database["public"]["Enums"]["app_role"]
           tab: string
         }
         Update: {
+          can_edit?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           tab?: string
         }
@@ -211,6 +214,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_edit_tab: { Args: { _tab: string }; Returns: boolean }
       ensure_my_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
@@ -221,6 +225,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      set_role_permission: {
+        Args: {
+          _edit: boolean
+          _role: Database["public"]["Enums"]["app_role"]
+          _tab: string
+          _view: boolean
+        }
+        Returns: undefined
       }
     }
     Enums: {

@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Eye, EyeOff, KeyRound, RefreshCw, Trash2, UserPlus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 import { ABAS } from "@/components/AppShell";
-import { NIVEIS, useAcesso, type Nivel } from "@/lib/acesso";
+import { NIVEIS, proximaPermissao, useAcesso, type Nivel } from "@/lib/acesso";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -223,6 +224,8 @@ function RenegociacaoSenha({
 function Acessos() {
   const acesso = useAcesso();
   const [perms, setPerms] = useState<Set<string>>(new Set());
+  const [edicoes, setEdicoes] = useState<Set<string>>(new Set());
+  const [salvandoPermissao, setSalvandoPermissao] = useState(false);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [meuId, setMeuId] = useState<string | null>(null);
   const [formAberto, setFormAberto] = useState(false);
@@ -232,11 +235,12 @@ function Acessos() {
 
   const carregar = useCallback(async () => {
     const [{ data: p }, { data: u }, { data: me }] = await Promise.all([
-      supabase.from("role_permissions").select("role,tab"),
+      supabase.from("role_permissions").select("role,tab,can_edit"),
       supabase.from("user_roles").select("user_id,user_email,role").order("created_at"),
       supabase.auth.getUser(),
     ]);
     setPerms(new Set((p ?? []).map((r) => `${r.role}|${r.tab}`)));
+    setEdicoes(new Set((p ?? []).filter((r) => r.can_edit).map((r) => `${r.role}|${r.tab}`)));
     setUsuarios((u ?? []) as Usuario[]);
     setMeuId(me.user?.id ?? null);
   }, []);
@@ -245,20 +249,23 @@ function Acessos() {
     void carregar();
   }, [carregar]);
 
-  async function alternar(role: Nivel, tab: string) {
+  async function alternar(role: Nivel, tab: string, tipo: "editar" | "visualizar", marcado: boolean) {
+    if (!ehAdmin || salvandoPermissao) return;
     const chave = `${role}|${tab}`;
-    const tem = perms.has(chave);
-    const { error } = tem
-      ? await supabase.from("role_permissions").delete().eq("role", role).eq("tab", tab)
-      : await supabase.from("role_permissions").insert({ role, tab });
+    const { visualizar, editar } = proximaPermissao(perms.has(chave), edicoes.has(chave), tipo, marcado);
+    setSalvandoPermissao(true);
+    const { error } = await supabase.rpc("set_role_permission", { _role: role, _tab: tab, _view: visualizar, _edit: editar });
+    setSalvandoPermissao(false);
     if (error) {
       toast.error("Não foi possível salvar. Só administradores podem alterar acessos.");
       return;
     }
     const novo = new Set(perms);
-    if (tem) novo.delete(chave);
-    else novo.add(chave);
+    const novasEdicoes = new Set(edicoes);
+    if (visualizar) novo.add(chave); else novo.delete(chave);
+    if (editar) novasEdicoes.add(chave); else novasEdicoes.delete(chave);
     setPerms(novo);
+    setEdicoes(novasEdicoes);
     window.dispatchEvent(new Event("acessos-alterados"));
   }
 
@@ -301,7 +308,7 @@ function Acessos() {
     <>
       <PageHeader
         titulo="Níveis de acesso" fonte="Contas e permissões gravadas no sistema; só administradores alteram."
-        descricao="Adicione usuários, marque quais telas cada nível pode ver e ajuste o nível de cada pessoa. Novas contas criadas por aqui já entram com a senha inicial que você definir."
+        descricao="Adicione usuários, defina quais funções cada nível pode visualizar e editar e ajuste o nível de cada pessoa."
       />
       <div className="space-y-6">
         <Panel
@@ -350,6 +357,7 @@ function Acessos() {
                   <Td>
                     <select
                       value={u.role}
+                      disabled={!ehAdmin}
                       onChange={(e) => void mudarNivel(u, e.target.value as Nivel)}
                       className="rounded-sm border border-input bg-background px-2 py-1 text-sm"
                     >
@@ -398,15 +406,24 @@ function Acessos() {
           </table>
         </Panel>
 
-        <Panel titulo="Telas por nível" fonte="Permissões gravadas no sistema: cada marcação define se o nível vê a tela no menu." bodyClassName="p-0">
-          <table className="w-full text-sm">
+        <Panel titulo="Permissões por função" fonte="Permissões gravadas no sistema: Visualizar libera a função no menu; Editar permite salvar alterações, respeitando também as restrições do nível." bodyClassName="p-0">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] table-fixed text-sm">
             <thead>
               <tr>
-                <Th>Tela</Th>
+                <Th rowSpan={2} className="w-[28%]" fonte="Funções disponíveis no menu do sistema.">Função</Th>
                 {NIVEIS.map((n) => (
-                  <Th key={n.id} className="text-center">
+                  <Th key={n.id} colSpan={2} align="center" fonte={`Permissões do nível ${n.nome}, configuradas pelo Administrador.`}>
                     {n.nome}
                   </Th>
+                ))}
+              </tr>
+              <tr>
+                {NIVEIS.map((n) => (
+                  <Fragment key={n.id}>
+                    <Th align="center" fonte="Permite gravar alterações nesta função; exige Visualizar e respeita as restrições do nível.">Editar</Th>
+                    <Th align="center" fonte="Permite acessar esta função e vê-la no menu.">Visualizar</Th>
+                  </Fragment>
                 ))}
               </tr>
             </thead>
@@ -417,22 +434,21 @@ function Acessos() {
                   {NIVEIS.map((n) => {
                     const travado = n.id === "admin" && a.to === "/acessos";
                     return (
-                      <Td key={n.id} className="text-center">
-                        <input
-                          type="checkbox"
-                          aria-label={`${a.label} — ${n.nome}`}
-                          className="size-4 accent-primary"
-                          checked={travado || perms.has(`${n.id}|${a.to}`)}
-                          disabled={travado}
-                          onChange={() => void alternar(n.id, a.to)}
-                        />
-                      </Td>
+                      <Fragment key={n.id}>
+                        <Td align="center">
+                          <Checkbox aria-label={`Editar ${a.label} — ${n.nome}`} checked={travado || edicoes.has(`${n.id}|${a.to}`)} disabled={travado || !ehAdmin || salvandoPermissao} onCheckedChange={(v) => void alternar(n.id, a.to, "editar", v === true)} />
+                        </Td>
+                        <Td align="center">
+                          <Checkbox aria-label={`Visualizar ${a.label} — ${n.nome}`} checked={travado || perms.has(`${n.id}|${a.to}`)} disabled={travado || !ehAdmin || salvandoPermissao} onCheckedChange={(v) => void alternar(n.id, a.to, "visualizar", v === true)} />
+                        </Td>
+                      </Fragment>
                     );
                   })}
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         </Panel>
       </div>
 

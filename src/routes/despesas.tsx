@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEdicao } from "@/lib/acesso";
 import { useMemo, useState } from "react";
 import { Truck } from "lucide-react";
 import { isNum, money, pct } from "@/lib/format";
@@ -38,9 +39,9 @@ function Despesas() {
     definirMetodoDespesas,
     despesasPercentual,
     atualizarDespesa,
-    autenticado,
     sincronizando,
   } = usePrototype();
+  const autenticado = useEdicao("/despesas");
   const [abaOrigem, setAbaOrigem] = useState(0);
   const origem = planilhaDespesas?.abas[abaOrigem] ?? planilhaDespesas?.abas[0];
   const percentualGastoRateio = percentualGastoMedioTotal(planilhaDespesas);

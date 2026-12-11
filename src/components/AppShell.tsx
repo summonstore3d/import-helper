@@ -24,7 +24,7 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { AuthPanel } from "@/components/AuthPanel";
 import { SaveStatus } from "@/components/SaveStatus";
-import { NIVEIS, podeVer, useAcesso } from "@/lib/acesso";
+import { NIVEIS, podeEditar, podeVer, ROTAS_LIVRES, useAcesso } from "@/lib/acesso";
 import { useAuditor } from "@/state/auditor";
 
 const nav = [
@@ -166,7 +166,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
         <main className="min-w-0 flex-1 px-4 py-6 lg:px-6">
           {liberado ? (
-            children
+            <>
+              {acesso.logado && !acesso.carregando && !ROTAS_LIVRES.includes(pathname) && !podeEditar(acesso.nivel, acesso.editar, pathname) ? (
+                <p role="status" className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm text-muted-foreground"><Lock className="size-4 shrink-0" />Modo consulta — seu nível pode visualizar esta função, mas não salvar alterações.</p>
+              ) : null}
+              {children}
+            </>
           ) : (
             <div className="mx-auto mt-16 max-w-md rounded-md border border-border bg-card p-6 text-center shadow-panel">
               <Lock className="mx-auto size-8 text-muted-foreground" />
