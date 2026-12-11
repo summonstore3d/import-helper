@@ -17,7 +17,7 @@ describe("premissas de precificação", () => {
 
   it("ignora valores inválidos gravados", () => {
     const p = lerPremissas({ perdaMp: 2, inadimplencia: "x", familias: { TUBO: { margem: 0.3, comissao: -1 }, ANEL: { margem: 5 } } });
-    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, custoPintura: 0, inadimplencia: 0.01, familias: { TUBO: { margem: 0.3 } } });
+    expect(p).toEqual({ perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, custoPintura: 0, inadimplencia: 0.01, faturamentoTonial12Meses: 0, familias: { TUBO: { margem: 0.3 } } });
   });
 
   it("comissão vem da família do produto e a inadimplência é a mesma para todos", () => {
@@ -125,6 +125,22 @@ describe("fator de água/cimento e densidade do concreto adensado", () => {
       { registro: "Premissas fabris", campo: "Fator de água/cimento", valorAnterior: "0", valorNovo: "0.45" },
       { registro: "Premissas fabris", campo: "Densidade do concreto adensado (kg/m³)", valorAnterior: "0 kg/m³", valorNovo: "2400 kg/m³" },
     ]);
+  });
+});
+
+describe("faturamento Tonial dos últimos 12 meses", () => {
+  it("começa em zero, lê o valor em reais e ignora valores inválidos", () => {
+    expect(lerDesc({}).faturamentoTonial12Meses).toBe(0);
+    expect(lerDesc({ faturamentoTonial12Meses: 1250000.75 }).faturamentoTonial12Meses).toBe(1250000.75);
+    expect(lerDesc({ faturamentoTonial12Meses: -1 }).faturamentoTonial12Meses).toBe(0);
+    expect(lerDesc({ faturamentoTonial12Meses: "1250000" }).faturamentoTonial12Meses).toBe(0);
+  });
+
+  it("registra a alteração sem incluir o faturamento nas premissas do preço", () => {
+    const antes = lerDesc({});
+    const depois = lerDesc({ faturamentoTonial12Meses: 1250000.75 });
+    expect(alteracoesDesc(antes, depois)).toEqual([{ registro: "Premissas comerciais", campo: "Faturamento Tonial — últimos 12 meses", valorAnterior: "R$ 0.00", valorNovo: "R$ 1250000.75" }]);
+    expect(premissasDoProduto(depois, TUBO)).not.toHaveProperty("faturamentoTonial12Meses");
   });
 });
 

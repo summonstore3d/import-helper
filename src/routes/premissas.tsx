@@ -18,9 +18,9 @@ export const Route = createFileRoute("/premissas")({
   head: () => ({
     meta: [
       { title: "Premissas Precificação — D'AGOSTINI" },
-      { name: "description", content: "Premissas fabris e comerciais do preço: perda de matéria-prima, margem, comissão e tipo de venda por família e inadimplência." },
+      { name: "description", content: "Premissas fabris e comerciais: perda de matéria-prima, margem, comissão, inadimplência e faturamento Tonial dos últimos 12 meses." },
       { property: "og:title", content: "Premissas Precificação — D'AGOSTINI" },
-      { property: "og:description", content: "Perda de matéria-prima, margem e comissão por família e inadimplência única." },
+      { property: "og:description", content: "Premissas do preço e faturamento Tonial dos últimos 12 meses como referência comercial." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/premissas")({
 });
 
 /** Rascunho em percentuais digitados (ex.: "25"), convertido em fração só ao salvar. */
-type Rascunho = { perdaMp: string; naoQualidade: string; capacidadeM3: string; fatorAguaCimento: string; densidadeConcreto: string; custoPintura: string; inadimplencia: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string; desconto: string }> };
+type Rascunho = { perdaMp: string; naoQualidade: string; capacidadeM3: string; fatorAguaCimento: string; densidadeConcreto: string; custoPintura: string; inadimplencia: string; faturamentoTonial12Meses: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string; desconto: string }> };
 
 const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
 const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
@@ -89,6 +89,7 @@ function PremissasPrecificacao() {
     densidadeConcreto: String(premissas.densidadeConcreto),
     custoPintura: String(premissas.custoPintura),
     inadimplencia: emTexto(premissas.inadimplencia),
+    faturamentoTonial12Meses: String(premissas.faturamentoTonial12Meses),
     familias: Object.fromEntries(familias.map((f) => [f.nome, { margem: emTexto(margemDaFamilia(premissas, f.nome)), comissao: emTexto(comissaoDaFamilia(premissas, f.nome)), tipoVenda: tipoVendaDaFamilia(premissas, f.nome) ?? f.tipoDosProdutos ?? "", desconto: emTexto(f.desconto) }])),
   });
   const [editado, setEditado] = useState<Rascunho | null>(null);
@@ -107,6 +108,7 @@ function PremissasPrecificacao() {
     densidadeConcreto: rascunho.densidadeConcreto.trim() === "" ? Number.NaN : Number(rascunho.densidadeConcreto.replace(",", ".")),
     custoPintura: rascunho.custoPintura.trim() === "" ? Number.NaN : Number(rascunho.custoPintura.replace(",", ".")),
     inadimplencia: emFracao(rascunho.inadimplencia),
+    faturamentoTonial12Meses: rascunho.faturamentoTonial12Meses.trim() === "" ? Number.NaN : Number(rascunho.faturamentoTonial12Meses.replace(",", ".")),
     familias: Object.fromEntries(Object.entries(rascunho.familias).map(([nome, f]) => {
       // Só grava o tipo de venda que alguém escolheu; o que apenas repete o cadastro dos produtos não vira premissa.
       const gravar = tipoVendaValido(f.tipoVenda) && (tipoVendaDaFamilia(premissas, nome) !== undefined || f.tipoVenda !== familias.find((x) => x.nome === nome)?.tipoDosProdutos);
@@ -116,7 +118,7 @@ function PremissasPrecificacao() {
       return [nome, { margem: emFracao(f.margem), comissao: emFracao(f.comissao), ...(gravar ? { tipoVenda: f.tipoVenda as Cenario } : {}), ...(gravarDesconto ? { desconto } : {}) }];
     })),
   };
-  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto) && capacidadeValida(novas.custoPintura)
+  const valido = percentualValido(novas.perdaMp) && percentualValido(novas.naoQualidade) && percentualValido(novas.inadimplencia) && capacidadeValida(novas.capacidadeM3) && capacidadeValida(novas.fatorAguaCimento) && capacidadeValida(novas.densidadeConcreto) && capacidadeValida(novas.custoPintura) && capacidadeValida(novas.faturamentoTonial12Meses)
     && Object.values(novas.familias).every((f) => percentualValido(f.margem) && percentualValido(f.comissao) && (f.desconto === undefined || tetoValido(f.desconto)));
   const alterado = editado !== null && JSON.stringify(editado) !== JSON.stringify(doSalvo());
   const bloqueado = sincronizando || salvando;
@@ -200,8 +202,8 @@ function PremissasPrecificacao() {
       </AlertDialog>
       <PageHeader
         titulo="Premissas Precificação"
-        fonte="Premissas definidas aqui por Administrador e Gerente; valem para todos os produtos e entram no preço da aba Precificação. Cada alteração fica em Logs e Controle."
-        descricao="Premissas fabris e comerciais que entram no preço de todos os produtos. A margem também pode ser ajustada produto a produto na aba Precificação."
+        fonte="Premissas definidas aqui por Administrador e Gerente; as premissas de preço valem para todos os produtos, e o faturamento Tonial é apenas informativo. Cada alteração fica em Logs e Controle."
+        descricao="Premissas fabris e comerciais do preço de todos os produtos, mais o faturamento Tonial dos últimos 12 meses como referência. A margem também pode ser ajustada produto a produto na aba Precificação."
         acoes={
           <>
             <Button type="button" variant="outline" size="sm" onClick={() => setEditado(null)} disabled={!alterado || bloqueado}>
@@ -254,7 +256,7 @@ function PremissasPrecificacao() {
           <CampoReferencia id="densidade-concreto" titulo="Densidade do concreto adensado" descricao="Peso de um metro cúbico de concreto depois de adensado (por exemplo, 2400). Fica registrada como referência e não altera o preço." rotulo="Densidade do concreto adensado (kg/m³)" unidade="kg/m³" passo="1" valor={rascunho.densidadeConcreto} valido={capacidadeValida(novas.densidadeConcreto)} aoMudar={(v) => mudar({ densidadeConcreto: v })} desabilitado={bloqueado} />
         </Panel>
 
-        <Panel titulo="Premissas comerciais" subtitulo="Inadimplência única; margem, desconto, comissão e tipo de venda por família" fonte="Percentuais informados nesta aba; a família de cada produto é a mesma da aba Produtos." bodyClassName="p-0">
+        <Panel titulo="Premissas comerciais" subtitulo="Faturamento Tonial e inadimplência únicos; margem, desconto, comissão e tipo de venda por família" fonte="Valores informados nesta aba; o faturamento Tonial dos últimos 12 meses é apenas uma referência e não entra no preço. A família de cada produto é a mesma da aba Produtos." bodyClassName="p-0">
           <label htmlFor="inadimplencia" className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-foreground">Inadimplência</span>
@@ -262,6 +264,19 @@ function PremissasPrecificacao() {
             </span>
             <CampoPct id="inadimplencia" rotulo="Inadimplência (%)" valor={rascunho.inadimplencia} aoMudar={(v) => mudar({ inadimplencia: v })} desabilitado={bloqueado} />
           </label>
+          <CampoReferencia
+            id="faturamento-tonial-12-meses"
+            titulo="Faturamento Tonial — últimos 12 meses"
+            descricao="Total faturado pela Tonial nos últimos 12 meses. Valor apenas informativo: não altera o preço dos produtos."
+            rotulo="Faturamento Tonial últimos 12 meses (R$)"
+            unidade="R$"
+            passo="0.01"
+            valor={rascunho.faturamentoTonial12Meses}
+            valido={capacidadeValida(novas.faturamentoTonial12Meses)}
+            aoMudar={(v) => mudar({ faturamentoTonial12Meses: v })}
+            desabilitado={bloqueado}
+            className="border-b border-border p-4"
+          />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -347,9 +362,9 @@ function PremissasPrecificacao() {
   );
 }
 
-function CampoReferencia({ id, titulo, descricao, rotulo, unidade, passo, valor, valido, aoMudar, desabilitado }: { id: string; titulo: string; descricao: string; rotulo: string; unidade: string; passo: string; valor: string; valido: boolean; aoMudar: (v: string) => void; desabilitado: boolean }) {
+function CampoReferencia({ id, titulo, descricao, rotulo, unidade, passo, valor, valido, aoMudar, desabilitado, className }: { id: string; titulo: string; descricao: string; rotulo: string; unidade: string; passo: string; valor: string; valido: boolean; aoMudar: (v: string) => void; desabilitado: boolean; className?: string }) {
   return (
-    <label htmlFor={id} className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+    <label htmlFor={id} className={`flex flex-wrap items-center justify-between gap-3 ${className ?? "mt-4 border-t border-border pt-4"}`}>
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-foreground">{titulo}</span>
         <span className="block text-xs text-muted-foreground">{descricao}</span>

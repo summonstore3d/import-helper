@@ -34,6 +34,8 @@ export type Premissas = {
   custoPintura: number;
   /** Inadimplência única, para todos os produtos. */
   inadimplencia: number;
+  /** Faturamento Tonial dos últimos 12 meses, em R$; apenas informativo, não entra no preço. */
+  faturamentoTonial12Meses: number;
   familias: Record<string, PremissaFamilia>;
 };
 
@@ -46,7 +48,7 @@ export const percentualValido = (v: unknown): v is number =>
 export const capacidadeValida = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 export function premissasPadrao(): Premissas {
-  return { perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, custoPintura: 0, inadimplencia: parametros.inadimplencia, familias: {} };
+  return { perdaMp: 0, naoQualidade: 0, capacidadeM3: 0, fatorAguaCimento: 0, densidadeConcreto: 0, custoPintura: 0, inadimplencia: parametros.inadimplencia, faturamentoTonial12Meses: 0, familias: {} };
 }
 
 /** Lê o que está gravado; qualquer campo ausente ou inválido cai no padrão. */
@@ -76,6 +78,7 @@ export function lerPremissas(payload: unknown): Premissas {
     densidadeConcreto: capacidadeValida(p["densidadeConcreto"]) ? p["densidadeConcreto"] : padrao.densidadeConcreto,
     custoPintura: capacidadeValida(p["custoPintura"]) ? p["custoPintura"] : padrao.custoPintura,
     inadimplencia: percentualValido(p["inadimplencia"]) ? p["inadimplencia"] : padrao.inadimplencia,
+    faturamentoTonial12Meses: capacidadeValida(p["faturamentoTonial12Meses"]) ? p["faturamentoTonial12Meses"] : padrao.faturamentoTonial12Meses,
     familias,
   };
 }
@@ -129,6 +132,7 @@ export function alteracoesPremissas(antes: Premissas, depois: Premissas) {
   if (Math.abs(antes.densidadeConcreto - depois.densidadeConcreto) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Densidade do concreto adensado (kg/m³)", valorAnterior: `${antes.densidadeConcreto} kg/m³`, valorNovo: `${depois.densidadeConcreto} kg/m³` });
   if (Math.abs(antes.custoPintura - depois.custoPintura) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Custo de produção da pintura (R$ por peça)", valorAnterior: antes.custoPintura > 0 ? `R$ ${antes.custoPintura.toFixed(2)}` : "Calculado pelo setor Pintura", valorNovo: depois.custoPintura > 0 ? `R$ ${depois.custoPintura.toFixed(2)}` : "Calculado pelo setor Pintura" });
   comparar("Premissas comerciais", "Inadimplência", antes.inadimplencia, depois.inadimplencia);
+  if (Math.abs(antes.faturamentoTonial12Meses - depois.faturamentoTonial12Meses) > 1e-9) linhas.push({ registro: "Premissas comerciais", campo: "Faturamento Tonial — últimos 12 meses", valorAnterior: `R$ ${antes.faturamentoTonial12Meses.toFixed(2)}`, valorNovo: `R$ ${depois.faturamentoTonial12Meses.toFixed(2)}` });
   const nomes = [...new Set([...Object.keys(antes.familias), ...Object.keys(depois.familias)])].sort();
   for (const nome of nomes) {
     comparar(`Família ${nome}`, "Margem da família", margemDaFamilia(antes, nome), margemDaFamilia(depois, nome));
