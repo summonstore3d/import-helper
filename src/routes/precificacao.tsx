@@ -25,6 +25,7 @@ import { Fonte } from "@/components/Fonte";
 import { nomeTipoVenda } from "@/lib/premissas";
 import { categoriaDoProduto, parametros } from "@/data";
 import { PRODUTOS_FORA_PRECIFICACAO } from "@/lib/produtos-fora";
+import { buscarSimilares } from "@/lib/busca-similar";
 
 import { money, moneyPreciso, pct, qtd } from "@/lib/format";
 import { calcularPreco, parametrosPadrao, type Cenario } from "@/lib/pricing";
@@ -139,15 +140,11 @@ function Precificacao() {
   }
   const [copiado, setCopiado] = useState(false);
   const categorias = useMemo(() => Array.from(new Set(produtos.map((p) => categoriaDoProduto(p.full)))).sort(), [produtos]);
-  const produtosFiltrados = useMemo(
-    () =>
-      produtos.filter(
-        (p) =>
-          p.full.toLowerCase().includes(buscaProduto.toLowerCase()) &&
-          (categoria === "TODOS" || categoriaDoProduto(p.full) === categoria),
-      ),
-    [produtos, buscaProduto, categoria],
-  );
+  const resultadoBusca = useMemo(() => {
+    const daCategoria = produtos.filter((p) => categoria === "TODOS" || categoriaDoProduto(p.full) === categoria);
+    return buscarSimilares(daCategoria, buscaProduto, (p) => p.full);
+  }, [produtos, buscaProduto, categoria]);
+  const produtosFiltrados = resultadoBusca.itens;
 
   const itens = itensBom(selecionado);
   const r = calcularPreco({
@@ -313,10 +310,10 @@ function Precificacao() {
 
       <div className="grid gap-4 xl:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
-          <Panel titulo="Produtos" fonte="Cadastro de produtos, sem os itens retirados da Precificação." subtitulo={`${produtosFiltrados.length} encontrados`} bodyClassName="p-0">
+          <Panel titulo="Produtos" fonte="Cadastro de produtos, sem os itens retirados da Precificação." subtitulo={resultadoBusca.aproximada ? `${produtosFiltrados.length} mais próximos` : `${produtosFiltrados.length} encontrados`} bodyClassName="p-0">
             <div className="relative border-b border-border p-3">
               <Search className="pointer-events-none absolute top-5 left-5 size-4 text-muted-foreground" />
-              <input value={buscaProduto} onChange={(e) => setBuscaProduto(e.target.value)} placeholder="Código ou descrição" className="h-9 w-full rounded-sm border border-input bg-background pr-2 pl-8 text-sm outline-none focus:border-ring" />
+              <input aria-label="Buscar produto por código ou descrição" value={buscaProduto} onChange={(e) => setBuscaProduto(e.target.value)} placeholder="Código, descrição ou similar" className="h-9 w-full rounded-sm border border-input bg-background pr-2 pl-8 text-sm outline-none focus:border-ring" />
               <div className="mt-2 flex flex-wrap gap-1">
                 {["TODOS", ...categorias].map((c) => (
                   <button key={c} type="button" onClick={() => setCategoria(c)} className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${categoria === c ? "border-green bg-green-soft text-accent-foreground" : "border-border text-muted-foreground hover:bg-secondary"}`}>{c}</button>
@@ -324,6 +321,9 @@ function Precificacao() {
               </div>
             </div>
             <div className="max-h-72 overflow-auto p-1.5 xl:max-h-[56vh]">
+              {resultadoBusca.aproximada ? (
+                <p className="mx-1.5 mb-2 rounded-sm bg-secondary/60 px-2 py-1.5 text-[11px] text-muted-foreground">Sem correspondência exata. Mostrando os produtos mais parecidos.</p>
+              ) : null}
               {produtosFiltrados.map((p) => {
                 const [codigo, ...descricao] = p.full.split(" - ");
                 return <Button key={p.full} variant="ghost" type="button" onClick={() => { navigate({ search: { produto: p.full } }); setViaTonial(false); setMargemEditada(null); setTetoEditado(null); setDescontoEditado(null); setSalvo(null); }} className={`mb-1 h-auto w-full justify-start whitespace-normal rounded-sm border-l-2 px-3 py-2 text-left shadow-none ${selecionado === p.full ? "border-green bg-green-soft hover:bg-green-soft" : "border-transparent hover:bg-secondary"}`}>
