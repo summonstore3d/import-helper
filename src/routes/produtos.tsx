@@ -10,6 +10,7 @@ import { volumeConcreto } from "@/lib/volume-concreto";
 import { custoM3Calculado, despesaUtilizadaRateio, gastoTotalProduto } from "@/lib/custo-m3";
 import { PageHeader, Panel, Td, Th } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
+import { buscarSimilares } from "@/lib/busca-similar";
 
 export const Route = createFileRoute("/produtos")({
   head: () => ({
@@ -73,11 +74,11 @@ function Produtos() {
     [linhas],
   );
 
-  const filtradas = linhas.filter(
-    (l) =>
-      (categoria === "TODAS" || l.categoria === categoria) &&
-      l.full.toLowerCase().includes(busca.toLowerCase()),
-  );
+  const resultadoBusca = useMemo(() => {
+    const daCategoria = linhas.filter((l) => categoria === "TODAS" || l.categoria === categoria);
+    return buscarSimilares(daCategoria, busca, (l) => l.full);
+  }, [linhas, categoria, busca]);
+  const filtradas = resultadoBusca.itens;
   const total = filtradas.length;
   const page = filtradas.slice(pagina * PAGINA, pagina * PAGINA + PAGINA);
   const paginas = Math.max(1, Math.ceil(total / PAGINA));
@@ -91,7 +92,7 @@ function Produtos() {
       />
 
       <Panel
-        titulo={`${qtd(total)} produtos`}
+        titulo={resultadoBusca.aproximada ? `${qtd(total)} mais próximos` : `${qtd(total)} produtos`}
         fonte="Custos e preços não ficam gravados: são recalculados a cada consulta com os dados atuais das outras abas."
         subtitulo="Custo e preço calculados no momento da consulta"
         acoes={

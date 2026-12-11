@@ -37,4 +37,14 @@ describe("busca inteligente de produtos", () => {
   it("não inventa produto quando o cadastro está vazio", () => {
     expect(buscarSimilares([], "tubo", (produto: string) => produto)).toEqual({ itens: [], aproximada: false });
   });
+
+  it("aplica os mesmos critérios às linhas do catálogo e respeita a família selecionada", () => {
+    const linhas = produtos.map((full) => ({ full, categoria: full.includes("TUBO") ? "TUBOS" : "OUTROS" }));
+    const tubos = linhas.filter((linha) => linha.categoria === "TUBOS");
+    const resultado = buscarSimilares(tubos, "TBO 60O", (linha) => linha.full);
+    expect(resultado.aproximada).toBe(true);
+    expect(resultado.itens.map((linha) => linha.full)).toEqual([produtos[0], produtos[1]]);
+    expect(buscarSimilares(linhas, "600 tubo", (linha) => linha.full).itens.map((linha) => linha.full))
+      .toEqual(buscar("600 tubo").itens);
+  });
 });
