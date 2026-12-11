@@ -62,3 +62,4 @@
 - [x] Acrescentar Faturamento Tonial — últimos 12 meses às premissas comerciais, apenas informativo, com persistência, log, testes e conferência na tela (salvamento simulado, sem gravar valores fictícios).
 - [x] Ligar o Faturamento 12 meses exibido em Impostos à premissa comercial e conferir na tela.
 - [ ] Definir se a premissa também recalcula a alíquota efetiva do Simples e os preços — aguarda resposta do usuário.
+- [ ] Separar Visualizar e Editar para cada nível e função em Níveis de acesso, preservando os acessos atuais e aplicando o bloqueio de edição confirmado.

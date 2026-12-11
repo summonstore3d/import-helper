@@ -20,6 +20,13 @@ export function podeVer(nivel: Nivel | null, abas: Set<string>, rota: string) {
   return abas.has(rota);
 }
 
+/** Edição exige permissão explícita; admin nunca perde a configuração de acessos. */
+export function podeEditar(nivel: Nivel | null, editar: Set<string>, rota: string) {
+  if (!nivel || ROTAS_LIVRES.includes(rota)) return false;
+  if (nivel === "admin" && rota === "/acessos") return true;
+  return editar.has(rota);
+}
+
 export function useAcesso() {
   const [estado, setEstado] = useState<{
     carregando: boolean;
