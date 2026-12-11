@@ -422,7 +422,6 @@ function Precificacao() {
                       <thead>
                         <tr>
                           <Th fonte="Material depois de abrir os produtos usados como componentes.">Material</Th>
-                          <Th fonte="Produto de onde o material foi herdado; Direto indica lançamento na própria estrutura.">Origem</Th>
                           <Th align="right" fonte="Quantidade do material multiplicada pela quantidade de cada produto-componente.">Quantidade</Th>
                           <Th>Unidade</Th>
                         </tr>
@@ -431,17 +430,12 @@ function Precificacao() {
                         {itens.map((item, indice) => (
                           <tr key={`${item.item}-${item.unidade ?? ""}-${indice}`} className="odd:bg-secondary/30">
                             <Td className="max-w-[28rem] truncate">{item.item}</Td>
-                            <Td className="max-w-36 text-xs text-muted-foreground">
-                              <span className="block truncate" title={item.origens?.join("; ")}>
-                                {item.origens?.length ? item.origens.map((origem) => origem.split(" - ")[0]).join(", ") : "Direto"}
-                              </span>
-                            </Td>
                             <Td align="right">{qtd(item.quantidade)}</Td>
                             <Td>{item.unidade ?? "—"}</Td>
                           </tr>
                         ))}
                         <tr className="bg-table-total font-bold">
-                          <Td>Total de matéria-prima</Td><Td /><Td /><Td />
+                          <Td>Total de matéria-prima</Td><Td /><Td />
                         </tr>
                       </tbody>
                     </table>
