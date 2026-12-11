@@ -18,20 +18,24 @@ export const Route = createFileRoute("/impostos")({
         property: "og:description",
         content: "Carga tributária por família de produto e por cenário de venda.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Impostos,
 });
 
 function Impostos() {
-  const { impostos } = usePrototype().bases;
+  const { bases, premissas } = usePrototype();
+  const { impostos } = bases;
   const t = impostos.tonial;
+  const faturamento12m = premissas.faturamentoTonial12Meses;
   const s = simplesEfetivo(t.faturamento12m ?? 0);
 
   return (
     <>
       <PageHeader
-        titulo="Impostos" fonte="Tabelas de Venda Normal e Base Reduzida: arquivo propagado em Bases/Fontes (Impostos). Cenário Simples: planilha de precificação. Esta aba é só consulta."
+        titulo="Impostos" fonte="Tabelas de Venda Normal e Base Reduzida: arquivo propagado em Bases/Fontes (Impostos). Cenário Simples: planilha de precificação; faturamento exibido: premissa comercial. Esta aba é só consulta."
         aba="Impostos"
         descricao="A carga tributária muda conforme a família do produto e o cenário de venda. No sistema, o cenário é escolhido na precificação e a alíquota é aplicada automaticamente, sem trocar de aba."
       />
@@ -43,7 +47,7 @@ function Impostos() {
           valor={pct(s.aliquotaEfetiva, 4)}
           detalhe={`Nominal ${pct(s.aliquotaNominal, 2)} menos a dedução da faixa`}
         />
-        <KPI rotulo="Faturamento 12 meses" fonte="Valor informado na planilha (aba Impostos)." valor={money(t.faturamento12m)} destaque />
+        <KPI rotulo="Faturamento 12 meses" fonte="Premissa comercial Faturamento Tonial — últimos 12 meses, gravada na aba Premissas Precificação." valor={money(faturamento12m)} destaque />
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
@@ -82,13 +86,13 @@ function Impostos() {
 
         <Panel
           titulo={`Cenário Simples — ${t.nome}`}
-          fonte="Tabela de faixas do Simples informada na planilha de precificação (aba Impostos); não é alterada pela base Impostos de Bases/Fontes."
+          fonte="Faturamento 12 meses exibido: premissa comercial da aba Premissas Precificação. Tabela de faixas do Simples: planilha de precificação; não é alterada pela base Impostos de Bases/Fontes."
           subtitulo="Alíquota efetiva por faixa de faturamento"
           acoes={<RealTag />}
         >
           <dl className="mb-3 grid gap-2 sm:grid-cols-2">
             {[
-              ["Faturamento 12 meses", money(t.faturamento12m)],
+              ["Faturamento 12 meses", money(faturamento12m)],
               ["Faturamento do mês", money(t.faturamentoMes)],
               ["Alíquota nominal da faixa", pct(s.aliquotaNominal, 4)],
               ["Parcela a deduzir", money(s.valorDeduzir)],

@@ -60,3 +60,5 @@
 - [x] Nova fórmula do preço: (custo MP + gasto total) ÷ (1 − margem − impostos − comissão − inadimplência); custo de produção e % de despesas saíram do preço.
 - [ ] AN070 fica sem preço na nova fórmula (estrutura sem cimento, sem volume em m³) — depende de o usuário corrigir a estrutura ou definir o gasto dessa peça.
 - [x] Acrescentar Faturamento Tonial — últimos 12 meses às premissas comerciais, apenas informativo, com persistência, log, testes e conferência na tela (salvamento simulado, sem gravar valores fictícios).
+- [x] Ligar o Faturamento 12 meses exibido em Impostos à premissa comercial e conferir na tela.
+- [ ] Definir se a premissa também recalcula a alíquota efetiva do Simples e os preços — aguarda resposta do usuário.
