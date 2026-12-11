@@ -98,7 +98,7 @@ Como o sistema calcula:
 - Matéria-prima do produto = soma de (quantidade na estrutura × custo do insumo). Estruturas ficam na aba Estruturas; custos na aba Insumos.
 - Custo de produção = horas do roteiro × custo por hora do setor, que vem do rateio de mão de obra na aba Centro de Custos. O roteiro também traz o peso do produto.
 - Taxa de despesas = despesas ÷ faturamento dos meses do demonstrativo na aba Despesas (contas de frota e MOI logística ficam fora).
-- Preço = custos ÷ (1 − despesas − impostos − comissão − inadimplência − margem). Margem e teto de desconto são por produto.
+- Preço = (custo MP com perda + gasto total + pintura nos produtos pintados) ÷ (1 − impostos − comissão − inadimplência − margem). Margem e teto de desconto são por produto.
 - O auditor compara cada produto com o padrão (mediana) da sua categoria e mede variações contra uma referência aprovada.
 
 O que fazer:

@@ -119,6 +119,16 @@ export function custoPinturaPorPeca(premissa: number | undefined, taxaPintura: n
 }
 
 /**
+ * Pintura que entra no preço (decisão do dono): o valor da premissa, só nos produtos pintados do roteiro.
+ * Sem premissa informada não entra nada, porque o custo por hora do roteiro saiu do preço.
+ */
+export function pinturaNoPreco(produto: string, base?: BaseIndustrial): number {
+  const r = roteiroDe(produto, base?.roteiro);
+  const premissa = base?.custoPintura;
+  return r && isNum(r.pintura) && r.pintura > 0 && isNum(premissa) && premissa > 0 ? premissa : 0;
+}
+
+/**
  * Custo de produção recalculado a partir da base editável:
  *   Setor × horas + Central (kg) + Armação (horas × $/h Robô) + Pintura (premissa em R$ por peça; sem ela, 0,16 h × $/h Pintura)
  */

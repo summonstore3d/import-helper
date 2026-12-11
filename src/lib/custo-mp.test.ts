@@ -66,6 +66,19 @@ describe("fórmula do preço: (custo MP + gasto total) ÷ (1 − margem − impo
     expect(calcularPreco({ ...entrada, despesas: 0.4 }).preco).toBe(calcularPreco({ ...entrada, despesas: 0 }).preco);
     expect(calcularPreco({ ...entrada, produto: "ZZ999 - PRODUTO SEM ROTEIRO" }).preco).not.toBeNull();
   });
+  it("soma a pintura da premissa ao custo só nos produtos pintados", async () => {
+    const { centroCustos, guiaCdc } = await import("@/data");
+    const base = { setores: centroCustos.setores, roteiro: centroCustos.roteiro, guia: guiaCdc };
+    const pintado = centroCustos.roteiro.find((r) => typeof r.pintura === "number" && r.pintura > 0)!.produto;
+    const semPintura = centroCustos.roteiro.find((r) => !r.pintura)!.produto;
+    const sem = calcularPreco({ ...entrada, produto: pintado, base });
+    const com = calcularPreco({ ...entrada, produto: pintado, base: { ...base, custoPintura: 10 } });
+    expect(sem.custoPintura).toBe(0);
+    expect(com.custoPintura).toBe(10);
+    expect(com.custoAbsoluto - sem.custoAbsoluto).toBeCloseTo(10, 8);
+    expect(com.precoBruto! - sem.precoBruto!).toBeCloseTo(10 / (1 - com.somaPercentuais), 8);
+    expect(calcularPreco({ ...entrada, produto: semPintura, base: { ...base, custoPintura: 10 } }).custoPintura).toBe(0);
+  });
   it("premissa comercial em R$ = preço × (margem + inadimplência + comissão)", () => {
     expect(premissaComercial(400, 0.27, 0.01, 0.01)).toBeCloseTo(116, 8);
     expect(premissaComercial(null, 0.27, 0.01, 0.01)).toBeNull();

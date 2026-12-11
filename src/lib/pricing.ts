@@ -17,6 +17,7 @@ import {
   DESPESAS_PERCENTUAL,
   descricaoProblema,
   fretePorPeca,
+  pinturaNoPreco,
   producaoCorrigida,
   simplesEfetivo,
   type ItemCusteado,
@@ -184,6 +185,8 @@ export type ResultadoCalculo = {
   custoM3: number | null;
   /** Gasto total da peça: custo do m³ × volume + custo da não qualidade. */
   gastoTotal: number | null;
+  /** Pintura somada ao custo: premissa em R$ por peça, só nos produtos pintados. */
+  custoPintura: number;
   custoProducao: number | null;
   custoProducaoPlanilha: number | null;
   producaoDemonstrativa: boolean;
@@ -219,9 +222,10 @@ export function parametrosPadrao() {
 }
 
 /**
- * Preço = (custo MP + gasto total) ÷ (1 − p), com 0 ≤ p < 100%
+ * Preço = (custo MP + gasto total + pintura) ÷ (1 − p), com 0 ≤ p < 100%
  *   custo MP    = quantidade × CMC Omie + perda de cada componente
  *   gasto total = custo do m³ × volume da peça + custo da não qualidade
+ *   pintura     = premissa em R$ por peça, só nos produtos pintados do roteiro
  *   p           = margem% + impostos% + comissão% + inadimplência%
  * O gasto total substitui o custo de produção do roteiro e o % de despesas (decisão do dono).
  */
@@ -235,7 +239,8 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
   const rateio = gastoTotalProduto(custoM3, volumeM3);
   const gastoTotal = gastoTotalProduto(custoM3, volumeM3, e.naoQualidade ?? 0);
   const custoNaoQualidade = gastoTotal !== null && rateio !== null ? gastoTotal - rateio : 0;
-  const custoAbsoluto = custoMP + (gastoTotal ?? 0);
+  const custoPintura = pinturaNoPreco(e.produto, e.base);
+  const custoAbsoluto = custoMP + (gastoTotal ?? 0) + custoPintura;
   const somaPercentuais =
     e.margem + (isNum(regra.total) ? regra.total : 0) + e.comissao + e.inadimplencia;
 
@@ -283,6 +288,7 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
     volumeM3,
     custoM3,
     gastoTotal,
+    custoPintura,
     custoProducao: producao.valor,
     custoProducaoPlanilha: producao.original,
     producaoDemonstrativa: producao.armacaoEstimada,
