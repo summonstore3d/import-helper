@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lerMargensDescontos, montarMargensDescontos, montarTiposVenda, resumoMargensDescontosTexto } from "./margens-descontos";
+import { lerMargensDescontos, lerPrecosPericles, montarMargensDescontos, montarPrecosPericles, montarTiposVenda, resumoMargensDescontosTexto } from "./margens-descontos";
 
 const planilha = [{
   nome: "Preços",
@@ -14,11 +14,11 @@ const planilha = [{
 }];
 
 describe("planilha de margens e descontos", () => {
-  it("lê a margem da coluna E e o desconto máximo da coluna J, convertendo 12 em 12%", () => {
+  it("lê ValorFinal como P. Pericles, a margem da coluna E e o desconto máximo da coluna J", () => {
     const linhas = lerMargensDescontos(planilha);
-    expect(linhas?.[0]).toEqual({ codigo: "AN001", margem: 0.3, teto: 0.12, tipo: "Venda com Base Reduzida" });
+    expect(linhas?.[0]).toEqual({ codigo: "AN001", margem: 0.3, teto: 0.12, tipo: "Venda com Base Reduzida", pericles: 482.01 });
     expect(linhas?.[1]?.tipo).toBe("Venda Normal");
-    expect(linhas?.[2]).toEqual({ codigo: "GAL001", margem: null, teto: null, tipo: null });
+    expect(linhas?.[2]).toEqual({ codigo: "GAL001", margem: null, teto: null, tipo: null, pericles: 100 });
   });
 
   it("aceita a margem digitada em percentual e o cabeçalho Desconto Máximo", () => {
@@ -28,6 +28,14 @@ describe("planilha de margens e descontos", () => {
 
   it("não reconhece planilha sem as colunas", () => {
     expect(lerMargensDescontos([{ nome: "x", linhas: [["Produto", "Preço"], ["AN001", 10]] }])).toBeNull();
+  });
+
+  it("P. Pericles usa ValorFinal dos produtos cadastrados e deixa vazios de fora", () => {
+    const linhas = lerMargensDescontos(planilha) ?? [];
+    expect(montarPrecosPericles(linhas, ["AN001", "CI001", "GAL001", "TB038"])).toEqual({ AN001: 482.01, CI001: 100, GAL001: 100, TB038: 100 });
+    expect(montarPrecosPericles([{ codigo: "AN001", margem: 0.3, teto: 0.1, tipo: null }], ["AN001"])).toBeNull();
+    expect(montarPrecosPericles([{ codigo: "AN001", margem: 0.3, teto: 0.1, tipo: null, pericles: null }], ["AN001"])).toEqual({});
+    expect(lerPrecosPericles({ AN001: 482.01, CI001: -1, TB001: "100" })).toEqual({ AN001: 482.01 });
   });
 
   it("grava só o que muda e ignora códigos não cadastrados", () => {
@@ -41,6 +49,7 @@ describe("planilha de margens e descontos", () => {
     expect(gravar).toEqual([{ codigo: "AN001", margem: 0.3 }, { codigo: "CI001", teto: 0.05 }]);
     expect(resumo).toMatchObject({ margens: 1, tetos: 1, iguais: 2, foraDoCatalogo: ["XX999"], invalidos: [] });
     expect(resumoMargensDescontosTexto(resumo)).toContain("Margem atualizada em 1 produto e teto de desconto em 1");
+    expect(resumoMargensDescontosTexto({ ...resumo, precosPericles: 2 })).toContain("P. Pericles atualizado em 2 produtos");
   });
 
   it("margem zerada ou em branco vira a margem da família e desconto zerado ou em branco vira 5%", () => {

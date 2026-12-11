@@ -37,7 +37,7 @@ import { separarMoiLogistica } from "@/lib/moi-logistica";
 import { categoriaDoProduto } from "@/data";
 import { custoM3Calculado, despesaUtilizadaRateio } from "@/lib/custo-m3";
 import { alteracoesPremissas, descontoDaFamilia, DOMINIO_PREMISSAS, lerPremissas, margemDaFamilia, capacidadeValida, percentualValido, premissasDoProduto, premissasPadrao, nomeTipoVenda, tipoVendaDaFamilia, tipoVendaValido, type Premissas } from "@/lib/premissas";
-import { montarMargensDescontos, montarTiposVenda, type LinhaMargemDesconto, type ResumoMargensDescontos } from "@/lib/margens-descontos";
+import { lerPrecosPericles, montarMargensDescontos, montarPrecosPericles, montarTiposVenda, type LinhaMargemDesconto, type PrecosPericles, type ResumoMargensDescontos } from "@/lib/margens-descontos";
 import { codigoMargem, lerMargens, margemDoProduto, margemValida, margensParaReplicar, type MargensProdutos } from "@/lib/margens";
 
 export type ItemAdicionado = LinhaBom;
@@ -141,6 +141,8 @@ type Ctx = {
   catalogo: Produto[];
   /** Importação de insumos vinda de Bases/Fontes: só conclui depois de gravar e reler a base. */
   propagarInsumos: (entradas: InsumoEntrada[], arquivo: string) => Promise<{ atualizados: number; novos: number }>;
+  /** Preços P. Pericles por código, copiados de ValorFinal pela propagação de Margens e descontos. */
+  precosPericles: PrecosPericles;
   /** Margens e tetos de desconto vindos de Bases/Fontes: grava só o que muda, confere e registra cada alteração nos logs. */
   /** Grava a margem da família como margem de todos os produtos dela; devolve quantos mudaram. */
   replicarMargemFamilia: (familia: string, valor?: number) => Promise<number>;
@@ -204,6 +206,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [bases, setBases] = useState<BasesVivas>(basesIniciais);
   const [tetos, setTetos] = useState<TetosDesconto>({});
   const [margens, setMargens] = useState<MargensProdutos>({});
+  const [precosPericles, setPrecosPericles] = useState<PrecosPericles>({});
   const [premissas, setPremissas] = useState<Premissas>(premissasPadrao);
   const [gravacao, setGravacao] = useState<EstadoGravacao>({ estado: "ocioso" });
   const loaded = useRef(false);
@@ -219,6 +222,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const state = new Map((states ?? []).map((row) => [row.domain, row.payload]));
     setMargens(lerMargens(states ?? []));
     setTetos(lerTetos(states ?? []));
+    setPrecosPericles(lerPrecosPericles(state.get("periclesPrices")));
     setPremissas(lerPremissas(state.get(DOMINIO_PREMISSAS)));
     const materials = state.get("materials");
     const bomState = state.get("bom");
@@ -317,7 +321,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     const atualizarDespesasCompartilhadas = async () => {
       if (!loaded.current || document.visibilityState !== "visible" || dominiosEmGravacao.current.size) return;
       const revisao = revisaoLocal.current;
-      const { data, error } = await supabase.from("system_state").select("domain,payload").or("domain.in.(expenses,settings,assumptions),domain.like.margin:*,domain.like.discount:*");
+      const { data, error } = await supabase.from("system_state").select("domain,payload").or("domain.in.(expenses,settings,assumptions,periclesPrices),domain.like.margin:*,domain.like.discount:*");
       if (error || revisao !== revisaoLocal.current || dominiosEmGravacao.current.size) return;
       setMargens(lerMargens(data ?? []));
       setTetos(lerTetos(data ?? []));
@@ -326,6 +330,9 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
         if (row.domain === DOMINIO_PREMISSAS) {
           const lidas = lerPremissas(row.payload);
           setPremissas((anterior) => JSON.stringify(anterior) === JSON.stringify(lidas) ? anterior : lidas);
+        } else if (row.domain === "periclesPrices") {
+          const lidos = lerPrecosPericles(row.payload);
+          setPrecosPericles((anterior) => canonico(anterior) === canonico(lidos) ? anterior : lidos);
         } else if (row.domain === "expenses") {
           const value = row.payload as Partial<Despesas>;
           if (value.meses?.length && value.linhas?.length && value.rodape) {
@@ -782,6 +789,23 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       setAuditoria((prev) => [...logsTipo.map((l) => ({ id: crypto.randomUUID(), data: agora, usuario, origem: "Sistema compartilhado" as const, ...l })), ...prev]);
       await supabase.from("audit_log").insert(logsTipo.map((l) => ({ user_id: userId, user_email: usuario, module: l.modulo, record_label: l.registro, field_name: l.campo, previous_value: l.valorAnterior, new_value: l.valorNovo, reason: l.motivo })));
     }
+    const novosPrecosPericles = montarPrecosPericles(linhas, catalogo.map((p) => p.codigo));
+    if (novosPrecosPericles) {
+      const codigosPrecos = new Set([...Object.keys(precosPericles), ...Object.keys(novosPrecosPericles)]);
+      resumo.precosPericles = [...codigosPrecos].filter((codigo) => precosPericles[codigo] !== novosPrecosPericles[codigo]).length;
+      if (canonico(precosPericles) !== canonico(novosPrecosPericles)) {
+        await gravarConferido("periclesPrices", novosPrecosPericles);
+        setPrecosPericles(novosPrecosPericles);
+        await registrarAuditoria({
+          modulo: "Produtos",
+          registro: arquivo,
+          campo: "P. Pericles",
+          valorAnterior: `${Object.keys(precosPericles).length} preços na base anterior`,
+          valorNovo: `${Object.keys(novosPrecosPericles).length} preços de ValorFinal`,
+          motivo: "Propagação de Bases/Fontes: Margens e descontos",
+        });
+      }
+    }
     if (!gravar.length) return resumo;
     const linhasEstado = gravar.flatMap((g) => [
       ...(g.margem !== undefined ? [{ domain: `margin:${g.codigo}`, payload: { margin: g.margem }, updated_by: userId }] : []),
@@ -826,7 +850,7 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     } finally {
       dominios.forEach((d) => dominiosEmGravacao.current.delete(d));
     }
-  }, [userId, usuario, catalogo, margens, tetos, margemProduto, premissas, bases, gravarConferido]);
+  }, [userId, usuario, catalogo, margens, tetos, precosPericles, margemProduto, premissas, bases, gravarConferido, registrarAuditoria]);
   const setoresCalculadosVigentes = useMemo(() => setoresVigentes(baseIndustrial), [baseIndustrial]);
 
   const salvarBom = useCallback((produto: string, itens: ItemAdicionado[], campo: string) => {
@@ -891,8 +915,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc,
     baseIndustrial, setoresCalculados: setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra,
     auditoria, registrarAuditoria, historico, registrarVersao, usuario,
-    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, replicarMargemFamilia, replicarDescontoFamilia, linhasBom, catalogo,
-  }), [planilhaDespesas, propagarPlanilhaDespesas, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, catalogo]);
+    autenticado: userId !== null, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, replicarMargemFamilia, replicarDescontoFamilia, linhasBom, catalogo, precosPericles,
+  }), [planilhaDespesas, propagarPlanilhaDespesas, replicarMargemFamilia, replicarDescontoFamilia, tetoDescontoProduto, salvarTetoDesconto, margemProduto, salvarMargemProduto, premissas, premissasProduto, cenarioProduto, salvarPremissas, demonstrativo, importarDemonstrativo, atualizarDespesa, metodoDespesas, definirMetodoDespesas, despesasPercentual, comparativoDespesas, listaInsumos, salvarInsumo, importarInsumos, itensBom, itensBomExplodidos, adicionarItemBom, salvarItemBom, removerItemBom, removerItemAdicionado, centroCustos, guiaCdc, baseIndustrial, setoresCalculadosVigentes, atualizarSetor, atualizarRoteiro, atualizarMaoDeObra, auditoria, registrarAuditoria, historico, registrarVersao, usuario, userId, sincronizando, gravacao, recarregar, bases, propagarBase, propagarEstruturas, propagarInsumos, propagarMargensDescontos, linhasBom, catalogo, precosPericles]);
 
   return <PrototypeContext.Provider value={value}>{children}</PrototypeContext.Provider>;
 }

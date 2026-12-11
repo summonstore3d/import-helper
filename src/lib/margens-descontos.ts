@@ -4,11 +4,14 @@ import type { Cenario } from "./pricing";
 import type { Planilha } from "./propagar-fontes";
 
 /** Linha da planilha de margens e descontos; `null` = célula em branco, tratada como zerada. */
-export type LinhaMargemDesconto = { codigo: string; margem: number | null; teto: number | null; tipo: Cenario | null };
+export type LinhaMargemDesconto = { codigo: string; margem: number | null; teto: number | null; tipo: Cenario | null; pericles?: number | null };
 export type GravacaoMargemDesconto = { codigo: string; margem?: number; teto?: number };
+export type PrecosPericles = Record<string, number>;
 export type ResumoMargensDescontos = {
   margens: number;
   tetos: number;
+  /** Preços P. Pericles incluídos, alterados ou removidos pela propagação. */
+  precosPericles: number;
   iguais: number;
   semValor: number;
   /** Margem zerada ou em branco no arquivo: recebeu a margem da família. */
@@ -52,8 +55,9 @@ function escalar(valores: (number | null)[]) {
 
 /**
  * Lê a planilha de margens e descontos: código do produto, "Margem (%)" (coluna E),
- * o desconto máximo do vendedor (coluna J) e, quando existe, "TipoDeVenda". As colunas são achadas pelo cabeçalho
- * e, na falta dele, pela posição E e J.
+ * o desconto máximo do vendedor (coluna J) e, quando existem, "TipoDeVenda" e
+ * "ValorFinal" (preço P. Pericles). As colunas são achadas pelo cabeçalho e,
+ * na falta dele, margem e desconto usam as posições E e J.
  */
 export function lerMargensDescontos(planilhas: Planilha[]): LinhaMargemDesconto[] | null {
   for (const { linhas } of planilhas) {
@@ -65,13 +69,42 @@ export function lerMargensDescontos(planilhas: Planilha[]): LinhaMargemDesconto[
     const achada = cab.findIndex((c) => c.includes("TETO") || (c.includes("DESCONTO") && /MAX|VENDEDOR/.test(c)));
     const colTeto = achada >= 0 ? achada : 9;
     const colTipo = cab.findIndex((c) => c.replace(/\s/g, "").startsWith("TIPO"));
+    const colPericles = cab.findIndex((c) => c.replace(/[\s_.]/g, "") === "VALORFINAL" || c.includes("PERICLES"));
     const corpo = linhas.slice(topo + 1).filter((l) => norm(l[colId]));
     if (!corpo.length) continue;
     const margens = escalar(corpo.map((l) => numero(l[colMargem])));
     const tetos = escalar(corpo.map((l) => numero(l[colTeto])));
-    return corpo.map((l, i) => ({ codigo: String(l[colId]).trim(), margem: margens[i] ?? null, teto: tetos[i] ?? null, tipo: colTipo >= 0 ? lerTipoVenda(l[colTipo]) : null }));
+    return corpo.map((l, i) => ({
+      codigo: String(l[colId]).trim(),
+      margem: margens[i] ?? null,
+      teto: tetos[i] ?? null,
+      tipo: colTipo >= 0 ? lerTipoVenda(l[colTipo]) : null,
+      ...(colPericles >= 0 ? { pericles: numero(l[colPericles]) } : {}),
+    }));
   }
   return null;
+}
+
+/** Lê somente preços válidos do estado compartilhado. */
+export function lerPrecosPericles(valor: unknown): PrecosPericles {
+  if (!valor || typeof valor !== "object" || Array.isArray(valor)) return {};
+  return Object.fromEntries(Object.entries(valor).filter((par): par is [string, number] => typeof par[1] === "number" && Number.isFinite(par[1]) && par[1] >= 0));
+}
+
+/**
+ * Preços P. Pericles da base propagada, por código do catálogo. Quando a planilha
+ * tem ValorFinal, essa seleção substitui a anterior; células vazias e produtos fora
+ * do arquivo ficam sem preço. Sem a coluna ValorFinal, devolve null e preserva a base.
+ */
+export function montarPrecosPericles(linhas: LinhaMargemDesconto[], codigos: string[]): PrecosPericles | null {
+  if (!linhas.some((l) => l.pericles !== undefined)) return null;
+  const cadastrados = new Map(codigos.map((c) => [c.toUpperCase(), c]));
+  const precos: PrecosPericles = {};
+  for (const l of linhas) {
+    const codigo = cadastrados.get(l.codigo.toUpperCase());
+    if (codigo && typeof l.pericles === "number" && Number.isFinite(l.pericles) && l.pericles >= 0) precos[codigo] = l.pericles;
+  }
+  return precos;
 }
 
 /** Teto gravado quando o desconto máximo vem zerado ou em branco na planilha. */
@@ -85,7 +118,7 @@ export const TETO_QUANDO_ZERADO = 0.05;
 export function montarMargensDescontos(e: { linhas: LinhaMargemDesconto[]; codigos: string[]; margens: MargensProdutos; tetos: TetosDesconto; margemDaFamilia: (codigo: string) => number }) {
   const cadastrados = new Map(e.codigos.map((c) => [c.toUpperCase(), c]));
   const gravar: GravacaoMargemDesconto[] = [];
-  const resumo: ResumoMargensDescontos = { margens: 0, tetos: 0, iguais: 0, semValor: 0, margemDaFamilia: 0, tetoZerado: 0, tipos: 0, tiposPelaFamilia: 0, invalidos: [], foraDoCatalogo: [] };
+  const resumo: ResumoMargensDescontos = { margens: 0, tetos: 0, precosPericles: 0, iguais: 0, semValor: 0, margemDaFamilia: 0, tetoZerado: 0, tipos: 0, tiposPelaFamilia: 0, invalidos: [], foraDoCatalogo: [] };
   for (const l of e.linhas) {
     const codigo = cadastrados.get(l.codigo.toUpperCase());
     if (!codigo) {
@@ -156,6 +189,7 @@ export function resumoMargensDescontosTexto(r: ResumoMargensDescontos) {
       ? `Margem atualizada em ${r.margens} ${r.margens === 1 ? "produto" : "produtos"} e teto de desconto em ${r.tetos}`
       : "Margens e tetos já estavam iguais ao arquivo",
     r.tipos ? `tipo de venda atualizado em ${r.tipos} ${r.tipos === 1 ? "produto" : "produtos"}` : "",
+    r.precosPericles ? `P. Pericles atualizado em ${r.precosPericles} ${r.precosPericles === 1 ? "produto" : "produtos"}` : "",
     r.tiposPelaFamilia ? `${r.tiposPelaFamilia} sem tipo no arquivo ${r.tiposPelaFamilia === 1 ? "segue" : "seguem"} o tipo mais frequente da família` : "",
     r.iguais ? `${r.iguais} sem alteração` : "",
     r.margemDaFamilia ? `${r.margemDaFamilia} com margem zerada ou em branco no arquivo ${r.margemDaFamilia === 1 ? "recebeu" : "receberam"} a margem da família` : "",

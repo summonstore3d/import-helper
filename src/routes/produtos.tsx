@@ -39,7 +39,7 @@ function Produtos() {
   const [categoria, setCategoria] = useState("TODAS");
   const [pagina, setPagina] = useState(0);
 
-  const { margemProduto, premissas, premissasProduto, cenarioProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos, planilhaDespesas } = usePrototype();
+  const { margemProduto, premissas, premissasProduto, cenarioProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos, planilhaDespesas, precosPericles } = usePrototype();
   const custoM3 = custoM3Calculado(despesaUtilizadaRateio(planilhaDespesas), premissas.capacidadeM3);
   const linhas = useMemo(
     () =>
@@ -59,9 +59,10 @@ function Produtos() {
           cenario: cenarioProduto(p.full),
           premComercial: premissaComercial(preco, margem, comerciais.inadimplencia, comerciais.comissao),
           preco,
+          precoPericles: precosPericles[p.codigo] ?? null,
         };
       }),
-    [produtos, margemProduto, premissas.perdaMp, premissas.naoQualidade, premissas.fatorAguaCimento, premissas.densidadeConcreto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual, custoM3],
+    [produtos, margemProduto, premissas.perdaMp, premissas.naoQualidade, premissas.fatorAguaCimento, premissas.densidadeConcreto, premissasProduto, cenarioProduto, itensBom, baseIndustrial, despesasPercentual, custoM3, precosPericles],
   );
 
   const categorias = useMemo(
@@ -134,6 +135,7 @@ function Produtos() {
               <col className="w-[7.5rem]" />
               <col className="w-[9rem]" />
               <col className="w-[7rem]" />
+              <col className="w-[7.5rem]" />
               <col className="w-[9.5rem]" />
             </colgroup>
             <thead>
@@ -147,6 +149,7 @@ function Produtos() {
                 <Th align="right" fonte="Custo do m³ calculado em Premissas Precificação (gasto utilizado rateio ÷ capacidade fabril mensal) × volume aproximado desta peça, mais o custo da não qualidade (premissa fabril) aplicado sobre esse valor. Usa os valores completos antes de arredondar; não altera o preço.">Gasto total</Th>
                 <Th align="right" fonte="Preço × (margem do produto + inadimplência + comissão da família): a parte do preço, em reais, que cobre as premissas comerciais de Premissas Precificação.">Prem. Comercial</Th>
                 <Th align="right" fonte="(Custo MP + gasto total) ÷ (1 − margem do produto − impostos − comissão − inadimplência), a mesma regra da Precificação; comissão, inadimplência e perda vêm da aba Premissas Precificação.">Preço</Th>
+                <Th align="right" fonte='Coluna "ValorFinal" da planilha do quadro Margens e descontos, copiada pelo botão Propagar em Bases/Fontes. Não entra no cálculo do preço do sistema.'>P. Pericles</Th>
                 <Th fonte='Coluna "TipoDeVenda" da planilha do quadro Margens e descontos, em Bases/Fontes; produto sem tipo na planilha recebe o tipo mais frequente da família. Um tipo definido para a família em Premissas Precificação prevalece.'>Tipo de venda</Th>
               </tr>
             </thead>
@@ -164,6 +167,7 @@ function Produtos() {
                   <Td align="right" className="font-semibold">
                     {l.preco === null ? "—" : money(l.preco)}
                   </Td>
+                  <Td align="right" className="tabular-nums">{l.precoPericles === null ? "—" : money(l.precoPericles)}</Td>
                   <Td className="truncate text-xs"><span title={nomeTipoVenda(l.cenario)}>{TIPO_CURTO[l.cenario] ?? nomeTipoVenda(l.cenario)}</span></Td>
                 </tr>
               ))}
