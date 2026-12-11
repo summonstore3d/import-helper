@@ -1,4 +1,5 @@
 import type { PlanilhaDespesas } from "./despesas-planilha";
+import { r2, r2pct } from "./arredondar";
 
 /** Lê valores formatados do Excel tanto em pt-BR quanto em en-US. */
 function valorMonetario(texto: string): number | null {
@@ -31,17 +32,17 @@ export function despesaUtilizadaRateio(planilha: PlanilhaDespesas | null | undef
 
 export function custoM3Calculado(despesa: number | null, capacidadeM3: number): number | null {
   if (despesa === null || !Number.isFinite(despesa) || despesa < 0 || !Number.isFinite(capacidadeM3) || capacidadeM3 <= 0) return null;
-  return despesa / capacidadeM3;
+  return r2(r2(despesa) / r2(capacidadeM3));
 }
 
 /**
  * Rateio por peça (custo do m³ × volume) mais o custo da não qualidade sobre esse rateio;
- * mantém a precisão das premissas e do volume até a exibição.
+ * cada parcela é arredondada para duas casas antes da etapa seguinte.
  */
 export function gastoTotalProduto(custoM3: number | null, volumeM3: number | null, naoQualidade = 0): number | null {
   if (custoM3 === null || volumeM3 === null || !Number.isFinite(custoM3) || !Number.isFinite(volumeM3) || custoM3 < 0 || volumeM3 < 0) return null;
-  const rateio = custoM3 * volumeM3;
-  return rateio + rateio * (Number.isFinite(naoQualidade) && naoQualidade > 0 ? naoQualidade : 0);
+  const rateio = r2(r2(custoM3) * r2(volumeM3));
+  return r2(rateio + r2(rateio * (Number.isFinite(naoQualidade) && naoQualidade > 0 ? r2pct(naoQualidade) : 0)));
 }
 
 /** Percentual explícito do gasto médio total, sem recalcular a taxa do DRE. */

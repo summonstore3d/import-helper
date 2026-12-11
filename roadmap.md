@@ -63,3 +63,4 @@
 - [x] Ligar o Faturamento 12 meses exibido em Impostos à premissa comercial e conferir na tela.
 - [ ] Definir se a premissa também recalcula a alíquota efetiva do Simples e os preços — aguarda resposta do usuário.
 - [x] Separar Visualizar e Editar por nível e função; validar as gravações, desabilitar edição em modo consulta e conferir persistência e bloqueio real com a permissão original restaurada (172 testes passaram).
+- [x] Limitar todos os números a duas casas decimais e arredondar cada etapa das contas (179 testes passaram).

@@ -11,6 +11,7 @@ import { explodirBom } from "./explosao-bom";
 import { gastoTotalProduto } from "./custo-m3";
 import { volumeConcreto } from "./volume-concreto";
 import { isNum } from "./format";
+import { r2, r2pct } from "./arredondar";
 import type { BaseIndustrial } from "./custos-industriais";
 import {
   custearItem,
@@ -42,7 +43,7 @@ export function bomExplodidaDoProduto(produto: string): ItemMP[] {
 }
 
 export function totalMP(itens: ItemMP[]): number {
-  return itens.reduce((s, i) => s + (isNum(i.custoTotal) ? i.custoTotal : 0), 0);
+  return r2(itens.reduce((s, i) => s + (isNum(i.custoTotal) ? r2(i.custoTotal) : 0), 0));
 }
 
 /**
@@ -51,20 +52,22 @@ export function totalMP(itens: ItemMP[]): number {
  * É a única conta usada no preço, em Produtos e em Estruturas/BOM.
  */
 export function custoMPComPerda(itens: ItemMP[], perdaMp: number): { materiais: number; perda: number; total: number } {
-  const indice = Number.isFinite(perdaMp) && perdaMp > 0 ? perdaMp : 0;
+  const indice = Number.isFinite(perdaMp) && perdaMp > 0 ? r2pct(perdaMp) : 0;
   let materiais = 0;
   let perda = 0;
   for (const i of itens) {
-    const custo = isNum(i.custoTotal) ? i.custoTotal : 0;
+    const custo = isNum(i.custoTotal) ? r2(i.custoTotal) : 0;
     materiais += custo;
-    perda += custo * indice;
+    perda += r2(custo * indice);
   }
-  return { materiais, perda, total: materiais + perda };
+  materiais = r2(materiais);
+  perda = r2(perda);
+  return { materiais, perda, total: r2(materiais + perda) };
 }
 
 /** Premissa comercial em R$: parcela do preço que cobre margem, inadimplência e comissão. */
 export function premissaComercial(preco: number | null, margem: number, inadimplencia: number, comissao: number): number | null {
-  return preco === null || !Number.isFinite(preco) ? null : preco * (margem + inadimplencia + comissao);
+  return preco === null || !Number.isFinite(preco) ? null : r2(r2(preco) * r2pct(r2pct(margem) + r2pct(inadimplencia) + r2pct(comissao)));
 }
 
 export function custoMPOriginal(produto: string): number | null {
@@ -227,22 +230,26 @@ export function parametrosPadrao() {
  *   gasto total = custo do m³ × volume da peça + custo da não qualidade
  *   pintura     = premissa em R$ por peça, só nos produtos pintados do roteiro
  *   p           = margem% + impostos% + comissão% + inadimplência%
+ * Cada parcela é arredondada para duas casas antes da etapa seguinte (regra do dono).
  * O gasto total substitui o custo de produção do roteiro e o % de despesas (decisão do dono).
  */
 export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
   const { perda: perdaMP, total: custoMP } = custoMPComPerda(e.itensMP, e.perdaMp ?? 0);
   const producao = producaoCorrigida(e.produto, e.base);
   const regra = regraTributaria(e.produto, e.cenario);
-  const frete = e.frota ? fretePorPeca(e.km, e.pecasPorEntrega, parametros.fatorFrete) : 0;
+  const frete = e.frota ? r2(fretePorPeca(e.km, e.pecasPorEntrega, parametros.fatorFrete)) : 0;
+  const margem = r2pct(e.margem);
+  const comissao = r2pct(e.comissao);
+  const inadimplencia = r2pct(e.inadimplencia);
+  const impostos = isNum(regra.total) ? r2pct(regra.total) : null;
   const custoM3 = isNum(e.custoM3) ? e.custoM3 : null;
   const volumeM3 = volumeConcreto(e.itensMP, e.fatorAguaCimento ?? 0, e.densidadeConcreto ?? 0)?.volumeM3 ?? null;
   const rateio = gastoTotalProduto(custoM3, volumeM3);
   const gastoTotal = gastoTotalProduto(custoM3, volumeM3, e.naoQualidade ?? 0);
-  const custoNaoQualidade = gastoTotal !== null && rateio !== null ? gastoTotal - rateio : 0;
-  const custoPintura = pinturaNoPreco(e.produto, e.base);
-  const custoAbsoluto = custoMP + (gastoTotal ?? 0) + custoPintura;
-  const somaPercentuais =
-    e.margem + (isNum(regra.total) ? regra.total : 0) + e.comissao + e.inadimplencia;
+  const custoNaoQualidade = gastoTotal !== null && rateio !== null ? r2(gastoTotal - rateio) : 0;
+  const custoPintura = r2(pinturaNoPreco(e.produto, e.base));
+  const custoAbsoluto = r2(custoMP + (gastoTotal ?? 0) + custoPintura);
+  const somaPercentuais = r2pct(margem + (impostos ?? 0) + comissao + inadimplencia);
 
   const bloqueios: string[] = [];
   const alertas: string[] = [];
@@ -268,15 +275,16 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
     );
 
   const precoBruto =
-    bloqueios.length === 0 ? custoAbsoluto / (1 - somaPercentuais) : null;
-  const preco = precoBruto === null ? null : Math.round((precoBruto + frete) * 100) / 100;
+    bloqueios.length === 0 ? r2(custoAbsoluto / (1 - somaPercentuais)) : null;
+  const preco = precoBruto === null ? null : r2(precoBruto + frete);
 
   const reconciliacao =
     precoBruto === null
       ? null
       : (() => {
-          const diferenca = precoBruto - (custoAbsoluto + precoBruto * somaPercentuais);
-          return { diferenca, ok: Math.abs(diferenca) < 0.01 };
+          const diferenca = r2(precoBruto - (custoAbsoluto + r2(precoBruto * somaPercentuais)));
+          // Com cada etapa em duas casas, sobra no máximo um centavo de arredondamento.
+          return { diferenca, ok: Math.abs(diferenca) <= 0.011 };
         })();
 
   const resultado: ResultadoCalculo = {
@@ -295,11 +303,11 @@ export function calcularPreco(e: EntradaCalculo): ResultadoCalculo {
     despesas: 0,
     logistica: frete,
     custoAbsoluto,
-    impostos: regra.total,
+    impostos: impostos,
     impostosDemonstrativos: regra.demonstrativo,
-    comissao: e.comissao,
-    inadimplencia: e.inadimplencia,
-    margem: e.margem,
+    comissao,
+    inadimplencia,
+    margem,
     somaPercentuais,
     precoBruto,
     preco,

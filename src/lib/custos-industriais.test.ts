@@ -9,8 +9,8 @@ const produto = "AN001 - ANEL DN 600 X 750 X 70 PBJE EA2";
 describe("cadeia de custo industrial dinâmica", () => {
   it("reproduz o $/hora real da planilha (mão de obra sem manutenção)", () => {
     const s = setoresCalculados(base);
-    expect(taxaHora(s, "Robô")).toBeCloseTo(69.80486915, 6);
-    expect(taxaHora(s, "Siome")).toBeCloseTo(104.83958244, 6);
+    expect(taxaHora(s, "Robô")).toBe(69.8);
+    expect(taxaHora(s, "Siome")).toBe(104.84);
   });
 
   it("o rateio de manutenção não entra no $/hora (manutenção de máquinas fica no % de despesas)", () => {

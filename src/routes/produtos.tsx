@@ -184,7 +184,7 @@ function Produtos() {
                 <tr key={l.full} className="odd:bg-secondary/30">
                   <Td className="font-semibold">{l.codigo}</Td>
                   <Td className="whitespace-normal break-words">{l.descricao}</Td>
-                  <Td align="right" className="tabular-nums">{l.volume === null ? "—" : l.volume.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</Td>
+                  <Td align="right" className="tabular-nums">{l.volume === null ? "—" : l.volume.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Td>
                   <Td align="right">{l.componentes ? qtd(l.componentes) : "—"}</Td>
                   <Td align="right">{l.custoMP === null ? "—" : money(l.custoMP)}</Td>
                   <Td align="right" className="tabular-nums">{l.gastoTotal === null ? "—" : money(l.gastoTotal)}</Td>

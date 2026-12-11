@@ -174,7 +174,7 @@ export function montarCmc(entrada: { posicao: PosicaoCmc; insumos: Insumo[]; uso
   return r;
 }
 
-const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Marca que separa, no resumo gravado, a lista de itens fora das estruturas. */
 export const MARCA_FORA = "\nFora das estruturas: ";

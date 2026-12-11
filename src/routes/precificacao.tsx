@@ -179,7 +179,7 @@ function Precificacao() {
       ? r.custoM3 === null
         ? "Custo do m³ indisponível (gasto utilizado rateio ÷ capacidade fabril)"
         : "Volume em m³ da peça indisponível"
-      : `Custo do m³ ${money(r.custoM3)} × ${(r.volumeM3 ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m³${naoQualidade > 0 ? ` + custo da não qualidade de ${pct(naoQualidade, 2)} (${money(r.custoNaoQualidade)})` : ""}`;
+      : `Custo do m³ ${money(r.custoM3)} × ${(r.volumeM3 ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m³${naoQualidade > 0 ? ` + custo da não qualidade de ${pct(naoQualidade, 2)} (${money(r.custoNaoQualidade)})` : ""}`;
   const baseComissao = `Premissas Precificação — família ${categoriaDoProduto(selecionado)}`;
   const baseImpostos = r.regra.detalhe
     ? `ICMS ${pct(r.regra.detalhe.icms, 0)} · PIS ${pct(r.regra.detalhe.pis, 2)} · COFINS ${pct(r.regra.detalhe.cofins, 1)} · IRPJ ${pct(r.regra.detalhe.irpj, 2)} · CSLL ${pct(r.regra.detalhe.csll, 1)}`
@@ -452,7 +452,7 @@ function Precificacao() {
                 {volume ? (
                   <div data-testid="volume-concreto-vendedor">
                     <p className="text-2xl font-bold text-foreground tabular-nums">
-                      {volume.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m³
+                      {volume.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m³
                     </p>
                     <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <dt>Cimento</dt><dd className="text-right tabular-nums">{kg(volume.cimentoKg)}</dd>
@@ -479,7 +479,7 @@ function Precificacao() {
             <div className="grid gap-2.5 sm:grid-cols-3">
               {[
                 { label: "Matéria-prima", value: money(r.custoMP), detail: perdaMp > 0 ? `${qtd(itens.length)} componentes + perda ${pct(perdaMp, 2)}` : `${qtd(itens.length)} componentes`, Icon: Boxes, fonte: "Estrutura do produto (aba Estruturas / BOM) × custo unitário de cada insumo (aba Matéria-prima e Insumos), mais a perda definida em Premissas Precificação." },
-                { label: "Gasto total", value: r.gastoTotal === null ? "Bloqueado" : money(r.gastoTotal), detail: r.volumeM3 === null ? "Volume indisponível" : `${r.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m³ × custo do m³`, Icon: Factory, fonte: "Custo do m³ calculado em Premissas Precificação (gasto utilizado rateio da planilha de Despesas ÷ capacidade fabril) × volume aproximado da peça, mais o custo da não qualidade. Substitui o custo de produção e o % de despesas." },
+                { label: "Gasto total", value: r.gastoTotal === null ? "Bloqueado" : money(r.gastoTotal), detail: r.volumeM3 === null ? "Volume indisponível" : `${r.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m³ × custo do m³`, Icon: Factory, fonte: "Custo do m³ calculado em Premissas Precificação (gasto utilizado rateio da planilha de Despesas ÷ capacidade fabril) × volume aproximado da peça, mais o custo da não qualidade. Substitui o custo de produção e o % de despesas." },
                 { label: "Impostos", value: pct(r.impostos, 2), detail: cenario, Icon: BriefcaseBusiness, fonte: "Alíquota do tipo de venda da família (aba Premissas Precificação) ou, sem ele, do registrado para o produto, conforme a aba Impostos; com Material via Tonial ligado, usa a alíquota da Tonial." },
               ].map(({ label, value, detail, Icon, fonte }) => (
                 <article key={label} className="rounded-md border border-border bg-secondary/40 px-3 py-2.5">
@@ -506,7 +506,7 @@ function Precificacao() {
                   <span className="mt-2 flex items-center gap-2">
                     <Button type="button" size="icon" variant="outline" aria-label={`Diminuir ${label}`} onClick={(e) => { e.preventDefault(); setValue(Math.max(0, Math.round((value - 0.5) * 100) / 100)); setSalvo(null); }}><Minus className="size-4" /></Button>
                     <span className="relative flex-1">
-                      <input aria-label={`${label} (%)`} type="number" min="0" max={max} step="0.01" value={Number(value.toFixed(4))} onChange={(e) => { setValue(Math.min(max, Math.max(0, Number(e.target.value) || 0))); setSalvo(null); }} className="h-9 w-full rounded-sm border border-input bg-green-soft px-2.5 pr-7 text-right text-base font-black text-accent-foreground outline-none focus:ring-2 focus:ring-ring" />
+                      <input aria-label={`${label} (%)`} type="number" min="0" max={max} step="0.01" value={Number(value.toFixed(2))} onChange={(e) => { setValue(Math.min(max, Math.max(0, Number(e.target.value) || 0))); setSalvo(null); }} className="h-9 w-full rounded-sm border border-input bg-green-soft px-2.5 pr-7 text-right text-base font-black text-accent-foreground outline-none focus:ring-2 focus:ring-ring" />
                       <span className="pointer-events-none absolute top-2 right-2.5 text-xs font-bold text-accent-foreground">%</span>
                     </span>
                     <Button type="button" size="icon" variant="outline" aria-label={`Aumentar ${label}`} onClick={(e) => { e.preventDefault(); setValue(Math.min(max, Math.round((value + 0.5) * 100) / 100)); setSalvo(null); }}><Plus className="size-4" /></Button>

@@ -38,8 +38,10 @@ describe("premissas de precificação", () => {
     const sem = calcularPreco(base);
     const com = calcularPreco({ ...base, perdaMp: 0.05 });
     expect(sem.perdaMP).toBe(0);
-    expect(com.custoMP).toBeCloseTo(sem.custoMP * 1.05, 6);
-    expect(com.perdaMP).toBeCloseTo(sem.custoMP * 0.05, 6);
+    // Perda arredondada por componente: difere do percentual sobre o total só por centavos.
+    expect(com.custoMP).toBeCloseTo(sem.custoMP * 1.05, 1);
+    expect(com.perdaMP).toBeCloseTo(sem.custoMP * 0.05, 1);
+    expect(com.custoMP).toBe(Math.round((sem.custoMP + com.perdaMP) * 100) / 100);
     expect(com.gastoTotal).toBe(sem.gastoTotal);
     expect(com.preco ?? 0).toBeGreaterThan(sem.preco ?? 0);
   });

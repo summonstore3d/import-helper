@@ -13,9 +13,10 @@ const TB004 = [
 describe("volume aproximado de concreto", () => {
   it("soma cimento, agregados e água (fator × cimento) e divide pela densidade; aço, anel e espaçador ficam fora", () => {
     const v = volumeConcreto(TB004, 0.45, 2400);
-    expect(v?.aguaKg).toBeCloseTo(17.6175, 6);
-    expect(v?.massaKg).toBeCloseTo(341.6175, 6);
-    expect(v?.volumeM3).toBeCloseTo(341.6175 / 2400, 9);
+    // Cada etapa em duas casas: água 17,6175 → 17,62; massa 341,62; volume 0,1423 → 0,14.
+    expect(v?.aguaKg).toBe(17.62);
+    expect(v?.massaKg).toBe(341.62);
+    expect(v?.volumeM3).toBe(0.14);
   });
 
   it("não calcula sem fator, sem densidade ou sem cimento na estrutura", () => {

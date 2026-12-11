@@ -11,6 +11,7 @@
 import type { GuiaCdc, RoteiroLinha, Setor } from "@/data";
 import { basesVivas } from "@/data/bases-vivas";
 import { isNum } from "./format";
+import { r2 } from "./arredondar";
 
 export type BaseIndustrial = {
   setores: Setor[];
@@ -54,7 +55,7 @@ export function setoresCalculados(base: BaseIndustrial, salario = salarioMedioMo
   return base.setores.map((s) => {
     const coluna = s.nome in COLUNA_MAO_DE_OBRA ? COLUNA_MAO_DE_OBRA[s.nome] : s.nome;
     const maoDeObra =
-      coluna && pessoas[coluna] !== undefined ? pessoas[coluna] * salario : s.maoDeObra;
+      coluna && pessoas[coluna] !== undefined ? r2(r2(pessoas[coluna]) * r2(salario)) : s.maoDeObra;
     // Manutenção de máquinas entra apenas no % de despesas (número real do DRE).
     const manutencao = 0;
     const valido = isNum(maoDeObra);
@@ -64,15 +65,16 @@ export function setoresCalculados(base: BaseIndustrial, salario = salarioMedioMo
     const numerador = valido
       ? num(mesTotal) + num(s.acabamento) + num(s.transporteInterno) + num(s.horaPonte)
       : null;
-    const horaIdeal = numerador !== null && horas > 0 ? numerador / horas : "#REF!";
-    const horaReal = isNum(horaIdeal) && eficiencia > 0 ? horaIdeal / eficiencia : "#REF!";
+    // Cada etapa em duas casas (regra do dono).
+    const horaIdeal = numerador !== null && horas > 0 ? r2(r2(numerador) / r2(horas)) : "#REF!";
+    const horaReal = isNum(horaIdeal) && eficiencia > 0 ? r2(horaIdeal / r2(eficiencia)) : "#REF!";
     return { ...s, maoDeObra, manutencao, mesTotal, horaIdeal, horaReal } as Setor;
   });
 }
 
 export function taxaHora(setores: Setor[], nome: string): number | null {
   const s = setores.find((x) => x.nome === nome);
-  return s && isNum(s.horaReal) ? s.horaReal : null;
+  return s && isNum(s.horaReal) ? r2(s.horaReal) : null;
 }
 
 /** $/Hora usada pelo roteiro do produto. */
@@ -81,7 +83,7 @@ export function taxaDoSetor(setores: Setor[], setor: string | null): number | nu
   if (setor === "Chão") {
     const taxas = SETORES_CHAO.map((n) => taxaHora(setores, n));
     if (taxas.some((t) => t === null)) return null;
-    return (taxas as number[]).reduce((a, b) => a + b, 0) / taxas.length;
+    return r2((taxas as number[]).reduce((a, b) => a + b, 0) / taxas.length);
   }
   return taxaHora(setores, setor);
 }
@@ -90,7 +92,7 @@ export function taxaDoSetor(setores: Setor[], setor: string | null): number | nu
 export function custoCentral(kg: number | null, setores: Setor[]): number | null {
   const taxa = taxaHora(setores, "Central");
   if (!isNum(kg) || taxa === null) return null;
-  return (kg / 15 / 3600) * taxa;
+  return r2((r2(kg) / 15 / 3600) * taxa);
 }
 
 /** Pintura: 0,16 h × $/Hora real da Pintura, para produtos impermeabilizados. */

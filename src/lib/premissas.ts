@@ -118,7 +118,7 @@ export function familiasAlteradas(antes: Premissas, depois: Premissas) {
   return { margem, desconto };
 }
 
-const texto = (v: number) => `${Number((v * 100).toFixed(4))}%`;
+const texto = (v: number) => `${Number((v * 100).toFixed(2))}%`;
 
 /** Uma linha de log por premissa alterada. */
 export function alteracoesPremissas(antes: Premissas, depois: Premissas) {

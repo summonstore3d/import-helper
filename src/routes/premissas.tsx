@@ -32,7 +32,7 @@ export const Route = createFileRoute("/premissas")({
 /** Rascunho em percentuais digitados (ex.: "25"), convertido em fração só ao salvar. */
 type Rascunho = { perdaMp: string; naoQualidade: string; capacidadeM3: string; fatorAguaCimento: string; densidadeConcreto: string; custoPintura: string; inadimplencia: string; faturamentoTonial12Meses: string; familias: Record<string, { margem: string; comissao: string; tipoVenda: string; desconto: string }> };
 
-const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(4)));
+const emTexto = (fracao: number) => String(Number((fracao * 100).toFixed(2)));
 const emFracao = (texto: string) => (texto.trim() === "" ? Number.NaN : Number(texto.replace(",", ".")) / 100);
 
 function CampoPct({ rotulo, valor, aoMudar, desabilitado, id, teto, centro }: { rotulo: string; valor: string; aoMudar: (v: string) => void; desabilitado: boolean; id?: string; teto?: boolean; centro?: boolean }) {

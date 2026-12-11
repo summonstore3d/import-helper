@@ -18,8 +18,11 @@ describe("custo de matéria-prima com perda por componente", () => {
     const itens = bomExplodidaDoProduto(produto);
     const base = { produto, cenario: "Venda Normal", itensMP: itens, margem: 0.25, comissao: 0.01, inadimplencia: 0, frota: false, km: 0, pecasPorEntrega: 1 };
     const r = calcularPreco({ ...base, perdaMp: 0.01 } as Parameters<typeof calcularPreco>[0]);
-    expect(r.custoMP).toBeCloseTo(totalMP(itens) * 1.01, 8);
-    expect(r.perdaMP).toBeCloseTo(totalMP(itens) * 0.01, 8);
+    const comPerda = custoMPComPerda(itens, 0.01);
+    expect(r.custoMP).toBe(comPerda.total);
+    expect(r.perdaMP).toBe(comPerda.perda);
+    // A perda é arredondada por componente: difere do percentual sobre o total só por centavos.
+    expect(Math.abs(comPerda.perda - totalMP(itens) * 0.01)).toBeLessThan(0.05);
   });
 });
 
@@ -53,14 +56,17 @@ describe("fórmula do preço: (custo MP + gasto total) ÷ (1 − margem − impo
 
   it("soma custo MP com perda e gasto total, e divide pelos percentuais sem despesas nem custo de produção", () => {
     const r = calcularPreco(entrada);
-    const custoMP = 100 * 1.01;
-    const gasto = 780 * (640 / 2400) * 1.03;
-    expect(r.custoMP).toBeCloseTo(custoMP, 8);
-    expect(r.gastoTotal).toBeCloseTo(gasto, 8);
-    expect(r.custoAbsoluto).toBeCloseTo(custoMP + gasto, 8);
+    // Cada etapa em duas casas: volume 640 ÷ 2.400 = 0,27 m³; rateio 780 × 0,27 = 210,60; não qualidade 3% = 6,32.
+    const custoMP = 101;
+    const gasto = 216.92;
+    expect(r.volumeM3).toBe(0.27);
+    expect(r.custoMP).toBe(custoMP);
+    expect(r.gastoTotal).toBe(gasto);
+    expect(r.custoAbsoluto).toBe(317.92);
     expect(r.somaPercentuais).toBeCloseTo(0.25 + 0.02 + 0.01 + (r.impostos ?? 0), 10);
     expect(r.bloqueios).toEqual([]);
-    expect(r.precoBruto).toBeCloseTo((custoMP + gasto) / (1 - r.somaPercentuais), 8);
+    expect(r.precoBruto).toBeCloseTo((custoMP + gasto) / (1 - r.somaPercentuais), 2);
+    expect(Number.isInteger(Math.round(r.precoBruto! * 100 * 1e6) / 1e6)).toBe(true);
   });
   it("o % de despesas e o roteiro de produção não mudam mais o preço", () => {
     expect(calcularPreco({ ...entrada, despesas: 0.4 }).preco).toBe(calcularPreco({ ...entrada, despesas: 0 }).preco);
@@ -76,7 +82,7 @@ describe("fórmula do preço: (custo MP + gasto total) ÷ (1 − margem − impo
     expect(sem.custoPintura).toBe(0);
     expect(com.custoPintura).toBe(10);
     expect(com.custoAbsoluto - sem.custoAbsoluto).toBeCloseTo(10, 8);
-    expect(com.precoBruto! - sem.precoBruto!).toBeCloseTo(10 / (1 - com.somaPercentuais), 8);
+    expect(com.precoBruto! - sem.precoBruto!).toBeCloseTo(10 / (1 - com.somaPercentuais), 1);
     expect(calcularPreco({ ...entrada, produto: semPintura, base: { ...base, custoPintura: 10 } }).custoPintura).toBe(0);
   });
   it("premissa comercial em R$ = preço × (margem + inadimplência + comissão)", () => {

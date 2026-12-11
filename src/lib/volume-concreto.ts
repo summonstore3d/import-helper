@@ -3,6 +3,8 @@
  * massa do concreto = agregados + cimento + água (fator água/cimento × cimento);
  * volume = massa ÷ densidade do concreto adensado. Aço, anéis e espaçadores não entram.
  */
+import { r2 } from "./arredondar";
+
 type Linha = { item: string; quantidade: number | null; unidade?: string | null | undefined };
 
 const norm = (t: string) => t.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -18,11 +20,14 @@ export function volumeConcreto(linhas: Linha[], fatorAguaCimento: number, densid
   let agregadosKg = 0;
   for (const l of linhas) {
     if (norm(l.unidade ?? "") !== "KG" || l.quantidade === null || !Number.isFinite(l.quantidade)) continue;
-    if (ehCimento(l.item)) cimentoKg += l.quantidade;
-    else if (ehAgregado(l.item)) agregadosKg += l.quantidade;
+    if (ehCimento(l.item)) cimentoKg += r2(l.quantidade);
+    else if (ehAgregado(l.item)) agregadosKg += r2(l.quantidade);
   }
   if (!(cimentoKg > 0)) return null;
-  const aguaKg = cimentoKg * fatorAguaCimento;
-  const massaKg = cimentoKg + agregadosKg + aguaKg;
-  return { cimentoKg, agregadosKg, aguaKg, massaKg, volumeM3: massaKg / densidadeConcreto };
+  cimentoKg = r2(cimentoKg);
+  agregadosKg = r2(agregadosKg);
+  // Cada parcela em duas casas antes da etapa seguinte (regra do dono).
+  const aguaKg = r2(cimentoKg * r2(fatorAguaCimento));
+  const massaKg = r2(cimentoKg + agregadosKg + aguaKg);
+  return { cimentoKg, agregadosKg, aguaKg, massaKg, volumeM3: r2(massaKg / r2(densidadeConcreto)) };
 }

@@ -15,6 +15,7 @@ import {
   type BaseIndustrial,
 } from "./custos-industriais";
 import { isNum } from "./format";
+import { r2, r2pct } from "./arredondar";
 
 /* ------------------------------------------------------------------ *
  * Constantes documentadas (auditoria: item "constantes sem racional")
@@ -168,14 +169,14 @@ export function producaoCorrigida(produto: string, base?: BaseIndustrial): Produ
     return out;
   }
 
-  const central = custoCentral(isNum(r.kgPorProduto) ? r.kgPorProduto : null, setores) ?? (isNum(r.central) ? r.central : 0);
+  const central = r2(custoCentral(isNum(r.kgPorProduto) ? r.kgPorProduto : null, setores) ?? (isNum(r.central) ? r.central : 0));
   const taxaPintura = taxaHora(setores, "Pintura") ?? 0;
-  const pintura = isNum(r.pintura) && r.pintura > 0 ? custoPinturaPorPeca(base?.custoPintura, taxaPintura) : 0;
+  const pintura = isNum(r.pintura) && r.pintura > 0 ? r2(custoPinturaPorPeca(base?.custoPintura, taxaPintura)) : 0;
   const taxaArmacao = taxaHora(setores, "Robô") ?? TAXA_ARMACAO_PADRAO;
 
   let armacao = 0;
   if (horas > 0) {
-    armacao = horas * taxaArmacao;
+    armacao = r2(r2(horas) * taxaArmacao);
     out.taxaArmacao = taxaArmacao;
     if (isNum(r.custoArmacao) && r.custoArmacao > 0) {
       out.duplaMultiplicacaoCorrigida = true;
@@ -190,11 +191,11 @@ export function producaoCorrigida(produto: string, base?: BaseIndustrial): Produ
     }
   }
 
-  const setor = horaProduto * horaSetor;
-  const valor = setor + central + armacao + pintura;
+  const setor = r2(r2(horaProduto) * horaSetor);
+  const valor = r2(setor + central + armacao + pintura);
   out.componentes = { setor, central, armacao, pintura };
   out.valor = valor;
-  out.diferenca = original === null ? null : valor - original;
+  out.diferenca = original === null ? null : r2(valor - original);
   return out;
 }
 
@@ -208,7 +209,7 @@ export function resumoCentroCustos(base?: BaseIndustrial) {
     referenciaQuebrada: linhas.filter((l) => l.referenciaQuebrada).length,
     impactoMedio: (() => {
       const difs = linhas.map((l) => l.diferenca).filter(isNum);
-      return difs.length ? difs.reduce((a, b) => a + b, 0) / difs.length : 0;
+      return difs.length ? r2(difs.reduce((a, b) => a + b, 0) / difs.length) : 0;
     })(),
   };
 }
@@ -235,7 +236,7 @@ export function simplesEfetivo(rbt12 = basesVivas().impostos.tonial.faturamento1
     ) ?? null;
   const nominal = faixa && isNum(faixa.aliquota) ? faixa.aliquota : null;
   const deduzir = faixa && isNum(faixa.deduzir) ? faixa.deduzir : 0;
-  const efetiva = nominal !== null && rbt12 > 0 ? (rbt12 * nominal - deduzir) / rbt12 : null;
+  const efetiva = nominal !== null && rbt12 > 0 ? r2pct((r2(r2(rbt12) * r2pct(nominal)) - r2(deduzir)) / r2(rbt12)) : null;
   return {
     rbt12,
     faixa,
@@ -312,11 +313,12 @@ export function custearItem(l: {
   const unitario = l.referenciaInvalida ? null : oficial ?? (isNum(l.custoUnitario) ? l.custoUnitario : null);
 
   if (unitario === null) problemas.push("sem-cadastro");
-  else if (unitario === 0) problemas.push("custo-zero");
+  else if (r2(unitario) === 0) problemas.push("custo-zero");
   if (!isNum(l.quantidade)) problemas.push("sem-quantidade");
 
   const total =
-    unitario !== null && isNum(l.quantidade) ? unitario * l.quantidade : null;
+    // Quantidade, custo unitário e total em duas casas (regra do dono); o cadastro guardado não é alterado.
+    unitario !== null && isNum(l.quantidade) ? r2(r2(unitario) * r2(l.quantidade)) : null;
   if (
     total !== null &&
     isNum(l.custoTotal) &&
@@ -451,24 +453,25 @@ export function despesasPonderadas(fonte: typeof despesas = despesas) {
       const despesaAjustada = desp - despesasJaNoFrete;
       somaReceita += rec;
       somaDespesas += despesaAjustada;
-      taxasMensais.push(despesaAjustada / rec);
-      taxasPorMes[i] = despesaAjustada / rec;
+      const taxa = r2pct(r2(despesaAjustada) / r2(rec));
+      taxasMensais.push(taxa);
+      taxasPorMes[i] = taxa;
       meses += 1;
     }
   });
-  const ponderada = somaReceita > 0 ? somaDespesas / somaReceita : null;
+  const ponderada = somaReceita > 0 ? r2pct(somaDespesas / somaReceita) : null;
   const mediaSimples = taxasMensais.length
-    ? taxasMensais.reduce((total, taxa) => total + taxa, 0) / taxasMensais.length
-    : fonte.mediaDespesas;
+    ? r2pct(taxasMensais.reduce((total, taxa) => total + taxa, 0) / taxasMensais.length)
+    : r2pct(fonte.mediaDespesas);
   const desvioPadrao = taxasMensais.length
-    ? Math.sqrt(taxasMensais.reduce((total, taxa) => total + (taxa - mediaSimples) ** 2, 0) / taxasMensais.length)
+    ? r2pct(Math.sqrt(taxasMensais.reduce((total, taxa) => total + (taxa - mediaSimples) ** 2, 0) / taxasMensais.length))
     : 0;
-  const limiteInferior = mediaSimples - 2 * desvioPadrao;
-  const limiteSuperior = mediaSimples + 2 * desvioPadrao;
+  const limiteInferior = r2pct(mediaSimples - 2 * desvioPadrao);
+  const limiteSuperior = r2pct(mediaSimples + 2 * desvioPadrao);
   const mesesIncluidos = taxasPorMes.map((taxa) => taxa !== null && taxa >= limiteInferior && taxa <= limiteSuperior);
   const taxasFiltradas = taxasPorMes.filter((taxa, i): taxa is number => taxa !== null && mesesIncluidos[i] === true);
   const mediaFiltrada = taxasFiltradas.length
-    ? taxasFiltradas.reduce((total, taxa) => total + taxa, 0) / taxasFiltradas.length
+    ? r2pct(taxasFiltradas.reduce((total, taxa) => total + taxa, 0) / taxasFiltradas.length)
     : mediaSimples;
   return {
     somaDespesas,
@@ -484,7 +487,7 @@ export function despesasPonderadas(fonte: typeof despesas = despesas) {
     mesesIncluidos,
     mesesConsiderados: taxasFiltradas.length,
     mesesExcluidos: meses - taxasFiltradas.length,
-    diferenca: mediaFiltrada - mediaSimples,
+    diferenca: r2pct(mediaFiltrada - mediaSimples),
   };
 }
 
@@ -515,10 +518,10 @@ export function logisticaCorrigida() {
   const manutencaoMes = variavel("manutenção") ?? 0;
   const km = isNum(logistica.kmRodadosMes) && logistica.kmRodadosMes > 0 ? logistica.kmRodadosMes : 1;
 
-  const dieselPorKm = rendimentoKmPorLitro > 0 ? precoDiesel / rendimentoKmPorLitro : 0;
-  const manutencaoPorKm = manutencaoMes / km;
-  const variavelPorKm = dieselPorKm + manutencaoPorKm;
-  const fixoPorKm = logistica.totalFixos / km;
+  const dieselPorKm = rendimentoKmPorLitro > 0 ? r2(r2(precoDiesel) / r2(rendimentoKmPorLitro)) : 0;
+  const manutencaoPorKm = r2(r2(manutencaoMes) / r2(km));
+  const variavelPorKm = r2(dieselPorKm + manutencaoPorKm);
+  const fixoPorKm = r2(r2(logistica.totalFixos) / r2(km));
 
   return {
     precoDiesel,
@@ -529,8 +532,9 @@ export function logisticaCorrigida() {
     manutencaoPorKm,
     variavelPorKm,
     fixoPorKm,
-    custoTotalPorKm: variavelPorKm + fixoPorKm,
-    consistente: Math.abs(variavelPorKm + fixoPorKm - logistica.custoTotalPorKm) < 0.01,
+    custoTotalPorKm: r2(variavelPorKm + fixoPorKm),
+    // Tolerância de dois centavos: cada parcela por km é arredondada para duas casas.
+    consistente: Math.abs(variavelPorKm + fixoPorKm - logistica.custoTotalPorKm) < 0.021,
   };
 }
 
@@ -538,5 +542,5 @@ export function logisticaCorrigida() {
 /** Frete por peça: (km ÷ peças) × R$/km × fator de ida e volta. */
 export function fretePorPeca(km: number, pecas: number, fator: number): number {
   if (!(pecas > 0) || !(km > 0)) return 0;
-  return (km / pecas) * logisticaCorrigida().custoTotalPorKm * fator;
+  return r2(r2(r2(km) / r2(pecas)) * logisticaCorrigida().custoTotalPorKm * r2(fator));
 }

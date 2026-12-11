@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { custoM3Calculado, despesaUtilizadaRateio, gastoTotalProduto, percentualGastoMedioTotal } from "./custo-m3";
 
 describe("custo do m³ nas premissas fabris", () => {
-  it("calcula gasto total por produto multiplicando custo do m³ pelo volume sem arredondar os fatores", () => {
-    expect(gastoTotalProduto(781.10, 0.141)).toBeCloseTo(110.1351, 8);
-    expect(gastoTotalProduto(custoM3Calculado(898260.62, 1150), 0.141234)).toBeCloseTo(110.3173394784, 8);
+  it("calcula gasto total por produto multiplicando custo do m³ pelo volume, com cada fator em duas casas", () => {
+    expect(gastoTotalProduto(781.10, 0.141)).toBe(109.35);
+    expect(gastoTotalProduto(custoM3Calculado(898260.62, 1150), 0.141234)).toBe(109.35);
   });
   it("soma ao gasto total o custo da não qualidade: premissa × gasto total", () => {
-    expect(gastoTotalProduto(781.10, 0.141, 0.02)).toBeCloseTo(110.1351 + 110.1351 * 0.02, 8);
-    expect(gastoTotalProduto(781.10, 0.141, 0)).toBeCloseTo(110.1351, 8);
+    expect(gastoTotalProduto(781.10, 0.141, 0.02)).toBe(111.54);
+    expect(gastoTotalProduto(781.10, 0.141, 0)).toBe(109.35);
   });
   it("não inventa gasto sem custo do m³ ou volume e aceita valores zero", () => {
     expect(gastoTotalProduto(null, 0.141)).toBeNull();
@@ -21,7 +21,7 @@ describe("custo do m³ nas premissas fabris", () => {
     const planilha = { arquivo: "Gastos.xlsx", abas: [{ nome: "Gastos", linhas: [["TOTAL GASTO", "978,066.59", "44.31%"], ["GASTO UTILIZADO RATEIO", "", "898,260.62", "40.70%"]] }] };
     expect(despesaUtilizadaRateio(planilha)).toBe(898260.62);
     expect(percentualGastoMedioTotal(planilha)).toBeCloseTo(0.407, 8);
-    expect(custoM3Calculado(despesaUtilizadaRateio(planilha), 1150)).toBeCloseTo(781.0961913, 6);
+    expect(custoM3Calculado(despesaUtilizadaRateio(planilha), 1150)).toBe(781.1);
   });
   it("usa os 40,70% da mesma linha do gasto médio total, não o valor monetário ou outra taxa", () => {
     for (const percentual of ["40.70%", "40,70% "]) {
@@ -38,8 +38,8 @@ describe("custo do m³ nas premissas fabris", () => {
     expect(percentualGastoMedioTotal({ arquivo: "Despesas.xlsx", abas: [{ nome: "Despesas", linhas: [...linhas, ["Gasto médio total", "900,000.00", "41.00%"]] }] })).toBeCloseTo(0.41, 8);
   });
   it("divide a despesa utilizada no rateio pela capacidade fabril mensal", () => {
-    expect(custoM3Calculado(898260.62, 1000)).toBeCloseTo(898.26062, 8);
-    expect(custoM3Calculado(898260.62, 2000)).toBeCloseTo(449.13031, 8);
+    expect(custoM3Calculado(898260.62, 1000)).toBe(898.26);
+    expect(custoM3Calculado(898260.62, 2000)).toBe(449.13);
   });
   it("lê o valor monetário de rateio da planilha sem confundir com o percentual", () => {
     for (const valor of ["898,260.62", "R$ 898.260,62"]) {

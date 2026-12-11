@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { parametros } from "@/data";
 import { money, moneyPreciso, pct, qtd } from "@/lib/format";
+import { r2, r2pct } from "@/lib/arredondar";
 import { custoMPComPerda, custoMPOriginal } from "@/lib/pricing";
 import { descricaoProblema } from "@/lib/correcoes";
 import { volumeConcreto } from "@/lib/volume-concreto";
@@ -225,9 +226,9 @@ function Bom() {
                     <Td>{l.unidade ?? "—"}</Td>
                     <Td align="right">{moneyPreciso(l.custoUnitario)}</Td>
                     <Td align="right">{money(l.custoTotal)}</Td>
-                    <Td align="right">{moneyPreciso((l.custoTotal ?? 0) * premissas.perdaMp)}</Td>
+                    <Td align="right">{money(r2((l.custoTotal ?? 0) * r2pct(premissas.perdaMp)))}</Td>
                     <Td align="right" className="font-semibold">
-                      {money((l.custoTotal ?? 0) * (1 + premissas.perdaMp))}
+                      {money(r2((l.custoTotal ?? 0) + r2((l.custoTotal ?? 0) * r2pct(premissas.perdaMp))))}
                       {l.problemas.length ? <span className="ml-1 text-destructive" title={l.problemas.map(descricaoProblema).join(" ")}>!</span> : null}
                     </Td>
                   </tr>
@@ -253,7 +254,7 @@ function Bom() {
         {volume ? (
           <div data-testid="volume-concreto">
             <p className="text-2xl font-bold text-foreground tabular-nums">
-              {volume.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m³
+              {volume.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m³
             </p>
             <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <dt>Cimento</dt><dd className="text-right tabular-nums">{kg(volume.cimentoKg)}</dd>
