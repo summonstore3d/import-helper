@@ -369,7 +369,7 @@ function CampoReferencia({ id, titulo, descricao, rotulo, unidade, passo, valor,
         <span className="block text-sm font-semibold text-foreground">{titulo}</span>
         <span className="block text-xs text-muted-foreground">{descricao}</span>
       </span>
-      <span className="relative inline-block w-44">
+      <span className="relative ml-auto inline-block w-44 shrink-0">
         <input
           id={id}
           aria-label={rotulo}
