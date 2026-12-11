@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { categoriaDoProduto } from "@/data";
 import { money, qtd } from "@/lib/format";
 import { usePrototype } from "@/state/prototype";
@@ -9,6 +9,7 @@ import { nomeTipoVenda } from "@/lib/premissas";
 import { volumeConcreto } from "@/lib/volume-concreto";
 import { custoM3Calculado, despesaUtilizadaRateio, gastoTotalProduto } from "@/lib/custo-m3";
 import { PageHeader, Panel, Td, Th } from "@/components/ui-kit";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/produtos")({
   head: () => ({
@@ -38,6 +39,8 @@ function Produtos() {
   const [busca, setBusca] = useState("");
   const [categoria, setCategoria] = useState("TODAS");
   const [pagina, setPagina] = useState(0);
+  const [mostrarTipo, setMostrarTipo] = useState(false);
+  const [mostrarFamilia, setMostrarFamilia] = useState(false);
 
   const { margemProduto, premissas, premissasProduto, cenarioProduto, itensBomExplodidos: itensBom, baseIndustrial, despesasPercentual, catalogo: produtos, planilhaDespesas, precosPericles } = usePrototype();
   const custoM3 = custoM3Calculado(despesaUtilizadaRateio(planilhaDespesas), premissas.capacidadeM3);
@@ -93,6 +96,28 @@ function Produtos() {
         subtitulo="Custo e preço calculados no momento da consulta"
         acoes={
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              aria-expanded={mostrarTipo}
+              aria-label="Tipo de venda"
+              title={mostrarTipo ? "Recolher Tipo de venda" : "Expandir Tipo de venda"}
+              onClick={() => setMostrarTipo((atual) => !atual)}
+            >
+              {mostrarTipo ? <ChevronDown /> : <ChevronRight />}
+              Tipo de venda
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-expanded={mostrarFamilia}
+              aria-label="Família"
+              title={mostrarFamilia ? "Recolher Família" : "Expandir Família"}
+              onClick={() => setMostrarFamilia((atual) => !atual)}
+            >
+              {mostrarFamilia ? <ChevronDown /> : <ChevronRight />}
+              Família
+            </Button>
             <div className="relative">
               <Search className="pointer-events-none absolute top-2.5 left-2 size-4 text-muted-foreground" />
               <input
@@ -123,12 +148,11 @@ function Produtos() {
         }
         bodyClassName="p-0"
       >
-        <div className="max-h-[62vh] overflow-x-hidden overflow-y-auto">
-          <table className="w-full table-fixed">
+        <div className="max-h-[62vh] overflow-auto">
+          <table className={`w-full table-fixed ${mostrarTipo && mostrarFamilia ? "min-w-[80rem]" : mostrarTipo || mostrarFamilia ? "min-w-[72rem]" : "min-w-[62rem]"}`}>
             <colgroup>
               <col className="w-[5.25rem]" />
               <col />
-              <col className="w-[6.5rem]" />
               <col className="w-[5.5rem]" />
               <col className="w-[5.75rem]" />
               <col className="w-[7rem]" />
@@ -136,13 +160,13 @@ function Produtos() {
               <col className="w-[9rem]" />
               <col className="w-[7rem]" />
               <col className="w-[7.5rem]" />
-              <col className="w-[9.5rem]" />
+              {mostrarTipo && <col className="w-[9.5rem]" />}
+              {mostrarFamilia && <col className="w-[6.5rem]" />}
             </colgroup>
             <thead>
               <tr>
                 <Th fonte="Cadastro de produtos (planilha, aba Lista de Produtos).">Código</Th>
                 <Th fonte="Cadastro de produtos (planilha, aba Lista de Produtos).">Descrição</Th>
-                <Th fonte="Identificada pela descrição do produto.">Família</Th>
                 <Th align="right" fonte="Volume aproximado por peça, igual ao de Estruturas/BOM: cimento, areia e brita da estrutura explodida mais água pelo fator água/cimento, divididos pela densidade do concreto adensado de Premissas Precificação.">Volume (m³)</Th>
                 <Th align="right" fonte="Quantidade de linhas da estrutura do produto na aba Estruturas / BOM.">Comp.</Th>
                 <Th align="right" fonte="Soma da estrutura do produto: quantidade de cada componente × CMC Omie da aba Matéria-prima e Insumos + perda de cada componente (índice de Premissas Precificação). É o mesmo valor usado no preço.">Custo MP</Th>
@@ -150,15 +174,15 @@ function Produtos() {
                 <Th align="right" fonte="Preço × (margem do produto + inadimplência + comissão da família): a parte do preço, em reais, que cobre as premissas comerciais de Premissas Precificação.">Prem. Comercial</Th>
                 <Th align="right" fonte="(Custo MP + gasto total + pintura nos produtos pintados) ÷ (1 − margem do produto − impostos − comissão − inadimplência), a mesma regra da Precificação; comissão, inadimplência, pintura e perda vêm da aba Premissas Precificação.">Preço</Th>
                 <Th align="right" fonte='Coluna "ValorFinal" da planilha do quadro Margens e descontos, copiada pelo botão Propagar em Bases/Fontes. Não entra no cálculo do preço do sistema.'>P. Pericles</Th>
-                <Th fonte='Coluna "TipoDeVenda" da planilha do quadro Margens e descontos, em Bases/Fontes; produto sem tipo na planilha recebe o tipo mais frequente da família. Um tipo definido para a família em Premissas Precificação prevalece.'>Tipo de venda</Th>
+                {mostrarTipo && <Th fonte='Coluna "TipoDeVenda" da planilha do quadro Margens e descontos, em Bases/Fontes; produto sem tipo na planilha recebe o tipo mais frequente da família. Um tipo definido para a família em Premissas Precificação prevalece.'>Tipo de venda</Th>}
+                {mostrarFamilia && <Th fonte="Identificada pela descrição do produto.">Família</Th>}
               </tr>
             </thead>
             <tbody>
               {page.map((l) => (
                 <tr key={l.full} className="odd:bg-secondary/30">
                   <Td className="font-semibold">{l.codigo}</Td>
-                  <Td className="truncate"><span title={l.descricao}>{l.descricao}</span></Td>
-                  <Td className="truncate text-xs">{l.categoria}</Td>
+                  <Td className="whitespace-normal break-words">{l.descricao}</Td>
                   <Td align="right" className="tabular-nums">{l.volume === null ? "—" : l.volume.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</Td>
                   <Td align="right">{l.componentes ? qtd(l.componentes) : "—"}</Td>
                   <Td align="right">{l.custoMP === null ? "—" : money(l.custoMP)}</Td>
@@ -168,12 +192,13 @@ function Produtos() {
                     {l.preco === null ? "—" : money(l.preco)}
                   </Td>
                   <Td align="right" className="tabular-nums">{l.precoPericles === null ? "—" : money(l.precoPericles)}</Td>
-                  <Td className="truncate text-xs"><span title={nomeTipoVenda(l.cenario)}>{TIPO_CURTO[l.cenario] ?? nomeTipoVenda(l.cenario)}</span></Td>
+                  {mostrarTipo && <Td className="whitespace-normal break-words text-xs"><span title={nomeTipoVenda(l.cenario)}>{TIPO_CURTO[l.cenario] ?? nomeTipoVenda(l.cenario)}</span></Td>}
+                  {mostrarFamilia && <Td className="whitespace-normal break-words text-xs">{l.categoria}</Td>}
                 </tr>
               ))}
               {page.length === 0 ? (
                 <tr>
-                  <Td className="text-muted-foreground">Nenhum produto encontrado.</Td>
+                  <Td colSpan={9 + Number(mostrarTipo) + Number(mostrarFamilia)} className="text-muted-foreground">Nenhum produto encontrado.</Td>
                 </tr>
               ) : null}
             </tbody>
