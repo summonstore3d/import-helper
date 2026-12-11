@@ -139,7 +139,7 @@ describe("faturamento Tonial dos últimos 12 meses", () => {
   it("registra a alteração sem incluir o faturamento nas premissas do preço", () => {
     const antes = lerDesc({});
     const depois = lerDesc({ faturamentoTonial12Meses: 1250000.75 });
-    expect(alteracoesDesc(antes, depois)).toEqual([{ registro: "Premissas comerciais", campo: "Faturamento Tonial — últimos 12 meses", valorAnterior: "R$ 0.00", valorNovo: "R$ 1250000.75" }]);
+    expect(alteracoesDesc(antes, depois)).toEqual([{ registro: "Premissas comerciais", campo: "Faturamento Tonial — últimos 12 meses", valorAnterior: "R$ 0,00", valorNovo: "R$ 1.250.000,75" }]);
     expect(premissasDoProduto(depois, TUBO)).not.toHaveProperty("faturamentoTonial12Meses");
   });
 });

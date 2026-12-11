@@ -369,7 +369,7 @@ function CampoReferencia({ id, titulo, descricao, rotulo, unidade, passo, valor,
         <span className="block text-sm font-semibold text-foreground">{titulo}</span>
         <span className="block text-xs text-muted-foreground">{descricao}</span>
       </span>
-      <span className="relative inline-block w-36">
+      <span className="relative inline-block w-44">
         <input
           id={id}
           aria-label={rotulo}
@@ -381,7 +381,7 @@ function CampoReferencia({ id, titulo, descricao, rotulo, unidade, passo, valor,
           value={valor}
           disabled={desabilitado}
           onChange={(e) => aoMudar(e.target.value)}
-          className={`h-9 w-full rounded-sm border bg-green-soft px-2.5 pr-16 text-right text-sm font-bold text-accent-foreground tabular-nums outline-none focus:ring-2 focus:ring-ring ${valido ? "border-input" : "border-destructive"}`}
+          className={`h-9 w-full rounded-sm border bg-green-soft px-2.5 ${unidade.length > 4 ? "pr-16" : "pr-12"} text-right text-sm font-bold text-accent-foreground tabular-nums outline-none focus:ring-2 focus:ring-ring ${valido ? "border-input" : "border-destructive"}`}
         />
         <span className="pointer-events-none absolute top-2 right-2.5 text-xs font-bold text-accent-foreground">{unidade}</span>
       </span>

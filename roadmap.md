@@ -59,4 +59,4 @@
 
 - [x] Nova fórmula do preço: (custo MP + gasto total) ÷ (1 − margem − impostos − comissão − inadimplência); custo de produção e % de despesas saíram do preço.
 - [ ] AN070 fica sem preço na nova fórmula (estrutura sem cimento, sem volume em m³) — depende de o usuário corrigir a estrutura ou definir o gasto dessa peça.
-- [ ] Acrescentar Faturamento Tonial — últimos 12 meses às premissas comerciais, apenas informativo, com persistência, log, testes e conferência na tela.
+- [x] Acrescentar Faturamento Tonial — últimos 12 meses às premissas comerciais, apenas informativo, com persistência, log, testes e conferência na tela (salvamento simulado, sem gravar valores fictícios).

@@ -1,6 +1,7 @@
 import { categoriaDoProduto, parametros } from "@/data";
 import type { Cenario } from "./pricing";
 import { tetoValido } from "./descontos";
+import { money } from "./format";
 
 /**
  * Premissas de precificação (aba Premissas Precificação), gravadas no domínio
@@ -132,7 +133,7 @@ export function alteracoesPremissas(antes: Premissas, depois: Premissas) {
   if (Math.abs(antes.densidadeConcreto - depois.densidadeConcreto) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Densidade do concreto adensado (kg/m³)", valorAnterior: `${antes.densidadeConcreto} kg/m³`, valorNovo: `${depois.densidadeConcreto} kg/m³` });
   if (Math.abs(antes.custoPintura - depois.custoPintura) > 1e-9) linhas.push({ registro: "Premissas fabris", campo: "Custo de produção da pintura (R$ por peça)", valorAnterior: antes.custoPintura > 0 ? `R$ ${antes.custoPintura.toFixed(2)}` : "Calculado pelo setor Pintura", valorNovo: depois.custoPintura > 0 ? `R$ ${depois.custoPintura.toFixed(2)}` : "Calculado pelo setor Pintura" });
   comparar("Premissas comerciais", "Inadimplência", antes.inadimplencia, depois.inadimplencia);
-  if (Math.abs(antes.faturamentoTonial12Meses - depois.faturamentoTonial12Meses) > 1e-9) linhas.push({ registro: "Premissas comerciais", campo: "Faturamento Tonial — últimos 12 meses", valorAnterior: `R$ ${antes.faturamentoTonial12Meses.toFixed(2)}`, valorNovo: `R$ ${depois.faturamentoTonial12Meses.toFixed(2)}` });
+  if (Math.abs(antes.faturamentoTonial12Meses - depois.faturamentoTonial12Meses) > 1e-9) linhas.push({ registro: "Premissas comerciais", campo: "Faturamento Tonial — últimos 12 meses", valorAnterior: money(antes.faturamentoTonial12Meses), valorNovo: money(depois.faturamentoTonial12Meses) });
   const nomes = [...new Set([...Object.keys(antes.familias), ...Object.keys(depois.familias)])].sort();
   for (const nome of nomes) {
     comparar(`Família ${nome}`, "Margem da família", margemDaFamilia(antes, nome), margemDaFamilia(depois, nome));
