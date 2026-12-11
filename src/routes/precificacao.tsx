@@ -31,7 +31,8 @@ import { money, moneyPreciso, pct, qtd } from "@/lib/format";
 import { calcularPreco, parametrosPadrao, type Cenario } from "@/lib/pricing";
 import { usePrototype } from "@/state/prototype";
 import { useAcesso } from "@/lib/acesso";
-import { mostraDetalhesPrecificacao } from "@/lib/visao-precificacao";
+import { mostraDetalhesPrecificacao, mostraMateriaisVendedor } from "@/lib/visao-precificacao";
+import { volumeConcreto } from "@/lib/volume-concreto";
 import { exportarPrecificacaoExcel, type LinhaMemoriaExport } from "@/lib/planilha-precificacao";
 import { simplesEfetivo } from "@/lib/correcoes";
 import { DemoTag, EmptyNote, PageHeader, Panel, Td, Th } from "@/components/ui-kit";
@@ -87,6 +88,7 @@ function Precificacao() {
   const [visaoVendedor, setVisaoVendedor] = useState(false);
   // Custos, encargos, condições comerciais e memória de cálculo: somente gerente e admin.
   const veDetalhes = mostraDetalhesPrecificacao(acesso.nivel, visaoVendedor);
+  const veMateriaisVendedor = mostraMateriaisVendedor(acesso.nivel, visaoVendedor);
   const padrao = parametrosPadrao();
 
   const produtos = useMemo(() => catalogo.filter((p) => !PRODUTOS_FORA_PRECIFICACAO.has(codigoMargem(p.full))), [catalogo]);
@@ -147,6 +149,9 @@ function Precificacao() {
   const produtosFiltrados = resultadoBusca.itens;
 
   const itens = itensBom(selecionado);
+  const volume = volumeConcreto(itens, fatorAguaCimento, densidadeConcreto);
+  const semPremissaVolume = !(fatorAguaCimento > 0) || !(densidadeConcreto > 0);
+  const kg = (valor: number) => `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kg`;
   const r = calcularPreco({
     produto: selecionado,
     cenario,
@@ -399,6 +404,79 @@ function Precificacao() {
               </Button>
             </div>
           </section>
+
+          {veMateriaisVendedor ? (
+            <div data-testid="materiais-vendedor" className="space-y-4">
+              <Panel
+                titulo="Materiais após explosão"
+                fonte="Derivação da estrutura vigente: cada produto-componente é substituído por seus materiais, com as quantidades multiplicadas. Horas de produção não são somadas."
+                subtitulo="Esta é a composição usada no custo de matéria-prima, na Precificação e no Auditor."
+                bodyClassName="p-0"
+              >
+                {itens.length === 0 ? (
+                  <div className="p-4"><EmptyNote>Este produto não possui materiais na estrutura.</EmptyNote></div>
+                ) : (
+                  <div className="max-h-[52vh] overflow-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr>
+                          <Th fonte="Material depois de abrir os produtos usados como componentes.">Material</Th>
+                          <Th fonte="Produto de onde o material foi herdado; Direto indica lançamento na própria estrutura.">Origem</Th>
+                          <Th align="right" fonte="Quantidade do material multiplicada pela quantidade de cada produto-componente.">Quantidade</Th>
+                          <Th>Unidade</Th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {itens.map((item, indice) => (
+                          <tr key={`${item.item}-${item.unidade ?? ""}-${indice}`} className="odd:bg-secondary/30">
+                            <Td className="max-w-[28rem] truncate">{item.item}</Td>
+                            <Td className="max-w-36 text-xs text-muted-foreground">
+                              <span className="block truncate" title={item.origens?.join("; ")}>
+                                {item.origens?.length ? item.origens.map((origem) => origem.split(" - ")[0]).join(", ") : "Direto"}
+                              </span>
+                            </Td>
+                            <Td align="right">{qtd(item.quantidade)}</Td>
+                            <Td>{item.unidade ?? "—"}</Td>
+                          </tr>
+                        ))}
+                        <tr className="bg-table-total font-bold">
+                          <Td>Total de matéria-prima</Td><Td /><Td /><Td />
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Panel>
+
+              <Panel
+                className="max-w-md"
+                titulo="Volume aproximado de concreto"
+                subtitulo="Por unidade do produto"
+                fonte="Cimento e agregados (areia e brita) da estrutura acima, mais a água pelo fator de água/cimento, divididos pela densidade do concreto adensado; fator e densidade vêm da aba Premissas Precificação. Aço, anéis e espaçadores não entram."
+              >
+                {volume ? (
+                  <div data-testid="volume-concreto-vendedor">
+                    <p className="text-2xl font-bold text-foreground tabular-nums">
+                      {volume.volumeM3.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m³
+                    </p>
+                    <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <dt>Cimento</dt><dd className="text-right tabular-nums">{kg(volume.cimentoKg)}</dd>
+                      <dt>Areia e brita</dt><dd className="text-right tabular-nums">{kg(volume.agregadosKg)}</dd>
+                      <dt>Água (fator {fatorAguaCimento.toLocaleString("pt-BR")} × cimento)</dt><dd className="text-right tabular-nums">{kg(volume.aguaKg)}</dd>
+                      <dt className="font-semibold text-foreground">Massa de concreto</dt><dd className="text-right font-semibold text-foreground tabular-nums">{kg(volume.massaKg)}</dd>
+                      <dt>Densidade do concreto adensado</dt><dd className="text-right tabular-nums">{densidadeConcreto.toLocaleString("pt-BR")} kg/m³</dd>
+                    </dl>
+                  </div>
+                ) : (
+                  <EmptyNote>
+                    {semPremissaVolume
+                      ? "Informe o fator de água/cimento e a densidade do concreto adensado em Premissas Precificação para calcular o volume."
+                      : "Este produto não tem cimento em kg na estrutura, então o volume não pode ser calculado."}
+                  </EmptyNote>
+                )}
+              </Panel>
+            </div>
+          ) : null}
 
           {veDetalhes ? (
           <section aria-label="Custos calculados">

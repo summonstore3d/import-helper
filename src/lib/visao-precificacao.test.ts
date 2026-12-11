@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mostraDetalhesPrecificacao } from "./visao-precificacao";
+import { mostraDetalhesPrecificacao, mostraMateriaisVendedor } from "./visao-precificacao";
 
 describe("Visão da Precificação", () => {
   it("permite ao administrador ocultar e restaurar os detalhes", () => {
@@ -14,5 +14,11 @@ describe("Visão da Precificação", () => {
   it("preserva os detalhes para gerentes", () => {
     expect(mostraDetalhesPrecificacao("gerente", false)).toBe(true);
     expect(mostraDetalhesPrecificacao("gerente", true)).toBe(true);
+  });
+  it("mostra materiais sem custos somente na visão do vendedor", () => {
+    expect(mostraMateriaisVendedor("vendedor", false)).toBe(true);
+    expect(mostraMateriaisVendedor("admin", true)).toBe(true);
+    expect(mostraMateriaisVendedor("admin", false)).toBe(false);
+    expect(mostraMateriaisVendedor("gerente", false)).toBe(false);
   });
 });
